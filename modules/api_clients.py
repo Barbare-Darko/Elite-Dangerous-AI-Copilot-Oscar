@@ -42,20 +42,24 @@ def interroger_edsm_position() -> dict:
         r = requests.get(url, params=params, headers=HEADERS_HTTP, timeout=6)
         return r.json()
     except Exception as e:
-        return {"erreur": f"EDSM injoignable : {str(e)}"}
+        return {"erreur": f"EDSM injoignable ({type(e).__name__})"}
 
 
 def interroger_edsm_systemes_proches(systeme_nom: str, rayon=30):
     """Trouve les systèmes stellaires voisins sur EDSM."""
+    try:
+        rayon_val = max(1, min(int(rayon), 50))
+    except (TypeError, ValueError):
+        rayon_val = 30
     url = "https://www.edsm.net/api-v1/sphere-systems"
-    params = {"systemName": systeme_nom, "radius": min(int(rayon), 50), "showInformation": 1}
+    params = {"systemName": systeme_nom, "radius": rayon_val, "showInformation": 1}
     try:
         r = requests.get(url, params=params, headers=HEADERS_HTTP, timeout=8)
         data = r.json()
         if isinstance(data, list):
             voisins = [s for s in data if s.get("name", "").lower() != systeme_nom.lower()]
             if not voisins:
-                return {"info": f"Aucun système voisin trouvé à moins de {rayon} années-lumière de {systeme_nom}."}
+                return {"info": f"Aucun système voisin trouvé à moins de {rayon_val} années-lumière de {systeme_nom}."}
             voisins.sort(key=lambda x: x.get("distance", 999))
             return [
                 {
@@ -67,7 +71,7 @@ def interroger_edsm_systemes_proches(systeme_nom: str, rayon=30):
             ]
         return data
     except Exception as e:
-        return {"erreur": f"Erreur EDSM systèmes proches : {str(e)}"}
+        return {"erreur": f"Erreur EDSM systèmes proches ({type(e).__name__})"}
 
 
 def interroger_edsm_stations(systeme_nom: str):
@@ -92,7 +96,7 @@ def interroger_edsm_stations(systeme_nom: str):
             })
         return {"systeme": systeme_nom, "stations": resume}
     except Exception as e:
-        return {"erreur": f"Erreur EDSM stations : {str(e)}"}
+        return {"erreur": f"Erreur EDSM stations ({type(e).__name__})"}
 
 
 def interroger_edsm_resume_systeme(systeme_nom: str) -> dict:
@@ -230,7 +234,7 @@ def calculer_distance_systemes(systeme_depart: str, systeme_arrivee: str) -> dic
             "portee_saut_vaisseau": round(portee_saut, 2)
         }
     except Exception as e:
-        return {"erreur": f"Erreur calcul distance EDSM : {str(e)}"}
+        return {"erreur": f"Erreur calcul distance EDSM ({type(e).__name__})"}
 
 
 def trouver_nom_station_par_market_id(systeme_nom: str, market_id: str) -> str:
@@ -258,12 +262,21 @@ def rechercher_marche_ou_equipement(objet: str, mode="vendre", critere_tri="prix
 
     besoin_grand_pad = any(g in modele_actuel for g in VAISSEAUX_GRAND_PAD)
 
-    if rayon_al_max and float(rayon_al_max) > 0:
-        rayon_al = float(rayon_al_max)
-    elif nb_sauts_max and int(nb_sauts_max) > 0:
-        rayon_al = round(int(nb_sauts_max) * portee_saut, 1)
-    else:
-        rayon_al = 100.0
+    rayon_al = 100.0
+    if rayon_al_max is not None:
+        try:
+            r_f = float(rayon_al_max)
+            if math.isfinite(r_f) and r_f > 0:
+                rayon_al = max(1.0, min(r_f, 1000.0))
+        except (TypeError, ValueError):
+            pass
+    elif nb_sauts_max is not None:
+        try:
+            n_i = int(nb_sauts_max)
+            if n_i > 0:
+                rayon_al = max(1.0, min(round(n_i * portee_saut, 1), 1000.0))
+        except (TypeError, ValueError):
+            pass
 
     objet_norm = normaliser_texte(objet)
     nom_en = TRADUCTIONS_MARCHANDISES.get(objet_norm, objet.strip())
@@ -413,4 +426,4 @@ def rechercher_marche_ou_equipement(objet: str, mode="vendre", critere_tri="prix
             )
         return reponse
     except Exception as e:
-        return {"erreur": f"Erreur lors de la recherche Spansh : {str(e)}"}
+        return {"erreur": f"Erreur lors de la recherche Spansh ({type(e).__name__})"}

@@ -172,9 +172,10 @@ def taper_caractere_unicode(car):
 
 
 def coller_texte_via_presse_papier(texte):
-    """Copie le texte dans le presse-papiers Windows en mémoire et simule Ctrl+V."""
+    """Copie le texte dans le presse-papiers Windows, simule Ctrl+V puis restaure l'ancien contenu texte."""
     if not texte:
         return
+    ancien_texte = None
     try:
         t_ptt = DELAIS_CLAVIER.get("delai_apres_ptt_relachement", 0.06)
         t_clip = DELAIS_CLAVIER.get("delai_clipboard_injection", 0.04)
@@ -182,6 +183,8 @@ def coller_texte_via_presse_papier(texte):
         relacher_modificateurs()
         win32clipboard.OpenClipboard()
         try:
+            if win32clipboard.IsClipboardFormatAvailable(win32con.CF_UNICODETEXT):
+                ancien_texte = win32clipboard.GetClipboardData(win32con.CF_UNICODETEXT)
             win32clipboard.EmptyClipboard()
             win32clipboard.SetClipboardData(win32con.CF_UNICODETEXT, texte)
         finally:
@@ -191,6 +194,17 @@ def coller_texte_via_presse_papier(texte):
         time.sleep(t_clip)
     except Exception as e:
         print(f"[Presse-papiers] Erreur injection : {e}")
+    finally:
+        if ancien_texte is not None:
+            try:
+                win32clipboard.OpenClipboard()
+                try:
+                    win32clipboard.EmptyClipboard()
+                    win32clipboard.SetClipboardData(win32con.CF_UNICODETEXT, ancien_texte)
+                finally:
+                    win32clipboard.CloseClipboard()
+            except Exception:
+                pass
 
 
 def effacer_dernier_bloc_exact(nb_caracteres):

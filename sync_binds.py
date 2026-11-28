@@ -213,7 +213,8 @@ def extraire_commandes_du_vap(chemin_vap: Path) -> dict[str, dict]:
 
     if raw.startswith(b"\xed\x9d"):
         try:
-            flux_binaire = zlib.decompress(raw, -15)
+            decomp = zlib.decompressobj(-15)
+            flux_binaire = decomp.decompress(raw, 50_000_000)
         except Exception:
             flux_binaire = raw
     elif raw.startswith(b"<?xml") or b"<Profile" in raw[:200]:
@@ -236,7 +237,9 @@ def extraire_commandes_du_vap(chemin_vap: Path) -> dict[str, dict]:
                 for action in cmd.findall(".//CommandAction"):
                     type_act = action.find("ActionType")
                     if type_act is not None and type_act.text in ("1", "KeyPress", "Key"):
-                        vk_el = action.find("VirtualKey") or action.find("KeyCodes/int")
+                        vk_el = action.find("VirtualKey")
+                        if vk_el is None:
+                            vk_el = action.find("KeyCodes/int")
                         mod_el = action.find("Modifiers")
                         vk = int(vk_el.text) if vk_el is not None and vk_el.text and vk_el.text.isdigit() else None
                         mods = int(mod_el.text) if mod_el is not None and mod_el.text and mod_el.text.isdigit() else 0
@@ -362,6 +365,71 @@ def lister_binds_joueur(dossier_bindings: Path) -> tuple[Path | None, list[Path]
     return binds_actif, tous_binds
 
 
+def deduire_domaine_tag(tag: str) -> str:
+    """Classe une balise XML Elite Dangerous par domaine (Vaisseau, VRS, A_pied, General)."""
+    t = str(tag or "")
+    if t.startswith("Humanoid"):
+        return "A_pied"
+    if any(k in t for k in ("Buggy", "SRV", "DriveAssist", "AutoBreak", "RecallDismissShip")):
+        return "VRS"
+    if any(k in t for k in ("GalaxyMap", "SystemMap", "UI_", "PhotoCamera", "FreeCam", "Focus", "Pause", "QuickComms", "HMDReset", "GalnetAudio", "ToggleHud")):
+        return "General"
+    return "Vaisseau"
+
+
+def detecter_profils_actifs_ed(dossier_binds: Path) -> dict[str, list[str]]:
+    """Lit StartPreset.4.start (4 lignes : Général, Vaisseau, VRS, À pied) et associe chaque preset à ses catégories."""
+    categories = ["Général", "Vaisseau", "VRS", "À pied"]
+    actifs: dict[str, list[str]] = {}
+    for nom_f in ("StartPreset.4.start", "StartPreset.start"):
+        p = dossier_binds / nom_f
+        if p.is_file():
+            try:
+                lignes = [l.strip() for l in p.read_text(encoding="utf-8", errors="ignore").splitlines() if l.strip()]
+                for idx, preset in enumerate(lignes[:4]):
+                    cat = categories[idx] if idx < len(categories) else "Autre"
+                    actifs.setdefault(preset, []).append(cat)
+                if actifs:
+                    return actifs
+            except Exception:
+                pass
+    return actifs
+
+
+def _indexer_touches_clavier(root: ET.Element) -> dict[tuple[str, tuple[str, ...]], list[tuple[str, str, str]]]:
+    """Indexe toutes les combinaisons clavier déjà utilisées en Primary ou Secondary dans le .binds."""
+    index: dict[tuple[str, tuple[str, ...]], list[tuple[str, str, str]]] = {}
+    for el in root:
+        dom = deduire_domaine_tag(el.tag)
+        for slot in ("Primary", "Secondary"):
+            sub = el.find(slot)
+            if sub is None:
+                continue
+            if sub.attrib.get("Device") == "Keyboard":
+                k = normaliser_nom_touche_ed(sub.attrib.get("Key", ""))
+                if k and k not in ("", "{NoDevice}", "Key_"):
+                    mods = tuple(sorted(normaliser_nom_touche_ed(m.attrib.get("Key", "")) for m in sub.findall("Modifier")))
+                    index.setdefault((k, mods), []).append((el.tag, slot, dom))
+    return index
+
+
+def _chercher_collision_domaine(
+    index_clavier: dict,
+    tag_cible: str,
+    key_ref: str,
+    mods_ref: list[str]
+) -> str | None:
+    """Détecte si (key_ref, mods_ref) est déjà affectée à une autre action dans le même domaine (ou Général)."""
+    dom_cible = deduire_domaine_tag(tag_cible)
+    cle = (key_ref, tuple(sorted(mods_ref)))
+    for autre_tag, slot, autre_dom in index_clavier.get(cle, []):
+        if autre_tag == tag_cible:
+            continue
+        if autre_dom == dom_cible or autre_dom == "General" or dom_cible == "General":
+            return f"Collision : déjà utilisée par {autre_tag} ({slot}, {autre_dom})"
+    return None
+
+
 def injecter_dans_binds(
     chemin_source: Path,
     chemin_destination: Path,
@@ -370,9 +438,10 @@ def injecter_dans_binds(
 ) -> dict:
     """Crée une nouvelle copie du fichier .binds avec PresetName mis à jour et injection sécurisée dans Secondary.
 
-    RÈGLE DE SÉCURITÉ ABSOLUE :
-    - Si la touche principale Key n'est pas identifiée ou vide, interdiction formelle d'injecter.
-    - Aucun modificateur orphelin (ex: [CTRL G.] seul) ne sera jamais écrit.
+    Protège contre :
+    - toute touche principale invalide ou modificateur orphelin ;
+    - tout écrasement d'un <Secondary> déjà occupé par une autre touche ;
+    - toute collision croisée avec une autre action du même domaine (Primary ou Secondary).
     """
     tree = ET.parse(chemin_source)
     root = tree.getroot()
@@ -390,6 +459,7 @@ def injecter_dans_binds(
     }
 
     elements_par_tag = {el.tag: el for el in root}
+    index_clavier = _indexer_touches_clavier(root)
 
     for tag, list_acts in actions_ref.items():
         for act in list_acts:
@@ -397,9 +467,6 @@ def injecter_dans_binds(
             mods_ref = [normaliser_nom_touche_ed(m) for m in act.get("modifiers", [])]
             contexte = act.get("context", "Inconnu")
 
-            # ------------------------------------------------------------------
-            # SÉCURITÉ CRITIQUE ANTI-RACCOURCI PARTIEL
-            # ------------------------------------------------------------------
             if not key_ref or key_ref in ("", "{NoDevice}", "Key_"):
                 bilan["non_mappees"].append((tag, contexte, f"Touche principale invalide (mods: {mods_ref})"))
                 continue
@@ -408,25 +475,7 @@ def injecter_dans_binds(
                 action_el = elements_par_tag[tag]
                 sec_el = action_el.find("Secondary")
 
-                if sec_el is None:
-                    # Création propre de Secondary avec la touche principale obligatoire
-                    nouveau_sec = ET.SubElement(action_el, "Secondary", attrib={"Device": "Keyboard", "Key": key_ref})
-                    for m_key in mods_ref:
-                        ET.SubElement(nouveau_sec, "Modifier", attrib={"Device": "Keyboard", "Key": m_key})
-                    bilan["synchronisees"].append((tag, contexte, key_ref, mods_ref))
-
-                elif sec_el.attrib.get("Device") in ("{NoDevice}", "", None):
-                    # Emplacement libre -> Injection sécurisée
-                    sec_el.attrib["Device"] = "Keyboard"
-                    sec_el.attrib["Key"] = key_ref
-                    for m in list(sec_el):
-                        sec_el.remove(m)
-                    for m_key in mods_ref:
-                        ET.SubElement(sec_el, "Modifier", attrib={"Device": "Keyboard", "Key": m_key})
-                    bilan["synchronisees"].append((tag, contexte, key_ref, mods_ref))
-
-                else:
-                    # Emplacement déjà occupé
+                if sec_el is not None and sec_el.attrib.get("Device") not in ("{NoDevice}", "", None):
                     sec_dev = sec_el.attrib.get("Device", "")
                     sec_key = sec_el.attrib.get("Key", "")
                     sec_key_norm = normaliser_nom_touche_ed(sec_key)
@@ -435,23 +484,57 @@ def injecter_dans_binds(
                     if sec_dev == "Keyboard" and sec_key_norm == key_ref and sorted(sec_mods) == sorted(mods_ref):
                         bilan["deja_configurees"].append((tag, contexte, key_ref, mods_ref))
                     else:
-                        conflit_info = f"{sec_dev}:{sec_key}" + (f"+{sec_mods}" if sec_mods else "")
+                        conflit_info = f"Case Secondary occupée par {sec_dev}:{sec_key}" + (f"+{sec_mods}" if sec_mods else "")
                         bilan["conflits"].append((tag, contexte, key_ref, mods_ref, conflit_info))
+                    continue
+
+                collision = _chercher_collision_domaine(index_clavier, tag, key_ref, mods_ref)
+                if collision:
+                    bilan["conflits"].append((tag, contexte, key_ref, mods_ref, collision))
+                    continue
+
+                if sec_el is None:
+                    nouveau_sec = ET.SubElement(action_el, "Secondary", attrib={"Device": "Keyboard", "Key": key_ref})
+                    for m_key in mods_ref:
+                        ET.SubElement(nouveau_sec, "Modifier", attrib={"Device": "Keyboard", "Key": m_key})
+                else:
+                    sec_el.attrib["Device"] = "Keyboard"
+                    sec_el.attrib["Key"] = key_ref
+                    for m in list(sec_el):
+                        sec_el.remove(m)
+                    for m_key in mods_ref:
+                        ET.SubElement(sec_el, "Modifier", attrib={"Device": "Keyboard", "Key": m_key})
+
+                index_clavier.setdefault((key_ref, tuple(sorted(mods_ref))), []).append((tag, "Secondary", deduire_domaine_tag(tag)))
+                bilan["synchronisees"].append((tag, contexte, key_ref, mods_ref))
             else:
-                # Création complète de la balise manquante
+                collision = _chercher_collision_domaine(index_clavier, tag, key_ref, mods_ref)
+                if collision:
+                    bilan["conflits"].append((tag, contexte, key_ref, mods_ref, collision))
+                    continue
                 nouvel_el = ET.SubElement(root, tag)
                 ET.SubElement(nouvel_el, "Primary", attrib={"Device": "{NoDevice}", "Key": ""})
                 nouveau_sec = ET.SubElement(nouvel_el, "Secondary", attrib={"Device": "Keyboard", "Key": key_ref})
                 for m_key in mods_ref:
                     ET.SubElement(nouveau_sec, "Modifier", attrib={"Device": "Keyboard", "Key": m_key})
+                index_clavier.setdefault((key_ref, tuple(sorted(mods_ref))), []).append((tag, "Secondary", deduire_domaine_tag(tag)))
                 bilan["synchronisees"].append((tag, contexte, key_ref, mods_ref))
 
-    # Écriture du nouveau fichier .binds
+    # Sécurité : jamais écraser le fichier source directement ; sauvegarde .backup + écriture atomique
+    if chemin_source.resolve() == chemin_destination.resolve():
+        raise ValueError(
+            f"Refus de sécurité : la destination ({chemin_destination.name}) est identique au fichier source."
+        )
+
     arbre_modifie = ET.ElementTree(root)
     ET.indent(arbre_modifie, space="\t", level=0)
     chemin_destination.parent.mkdir(parents=True, exist_ok=True)
-    with open(chemin_destination, "wb") as f:
+    if chemin_destination.exists():
+        shutil.copy2(chemin_destination, chemin_destination.with_suffix(".binds.backup"))
+    chemin_tmp = chemin_destination.with_suffix(".binds.tmp")
+    with open(chemin_tmp, "wb") as f:
         arbre_modifie.write(f, encoding="UTF-8", xml_declaration=True)
+    os.replace(chemin_tmp, chemin_destination)
 
     return bilan
 
@@ -692,10 +775,10 @@ def main():
     else:
         nom_sans_ver = nom_base
 
-    if nom_sans_ver.endswith("_Oscar"):
-        nouveau_preset_nom = nom_sans_ver
+    if nom_sans_ver.endswith("_IA_Elite") or nom_sans_ver.endswith("_Oscar"):
+        nouveau_preset_nom = f"{nom_sans_ver}_Maj"
     else:
-        nouveau_preset_nom = f"{nom_sans_ver}_Oscar"
+        nouveau_preset_nom = f"{nom_sans_ver}_IA_Elite"
 
     nom_fichier_destination = f"{nouveau_preset_nom}{version_ext}.binds"
     chemin_destination = binds_choisi.parent / nom_fichier_destination

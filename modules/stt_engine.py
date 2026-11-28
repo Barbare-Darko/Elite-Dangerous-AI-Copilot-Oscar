@@ -87,12 +87,17 @@ def _corriger_termes_ed(texte: str) -> str:
 
 
 def initialiser_whisper(model_size="large-v3-turbo", device="cuda", compute_type="float16") -> WhisperModel:
-    """Initialise et met en cache le modèle Faster-Whisper sur GPU."""
+    """Initialise et met en cache le modèle Faster-Whisper (GPU NVIDIA CUDA, fallback auto CPU)."""
     global _modele_whisper
     if _modele_whisper is None:
-        print(f"[STT] Chargement du modèle Faster-Whisper ({model_size} sur {device})...")
-        _modele_whisper = WhisperModel(model_size, device=device, compute_type=compute_type)
-        print("[STT] Modèle Faster-Whisper prêt.")
+        try:
+            print(f"[STT] Chargement du modèle Faster-Whisper ({model_size} sur {device})...")
+            _modele_whisper = WhisperModel(model_size, device=device, compute_type=compute_type)
+            print("[STT] Modèle Faster-Whisper prêt (mode GPU CUDA).")
+        except Exception as e:
+            print(f"[STT] GPU CUDA indisponible ({type(e).__name__}) -> bascule automatique en mode CPU (small / int8)...")
+            _modele_whisper = WhisperModel("small", device="cpu", compute_type="int8")
+            print("[STT] Modèle Faster-Whisper prêt (mode CPU).")
     return _modele_whisper
 
 

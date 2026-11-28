@@ -1,0 +1,86 @@
+{
+  "langue": "fr",
+  "fenetre": {
+    "titre": "IA_Elite — Paramétreur de votre copilote (v18.0)",
+    "section_sidebar": "CONFIGURATION",
+    "btn_reset_onglet": "Réinitialiser cet onglet",
+    "btn_annuler": "Annuler",
+    "btn_enregistrer": "Enregistrer",
+    "btn_ouvrir_doc": "Ouvrir la doc ({sec})",
+    "statut_modifie": "Modifications non enregistrées",
+    "statut_pret": "Prêt"
+  },
+  "onglets": [
+    "1. Clés API & Chemins",
+    "2. Identité, Perso & Voix",
+    "3. PushToTalk & Clavier",
+    "4. HUD Overlay",
+    "5. Vision & Mode Photo",
+    "6. Navigation proactive",
+    "7. Synonymes",
+    "8. Gestion vaisseau",
+    "9. Commandes vaisseaux"
+  ],
+  "titres": {
+    "tab1": ["1. Clés API et chemins programmes", "Identifiants personnels (stockés dans secrets.json) et emplacements des logiciels."],
+    "tab2": ["2. Identité, personnalité et voix", "Donnez un nom, un caractère (profils sauvegardés dans personnalites.json) et une voix FR."],
+    "tab3": ["3. PushToTalk et raccourci clavier", "Raccourci d'écoute vocale (PTT) et temporisations d'injection clavier DirectX."],
+    "tab4": ["4. HUD Overlay", "Apparence, lisibilité, effet cockpit et positions mémorisées du HUD transparent."],
+    "tab5": ["5. Vision et mode photo", "Analyse visuelle hybride (OpenAI / Ollama local) et capture photo automatisée sans ATH."],
+    "tab6": ["6. Navigation proactive", "Annonces vocales autonomes en voyage (0 jeton OpenAI, basées sur les journaux locaux)."],
+    "tab7": ["7. Synonymes et langage naturel", "Adaptez le vocabulaire compris par votre copilote (verbes équivalents, objets et modes texte)."],
+    "tab8": ["8. Gestion des vaisseaux", "Correspondance entre les codes internes d'Elite Dangerous et les noms prononcés par votre copilote."],
+    "tab9": ["9. Commandes vaisseaux", "Liste blanche des actions exécutables (commandes_vaisseau.txt) et verrous de sécurité."]
+  },
+  "aide": {
+    "tab1": ["Aide : Comment obtenir une clé OpenAI / EDSM et localiser vos dossiers Elite Dangerous.", "Sec. 1.2"],
+    "tab2": ["Aide : Exemples de personnalités et liste des voix francophones Microsoft Edge-TTS.", "Sec. 3.1"],
+    "tab3": ["Aide : Comment lier votre bouton HOTAS au raccourci PTT et régler les délais clavier.", "Sec. 3.2"],
+    "tab4": ["Aide : Personnalisation du HUD, déplacement en jeu (Ctrl+Alt+Glisser) et séparation HUD / ATH.", "Sec. 3.3"],
+    "tab5": ["Aide : Comparatif des modèles OpenAI / Ollama local et configuration du Mode Photo.", "Sec. 3.4"],
+    "tab6": ["Aide : Fonctionnement des annonces de saut, du détecteur de découverte (Honk) et du système maison.", "Sec. 3.5"],
+    "tab7": ["Aide : Comment enrichir les synonymes sans créer de conflit avec vos commandes de vaisseau.", "Sec. 3.6"],
+    "tab8": ["Aide : Quand et comment ajouter un nouveau vaisseau sorti par Frontier (3 méthodes).", "Sec. 3.7"],
+    "tab9": ["Aide : Ajouter ou modifier une commande dans VoiceAttack et vérifier commandes_vaisseau.txt.", "Sec. 3.8"]
+  },
+  "voix_fr": [
+    ["fr-FR-HenriNeural", "fr-FR-HenriNeural  (Homme — France, défaut)"],
+    ["fr-FR-DeniseNeural", "fr-FR-DeniseNeural  (Femme — France)"],
+    ["fr-FR-EloiseNeural", "fr-FR-EloiseNeural  (Femme douce — France)"],
+    ["fr-FR-RemyMultilingualNeural", "fr-FR-RemyMultilingualNeural  (Homme — France, multilingue)"],
+    ["fr-FR-VivienneMultilingualNeural", "fr-FR-VivienneMultilingualNeural  (Femme — France, multilingue)"],
+    ["fr-CA-AntoineNeural", "fr-CA-AntoineNeural  (Homme — Canada)"],
+    ["fr-CA-SylvieNeural", "fr-CA-SylvieNeural  (Femme — Canada)"],
+    ["fr-BE-GerardNeural", "fr-BE-GerardNeural  (Homme — Belgique)"],
+    ["fr-BE-CharlineNeural", "fr-BE-CharlineNeural  (Femme — Belgique)"],
+    ["fr-CH-FabriceNeural", "fr-CH-FabriceNeural  (Homme — Suisse)"],
+    ["fr-CH-ArianeNeural", "fr-CH-ArianeNeural  (Femme — Suisse)"]
+  ],
+  "modeles_openai_vision": [
+    ["gpt-4o-mini", "gpt-4o-mini (rapide, économe)"],
+    ["gpt-4o", "gpt-4o (précision maximale)"]
+  ],
+  "modeles_ollama_vision": [
+    ["qwen2.5vl:7b", "qwen2.5vl:7b  (recommandé — 8 Go VRAM)"],
+    ["qwen2.5vl:3b", "qwen2.5vl:3b  (léger — 4 à 6 Go VRAM)"],
+    ["llama3.2-vision:11b", "llama3.2-vision:11b  (avancé — 12 Go+ VRAM)"]
+  ],
+  "familles_verbes": {
+    "ouvrir_activer": "Ouvrir / Activer",
+    "fermer_desactiver": "Fermer / Désactiver",
+    "sortir_prendre": "Sortir / Prendre",
+    "ranger_rentrer": "Ranger / Rentrer",
+    "changer_suivant": "Changer / Suivant",
+    "charger_utiliser": "Charger / Utiliser"
+  },
+  "messages": {
+    "confirm_quitter_titre": "Modifications non enregistrées",
+    "confirm_quitter_texte": "Vous avez des modifications non enregistrées.\nVoulez-vous les enregistrer avant de quitter ?",
+    "alerte_validation_titre": "Configuration incomplète",
+    "alerte_validation_intro": "Attention : certains paramètres indispensables semblent manquants ou invalides :\n\n{details}\n\nIA_Elite ne pourra pas fonctionner correctement en l'état.\nVoulez-vous enregistrer quand même ?",
+    "enregistrement_ok_titre": "Configuration enregistrée",
+    "enregistrement_ok_texte": "Votre configuration IA_Elite a été enregistrée avec succès (sauvegardes .bak créées).",
+    "anti_conflit_bandeau": "(i) Veillez à éviter les phrases en conflit avec une commande vaisseau existante ou un mot réservé (ex : \"ATH\").",
+    "anti_conflit_collision": "Attention : la formulation « {phrase} » entre en conflit avec une commande existante ({source}).\nVoulez-vous vraiment l'ajouter ?"
+  }
+}

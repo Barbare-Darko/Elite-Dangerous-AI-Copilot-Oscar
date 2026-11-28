@@ -2,6 +2,11 @@
 # SECRETS ET CLÉS D'API (NE JAMAIS COMMITER)
 # ==============================================================================
 secrets.json
+secrets*.json
+!secrets.example.json
+.env
+*.log
+*.binds.backup
 
 # ==============================================================================
 # DONNÉES LOCALES ET CACHES DE SESSION DU COMMANDANT
@@ -32,6 +37,7 @@ modules/__pycache__/
 .venv/
 venv/
 env/
+dist/
 
 # ==============================================================================
 # SUIVI DE PROJET ET INSTRUCTIONS IA LOCALES (PRIVÉS)

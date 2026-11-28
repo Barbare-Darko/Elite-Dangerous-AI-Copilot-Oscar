@@ -56,24 +56,31 @@ def normaliser_texte(texte: str) -> str:
     return sans_acc.lower().replace("-", " ").strip()
 
 
+_LOCK_FLOTTE = threading.Lock()
+
+
 def charger_cache_flotte() -> dict:
     """Charge le cache persistant de la flotte du commandant."""
-    if os.path.exists(FICHIER_FLOTTE):
-        try:
-            with open(FICHIER_FLOTTE, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except Exception:
-            pass
+    with _LOCK_FLOTTE:
+        if os.path.exists(FICHIER_FLOTTE):
+            try:
+                with open(FICHIER_FLOTTE, "r", encoding="utf-8") as f:
+                    return json.load(f)
+            except Exception as e:
+                print(f"[Flotte] Échec lecture cache flotte : {e}")
     return {"vaisseaux_stockes": [], "configurations": {}}
 
 
 def sauvegarder_cache_flotte(data: dict):
-    """Enregistre le cache de flotte sur disque."""
-    try:
-        with open(FICHIER_FLOTTE, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, indent=2)
-    except Exception:
-        pass
+    """Enregistre le cache de flotte sur disque de manière atomique et thread-safe."""
+    with _LOCK_FLOTTE:
+        try:
+            tmp = f"{FICHIER_FLOTTE}.tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(data, f, ensure_ascii=False, indent=2)
+            os.replace(tmp, FICHIER_FLOTTE)
+        except Exception as e:
+            print(f"[Flotte] Échec sauvegarde cache flotte : {e}")
 
 
 def traduire_nom_module(item_brut: str) -> str:

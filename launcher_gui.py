@@ -1,0 +1,176 @@
+"""Lanceur global graphique IA_Elite (v18.0) — Point d'entrée unique Menu Démarrer / Bureau."""
+
+import os
+import subprocess
+import sys
+import tkinter as tk
+from pathlib import Path
+from tkinter import messagebox
+
+from modules.config_loader import (
+    BASE_DIR,
+    CHEMIN_VOICEATTACK,
+    CMDR_NAME,
+    DATA_ROOT,
+    NOM_IA,
+    valider_chemin_voiceattack,
+)
+from modules.gui_helpers import (
+    activer_barre_titre_sombre,
+    detecter_gpu_nvidia,
+    ouvrir_documentation,
+    ouvrir_dossier_explorateur,
+)
+from modules.gui_popups import PALETTE
+
+
+def _python_exec(gui: bool = True) -> str:
+    """Retourne l'interpréteur Python du .venv si présent, sinon sys.executable."""
+    exe_name = "pythonw.exe" if gui else "python.exe"
+    venv_py = BASE_DIR / ".venv" / "Scripts" / exe_name
+    if venv_py.is_file():
+        return str(venv_py)
+    if gui and sys.executable.lower().endswith("python.exe"):
+        pyw = Path(sys.executable).with_name("pythonw.exe")
+        if pyw.is_file():
+            return str(pyw)
+    return sys.executable
+
+
+class LanceurIAElite(tk.Tk):
+    """Fenêtre principale du lanceur global IA_Elite (3 boutons + Doc + Dossier de données)."""
+
+    def __init__(self):
+        super().__init__()
+        self.title("IA_Elite — Lanceur (v18.0)")
+        self.geometry("560x440")
+        self.resizable(False, False)
+        self.configure(bg=PALETTE["bg"])
+        activer_barre_titre_sombre(self)
+
+        self._construire_ui()
+
+    def _construire_ui(self):
+        # En-tête pleine largeur + filet orange
+        hdr = tk.Frame(self, bg=PALETTE["sidebar"])
+        hdr.pack(fill="x")
+        top_t = tk.Frame(hdr, bg=PALETTE["sidebar"])
+        top_t.pack(fill="x", padx=22, pady=(14, 4))
+        tk.Label(top_t, text="IA_Elite", bg=PALETTE["sidebar"], fg=PALETTE["accent"], font=("Segoe UI", 18, "bold")).pack(side="left")
+        tk.Label(top_t, text="  Copilote IA pour Elite Dangerous", bg=PALETTE["sidebar"], fg=PALETTE["text"], font=("Segoe UI", 12, "bold")).pack(side="left", pady=(4, 0))
+
+        _has_gpu, gpu_txt = detecter_gpu_nvidia()
+        gpu_court = "NVIDIA CUDA" if _has_gpu else "CPU (auto)"
+        tk.Label(
+            hdr,
+            text=f"Copilote actif : {NOM_IA}   |   CMDR {CMDR_NAME}   |   STT : {gpu_court}",
+            bg=PALETTE["sidebar"], fg=PALETTE["muted"], font=("Segoe UI", 9)
+        ).pack(anchor="w", padx=22, pady=(0, 12))
+        tk.Frame(self, bg=PALETTE["accent"], height=2).pack(fill="x")
+
+        # Zone des 3 gros boutons
+        body = tk.Frame(self, bg=PALETTE["bg"])
+        body.pack(fill="both", expand=True, padx=22, pady=18)
+
+        self._gros_bouton(
+            body,
+            titre=">  Lancer IA_Elite",
+            sous_titre="Démarre votre copilote vocal et VoiceAttack (mode non-administrateur)",
+            command=self._lancer_copilote,
+            primaire=True,
+        )
+        self._gros_bouton(
+            body,
+            titre="⚙  Paramétrer IA_Elite",
+            sous_titre="Clés API, identité, voix, HUD Overlay, Vision, synonymes et commandes",
+            command=self._lancer_parametreur,
+        )
+        self._gros_bouton(
+            body,
+            titre="⌨  Synchroniser les touches (sync_binds)",
+            sous_titre="Crée ou met à jour votre profil Elite _IA_Elite sans modifier vos touches",
+            command=self._lancer_sync_binds,
+        )
+
+        # Pied de fenêtre
+        tk.Frame(self, bg=PALETTE["border"], height=1).pack(fill="x", side="bottom")
+        footer = tk.Frame(self, bg=PALETTE["sidebar"], height=44)
+        footer.pack(fill="x", side="bottom")
+        footer.pack_propagate(False)
+
+        lnk_doc = tk.Label(footer, text="Ouvrir la documentation (PDF)", bg=PALETTE["sidebar"], fg="#6FA8FF", font=("Segoe UI", 9), cursor="hand2")
+        lnk_doc.pack(side="left", padx=(20, 18), pady=12)
+        lnk_doc.bind("<Button-1>", lambda _e: self._ouvrir_doc())
+
+        lnk_data = tk.Label(footer, text="Dossier de données", bg=PALETTE["sidebar"], fg=PALETTE["muted"], font=("Segoe UI", 9), cursor="hand2")
+        lnk_data.pack(side="left", padx=6, pady=12)
+        lnk_data.bind("<Button-1>", lambda _e: ouvrir_dossier_explorateur(str(DATA_ROOT)))
+
+        tk.Label(footer, text="v18.0 — FR", bg=PALETTE["sidebar"], fg=PALETTE["muted"], font=("Segoe UI", 9)).pack(side="right", padx=20, pady=12)
+
+    def _gros_bouton(self, parent, titre: str, sous_titre: str, command, primaire: bool = False):
+        bg = PALETTE["accent"] if primaire else PALETTE["card"]
+        hover = "#FF8A2B" if primaire else "#222938"
+        fg_t = "#0D1015" if primaire else PALETTE["text"]
+        fg_s = "#2A1504" if primaire else PALETTE["muted"]
+        border = PALETTE["accent"] if primaire else PALETTE["border"]
+
+        card = tk.Frame(parent, bg=bg, highlightbackground=border, highlightthickness=1, cursor="hand2")
+        card.pack(fill="x", pady=(0, 12))
+        lbl_t = tk.Label(card, text=titre, bg=bg, fg=fg_t, font=("Segoe UI", 13 if primaire else 11, "bold"), anchor="w", cursor="hand2")
+        lbl_t.pack(fill="x", padx=18, pady=(12, 2))
+        lbl_s = tk.Label(card, text=sous_titre, bg=bg, fg=fg_s, font=("Segoe UI", 8), anchor="w", cursor="hand2")
+        lbl_s.pack(fill="x", padx=18, pady=(0, 12))
+
+        def _enter(_e):
+            for w in (card, lbl_t, lbl_s):
+                w.config(bg=hover)
+        def _leave(_e):
+            for w in (card, lbl_t, lbl_s):
+                w.config(bg=bg)
+        for w in (card, lbl_t, lbl_s):
+            w.bind("<Enter>", _enter)
+            w.bind("<Leave>", _leave)
+            w.bind("<Button-1>", lambda _e: command())
+
+    def _lancer_copilote(self):
+        """Ouvre la Console de bord IA_Elite (qui pilote IA_Elite.py et VoiceAttack proprement)."""
+        pyw = _python_exec(gui=True)
+        script = BASE_DIR / "console_gui.py"
+        if not script.is_file():
+            messagebox.showerror("Fichier introuvable", f"Impossible de trouver {script}", parent=self)
+            return
+        try:
+            proc = subprocess.Popen([pyw, str(script)], cwd=str(BASE_DIR))
+            if os.name == "nt":
+                try:
+                    import ctypes
+                    ctypes.windll.user32.AllowSetForegroundWindow(proc.pid)
+                except Exception:
+                    pass
+            self.withdraw()
+            self.after(300, self.destroy)
+        except Exception as e:
+            messagebox.showerror("Erreur de lancement", f"Impossible d'ouvrir la Console de bord :\n{e}", parent=self)
+
+    def _lancer_parametreur(self):
+        pyw = _python_exec(gui=True)
+        subprocess.Popen([pyw, str(BASE_DIR / "config_gui.py")], cwd=str(BASE_DIR))
+
+    def _lancer_sync_binds(self):
+        from sync_binds_gui import SyncBindsWindow
+        SyncBindsWindow(parent=self)
+
+    def _ouvrir_doc(self):
+        ok, msg = ouvrir_documentation()
+        if not ok:
+            messagebox.showwarning("Documentation", msg, parent=self)
+
+
+def main():
+    app = LanceurIAElite()
+    app.mainloop()
+
+
+if __name__ == "__main__":
+    main()

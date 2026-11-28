@@ -48,12 +48,14 @@ for dossier_site in site.getsitepackages():
 from modules.codex_ed import lancer_maj_codex_async
 from modules.config_loader import (
     CHEMIN_VOICEATTACK,
+    COMMANDES_CRITIQUES,
     COMMANDES_MODES,
     DOSSIER_JOURNAUX_ED,
     FICHIER_COMMANDES,
     NOM_IA,
     TOUCHE_MICRO,
-    VISION_CONFIG
+    VISION_CONFIG,
+    valider_chemin_voiceattack
 )
 from modules.hud_overlay import (
     HudOverlay,
@@ -401,23 +403,23 @@ while True:
                     [{"role": "user", "content": texte_actuel}, {"role": "assistant", "content": reponse_ia}]
                 )[-MAX_HISTORIQUE:]
 
-                # 3. Parsing des balises d'action ou de mode spécial
+                # 3. Parsing strict des balises d'action ou de mode spécial (uniquement en fin de réponse)
                 nom_action_va = None
                 mode_special = None
-                if "[" in reponse_ia and "]" in reponse_ia:
-                    idx_deb = reponse_ia.find("[")
-                    idx_fin = reponse_ia.find("]", idx_deb)
-                    balise = reponse_ia[idx_deb + 1:idx_fin].strip()
-
+                m_balise = re.search(
+                    r"\[(MODE_DICTEE|MODE_EPELLATION|EXECUTE:[^\]\r\n]{1,80})\]\s*$",
+                    reponse_ia,
+                    flags=re.IGNORECASE
+                )
+                if m_balise:
+                    balise = m_balise.group(1).strip()
                     if balise.upper() == "MODE_DICTEE":
                         mode_special = "DICTEE"
                     elif balise.upper() == "MODE_EPELLATION":
                         mode_special = "EPELLATION"
                     elif balise.upper().startswith("EXECUTE:"):
                         nom_action_va = balise[8:].strip()
-                    else:
-                        nom_action_va = balise
-                    reponse_ia = (reponse_ia[:idx_deb] + reponse_ia[idx_fin + 1:]).strip()
+                    reponse_ia = reponse_ia[:m_balise.start()].strip()
 
                 # Verrou sécurité sur les modes spéciaux (empêche une bascule involontaire sur phrase incomprise)
                 if mode_special in ("DICTEE", "EPELLATION"):
@@ -441,23 +443,25 @@ while True:
                     # Résolution robuste (exacte, infinitif, familles de verbes synonymes & alias d'objets)
                     nom_action_resolu = resoudre_commande_voiceattack(nom_action_va, lignes_cmd_vaisseau)
 
-                    # Verrou de sécurité absolu sur les commandes dangereuses (anti-HAL-9000)
-                    # Empêche le LLM de déclencher Mode Furtif ou Larguer Cargaison sans ordre explicite du pilote
+                    # Verrou de sécurité absolu sur les commandes dangereuses (anti-HAL-9000, configurable)
                     COMMANDES_CRITIQUES_MOTS_CLES = {
                         "passer mode furtif": ("furtif", "furtive", "silencieux", "silent"),
                         "larguer cargaison": ("largu", "cargaison", "cargo")
                     }
+                    critiques_config = {normaliser_texte(c) for c in COMMANDES_CRITIQUES if c}
                     if nom_action_resolu:
                         cle_crit = normaliser_texte(nom_action_resolu)
-                        mots_requis = COMMANDES_CRITIQUES_MOTS_CLES.get(cle_crit)
-                        if mots_requis:
+                        if cle_crit in COMMANDES_CRITIQUES_MOTS_CLES or cle_crit in critiques_config:
                             texte_pilote_norm = normaliser_texte(texte_actuel)
                             if cle_crit == "larguer cargaison":
                                 autorise = any(v in texte_pilote_norm for v in ("largu", "jette", "jeter", "vide", "vider")) and any(
                                     o in texte_pilote_norm for o in ("cargaison", "cargo", "soute")
                                 )
+                            elif cle_crit in COMMANDES_CRITIQUES_MOTS_CLES:
+                                autorise = any(m in texte_pilote_norm for m in COMMANDES_CRITIQUES_MOTS_CLES[cle_crit])
                             else:
-                                autorise = any(m in texte_pilote_norm for m in mots_requis)
+                                mots_cmd = [m for m in cle_crit.split() if len(m) >= 4]
+                                autorise = bool(mots_cmd) and all(m[:5] in texte_pilote_norm for m in mots_cmd[:2])
                             if not autorise:
                                 print(
                                     f"[SÉCURITÉ] Commande critique '{nom_action_resolu}' BLOQUÉE "
@@ -493,20 +497,21 @@ while True:
                             action_evitee_etat = True
 
                     if actions_a_executer:
-                        hud.afficher_commande_vaisseau(actions_a_executer[-1])
-                        for idx_act, act_va in enumerate(actions_a_executer):
-                            if idx_act > 0:
-                                time.sleep(0.25)
-                            print(f"[VoiceAttack] Exécution de : {act_va}")
-                            subprocess.Popen([CHEMIN_VOICEATTACK, "-command", act_va])
-                        if normaliser_texte(actions_a_executer[-1]) == "cibler prochain systeme de l'itineraire":
-                            verifier_et_recharger_itineraire_async()
+                        if not valider_chemin_voiceattack(CHEMIN_VOICEATTACK):
+                            print("[SÉCURITÉ] Chemin VoiceAttack.exe invalide ou introuvable — action bloquée.")
+                        else:
+                            hud.afficher_commande_vaisseau(actions_a_executer[-1])
+                            for idx_act, act_va in enumerate(actions_a_executer):
+                                if idx_act > 0:
+                                    time.sleep(0.25)
+                                print(f"[VoiceAttack] Exécution de : {act_va}")
+                                subprocess.Popen([CHEMIN_VOICEATTACK, "-command", act_va])
+                            if normaliser_texte(actions_a_executer[-1]) == "cibler prochain systeme de l'itineraire":
+                                verifier_et_recharger_itineraire_async()
                     elif action_evitee_etat:
                         pass
                     elif not lignes_cmd_vaisseau:
-                        hud.afficher_commande_vaisseau(nom_action_va)
-                        print(f"[VoiceAttack] Exécution de : {nom_action_va}")
-                        subprocess.Popen([CHEMIN_VOICEATTACK, "-command", nom_action_va])
+                        print("[SÉCURITÉ] Liste blanche commandes_vaisseau.txt absente ou vide — action refusée.")
                     else:
                         print(f"[VoiceAttack] Commande ignorée (inconnue ou bloquée par sécurité) : {nom_action_va}")
 

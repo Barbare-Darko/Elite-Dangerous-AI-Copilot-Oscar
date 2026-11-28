@@ -250,7 +250,12 @@ def capturer_ecran_jeu() -> tuple[Image.Image, dict]:
                 }
                 return img, meta
             except Exception as e:
-                print(f"[Vision] Fallback écran principal (capture fenêtre ED échouée : {e})")
+                print(f"[Vision] Capture fenêtre Elite Dangerous échouée : {e}")
+
+        if not VISION_CONFIG.get("autoriser_plein_ecran", False):
+            raise RuntimeError(
+                "Fenêtre Elite Dangerous introuvable (capture plein écran désactivée par sécurité)."
+            )
 
         img = ImageGrab.grab()
         meta = {
@@ -305,7 +310,13 @@ def liberer_memoire_vision(*images):
 # COMMUNICATION OLLAMA LOCALE (GPU NVIDIA / VRAM CONTRÔLÉE)
 # ==============================================================================
 def _url_ollama(endpoint: str) -> str:
+    from urllib.parse import urlparse
     base = str(VISION_CONFIG.get("ollama_url", "http://127.0.0.1:11434")).rstrip("/")
+    if not VISION_CONFIG.get("autoriser_ollama_distant", False):
+        parsed = urlparse(base)
+        hote = (parsed.hostname or "").lower()
+        if hote not in ("127.0.0.1", "localhost", "::1"):
+            raise ValueError(f"URL Ollama distante refusée par sécurité ({hote}).")
     return f"{base}{endpoint}"
 
 

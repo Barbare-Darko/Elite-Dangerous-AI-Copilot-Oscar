@@ -1,19 +1,41 @@
-"""Module de chargement de la configuration et des secrets d'Oscar."""
+"""Module de chargement de la configuration et des secrets d'IA_Elite."""
 
 import json
 import os
+import re
+import shutil
 from pathlib import Path
 
-# Répertoire racine du projet
+# Répertoire racine du code de l'application
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Dossier de données
-DOSSIER_DATA = BASE_DIR / "data"
+
+def _resoudre_mode_et_chemins() -> tuple[bool, Path, Path]:
+    """Détermine le mode d'exécution (portable/dev vs installé %LOCALAPPDATA%\\IA_Elite\\data)."""
+    env_dir = os.environ.get("IA_ELITE_DATA_DIR", "").strip()
+    if env_dir:
+        racine = Path(os.path.expandvars(env_dir))
+        return False, racine, racine
+
+    est_portable = (
+        (BASE_DIR / ".git").exists()
+        or (BASE_DIR / "portable.flag").exists()
+        or (BASE_DIR / "config_oscar.json").exists()
+    )
+    if est_portable:
+        return True, BASE_DIR, BASE_DIR / "data"
+
+    local_app = os.environ.get("LOCALAPPDATA", "")
+    racine_inst = (Path(local_app) if local_app else Path.home()) / "IA_Elite" / "data"
+    return False, racine_inst, racine_inst
+
+
+MODE_PORTABLE, DATA_ROOT, DOSSIER_DATA = _resoudre_mode_et_chemins()
 DOSSIER_DATA.mkdir(parents=True, exist_ok=True)
 
 # Chemins des fichiers JSON de configuration
-FICHIER_CONFIG = BASE_DIR / "config_oscar.json"
-FICHIER_SECRETS = BASE_DIR / "secrets.json"
+FICHIER_CONFIG = DATA_ROOT / "config_oscar.json"
+FICHIER_SECRETS = DATA_ROOT / "secrets.json"
 
 # Fichiers de données persistantes
 FICHIER_MEMOIRE = DOSSIER_DATA / "journal_de_bord.txt"
@@ -22,6 +44,9 @@ FICHIER_COMMANDES = DOSSIER_DATA / "commandes_vaisseau.txt"
 FICHIER_POSITIONS_HUD = DOSSIER_DATA / "hud_positions.json"
 FICHIER_CODEX_ED = DOSSIER_DATA / "codex_ed.json"
 FICHIER_CODEX_CMDR = DOSSIER_DATA / "codex_cmdr.json"
+FICHIER_PERSONNALITES = DOSSIER_DATA / "personnalites.json"
+DOSSIER_I18N = BASE_DIR / "data" / "i18n"
+FICHIER_I18N_GUI = DOSSIER_I18N / "gui_fr.json"
 
 # Valeurs par défaut de secours
 _CONFIG_DEFAUT = {
@@ -63,14 +88,17 @@ _CONFIG_DEFAUT = {
             "a_pied": [80, 120]
         },
         "commandes_afficher": [
-            "affiche ton hud", "afficher ton hud", "affiche le hud",
-            "ouvre ton hud", "montre ton hud", "active ton hud"
+            "affiche ton hud", "afficher ton hud", "affiche le hud", "afficher le hud",
+            "ouvre ton hud", "ouvrir ton hud", "montre ton hud",
+            "active ton hud", "activer ton hud"
         ],
         "commandes_masquer": [
-            "efface ton hud", "effacer ton hud", "supprime ton hud",
-            "supprimer ton hud", "enleve ton hud", "enlève ton hud",
-            "enlever ton hud", "masque ton hud", "cache ton hud",
-            "retire ton hud", "ferme ton hud"
+            "efface ton hud", "effacer ton hud", "supprime ton hud", "supprimer ton hud",
+            "enleve ton hud", "enlève ton hud", "enlever ton hud",
+            "masque ton hud", "masquer ton hud", "cache ton hud", "cacher ton hud",
+            "retire ton hud", "retirer ton hud", "ferme ton hud", "fermer ton hud",
+            "efface le hud", "supprime le hud", "enleve le hud", "enlève le hud",
+            "masque le hud", "cache le hud", "ferme le hud"
         ]
     },
     "vision": {
@@ -89,7 +117,9 @@ _CONFIG_DEFAUT = {
         "zoom_ath_ultrawide": True,
         "codex_maj_auto_jours": 30,
         "dossier_photos": r"%USERPROFILE%\Pictures\Frontier Developments\Elite Dangerous",
-        "prefixe_nom_photo": "Oscar",
+        "prefixe_nom_photo": "IA_ELITE",
+        "autoriser_plein_ecran": False,
+        "autoriser_ollama_distant": False,
         "verifier_ath_photo": True,
         "commande_va_masquer_ath": "Désactiver ATH",
         "delai_apres_masquage_ath": 3.5,
@@ -149,7 +179,11 @@ _CONFIG_DEFAUT = {
         "torche": "phares",
         "lampe": "phares",
         "lampe torche": "phares"
-    }
+    },
+    "commandes_critiques": [
+        "Larguer Cargaison",
+        "Passer Mode Furtif"
+    ]
 }
 
 _SECRETS_DEFAUT = {
@@ -197,6 +231,7 @@ VISION_CONFIG: dict = {**_CONFIG_DEFAUT["vision"], **config_data.get("vision", {
 NAVIGATION_CONFIG: dict = {**_CONFIG_DEFAUT["navigation_proactive"], **config_data.get("navigation_proactive", {})}
 SYNONYMES_VERBES: dict = {**_CONFIG_DEFAUT["synonymes_verbes"], **config_data.get("synonymes_verbes", {})}
 SYNONYMES_OBJETS: dict = {**_CONFIG_DEFAUT["synonymes_objets"], **config_data.get("synonymes_objets", {})}
+COMMANDES_CRITIQUES: list = list(config_data.get("commandes_critiques", _CONFIG_DEFAUT["commandes_critiques"]))
 DOSSIER_PHOTOS_ED: str = os.path.expandvars(
     VISION_CONFIG.get("dossier_photos", _CONFIG_DEFAUT["vision"]["dossier_photos"])
 )
@@ -210,12 +245,53 @@ CMDR_NAME: str = secrets_data.get("cmdr_name", "Commandant")
 chemins_secrets = secrets_data.get("chemins", {})
 dossier_ed_raw = chemins_secrets.get("dossier_journaux_ed", _SECRETS_DEFAUT["chemins"]["dossier_journaux_ed"])
 DOSSIER_JOURNAUX_ED: str = os.path.expandvars(dossier_ed_raw)
-CHEMIN_VOICEATTACK: str = chemins_secrets.get("chemin_voiceattack", _SECRETS_DEFAUT["chemins"]["chemin_voiceattack"])
+CHEMIN_VOICEATTACK: str = os.path.expandvars(
+    chemins_secrets.get("chemin_voiceattack", _SECRETS_DEFAUT["chemins"]["chemin_voiceattack"])
+)
 
-# En-têtes HTTP pour les requêtes EDSM et Spansh
+# En-têtes HTTP propres pour les requêtes EDSM et Spansh
 HEADERS_HTTP = {
-    "User-Agent": f"Mozilla/5.0 (Windows NT 10.0; Win64; x64) {NOM_IA}Copilot/16.0"
+    "User-Agent": "IA_Elite/18.0 (+https://github.com/Barbare-Darko/Elite-Dangerous-AI-Copilot-Oscar)"
 }
+
+
+def masquer_secrets(texte: str) -> str:
+    """Masque toute clé API (OpenAI, EDSM ou paramètre apiKey=) dans un texte de log ou d'erreur."""
+    if not texte:
+        return ""
+    res = str(texte)
+    for secret in (CLE_API_OPENAI, EDSM_API_KEY):
+        if secret and len(secret) >= 8:
+            res = res.replace(secret, "***SECRET***")
+    res = re.sub(r"(apiKey=)[^&\s\"']+", r"\1***", res, flags=re.IGNORECASE)
+    res = re.sub(r"sk-[A-Za-z0-9_-]{12,}", "sk-***", res)
+    return res
+
+
+def valider_chemin_voiceattack(chemin: str) -> bool:
+    """Vérifie que le chemin pointe vers un exécutable VoiceAttack.exe existant."""
+    if not chemin:
+        return False
+    try:
+        p = Path(os.path.expandvars(str(chemin))).resolve()
+        return p.is_file() and p.name.lower() == "voiceattack.exe"
+    except Exception:
+        return False
+
+
+def ecrire_json_atomique(chemin: Path, data: dict, backup: bool = True) -> None:
+    """Écrit un fichier JSON de façon atomique (.tmp + os.replace) avec sauvegarde .bak optionnelle."""
+    chemin = Path(chemin)
+    chemin.parent.mkdir(parents=True, exist_ok=True)
+    if backup and chemin.exists():
+        try:
+            shutil.copy2(chemin, chemin.with_suffix(chemin.suffix + ".bak"))
+        except Exception:
+            pass
+    tmp = chemin.with_suffix(chemin.suffix + ".tmp")
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, chemin)
 
 
 def formater_nom_vaisseau(code_vaisseau: str) -> str:
