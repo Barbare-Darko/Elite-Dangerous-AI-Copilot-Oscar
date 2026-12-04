@@ -1,4 +1,4 @@
-"""Fonctions métier pour le paramétreur graphique IA_Elite (détections auto, tests, .vap, i18n)."""
+"""Fonctions métier pour le paramétreur graphique IA_Elite (détections auto, tests, i18n)."""
 
 import asyncio
 import ctypes
@@ -6,14 +6,11 @@ import glob
 import json
 import os
 import re
-import struct
 import subprocess
 import tempfile
 import threading
 import unicodedata
 import webbrowser
-import xml.etree.ElementTree as ET
-import zlib
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -28,22 +25,30 @@ from modules.config_loader import (
     FICHIER_PERSONNALITES,
     HEADERS_HTTP,
     ecrire_json_atomique,
-    valider_chemin_voiceattack,
 )
 
-COMMANDES_SYSTEME_VA = {"com_ia_on", "com_ia_off", "oscar", "termine", "terminé", "*termine", "*terminé"}
-
-# Numéros de pages exacts dans DOCUMENTATION_FR.pdf (v18.0 — 43 pages)
+# Numéros de pages exacts dans DOCUMENTATION_FR.pdf (v19.0 — 45 pages)
 PAGES_DOC_FR = {
     "Sec. 1.2": 6,
-    "Sec. 3.1": 21,
-    "Sec. 3.2": 24,
-    "Sec. 3.3": 25,
-    "Sec. 3.4": 27,
-    "Sec. 3.5": 29,
-    "Sec. 3.6": 30,
-    "Sec. 3.7": 33,
-    "Sec. 3.8": 34,
+    "Sec. 2.1": 13,
+    "Sec. 3": 21,
+    "Sec. 4.1": 30,
+    "Sec. 4.2": 32,
+    "Sec. 4.3": 33,
+    "Sec. 4.4": 35,
+    "Sec. 4.5": 37,
+    "Sec. 4.6": 38,
+    "Sec. 4.7": 39,
+    "Sec. 4.8": 40,
+    # Rétrocompatibilité si un ancien libellé Sec. 3.x est appelé
+    "Sec. 3.1": 30,
+    "Sec. 3.2": 32,
+    "Sec. 3.3": 33,
+    "Sec. 3.4": 35,
+    "Sec. 3.5": 37,
+    "Sec. 3.6": 38,
+    "Sec. 3.7": 39,
+    "Sec. 3.8": 40,
 }
 
 
@@ -85,7 +90,7 @@ def normaliser_simple(texte: str) -> str:
     return re.sub(r"\s+", " ", sans_acc.lower().replace("-", " ")).strip()
 
 
-APP_USER_MODEL_ID = "BarbareDarko.IA_Elite.v18"
+APP_USER_MODEL_ID = "BarbareDarko.IA_Elite.v19"
 
 
 def definir_app_user_model_id() -> None:
@@ -344,36 +349,6 @@ def detecter_dossier_journaux_ed() -> str | None:
     return None
 
 
-def detecter_voiceattack() -> str | None:
-    """Cherche automatiquement VoiceAttack.exe via emplacements classiques et registre Steam."""
-    candidats = [
-        Path(r"C:\Program Files (x86)\Steam\steamapps\common\VoiceAttack\VoiceAttack.exe"),
-        Path(r"C:\Program Files\Steam\steamapps\common\VoiceAttack\VoiceAttack.exe"),
-        Path(r"C:\Program Files (x86)\VoiceAttack\VoiceAttack.exe"),
-        Path(r"C:\Program Files\VoiceAttack\VoiceAttack.exe"),
-    ]
-    # Lecture du registre Steam (si installé ailleurs que C:)
-    if os.name == "nt":
-        try:
-            import winreg
-            for hive in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
-                for subkey in (r"Software\Valve\Steam", r"SOFTWARE\WOW6432Node\Valve\Steam"):
-                    try:
-                        with winreg.OpenKey(hive, subkey) as k:
-                            steam_path, _ = winreg.QueryValueEx(k, "SteamPath")
-                            if steam_path:
-                                candidats.append(Path(steam_path) / "steamapps" / "common" / "VoiceAttack" / "VoiceAttack.exe")
-                    except OSError:
-                        pass
-        except Exception:
-            pass
-
-    for c in candidats:
-        if valider_chemin_voiceattack(str(c)):
-            return str(c)
-    return None
-
-
 def _lister_journaux_recents(dossier_journaux: str, limite: int = 8) -> list[str]:
     dossier = os.path.expandvars(str(dossier_journaux or ""))
     if not dossier or not os.path.isdir(dossier):
@@ -509,17 +484,20 @@ def tester_voix_edge_tts(voix: str, vitesse: str, nom_ia: str, on_done=None) -> 
 
             asyncio.run(_gen())
 
-            # Lecture légère via Windows MediaPlayer PowerShell (zéro dépendance supplémentaire)
+            # Lecture légère via Windows MediaPlayer PowerShell (chemin transmis par variable d'environnement)
             ps = (
                 "Add-Type -AssemblyName presentationCore; "
                 "$p = New-Object System.Windows.Media.MediaPlayer; "
-                f"$p.Open([Uri]'{tmp_mp3}'); $p.Play(); "
+                "$p.Open([Uri]($env:OSCAR_TTS_MP3)); $p.Play(); "
                 "Start-Sleep -Milliseconds 300; "
                 "while ($p.Position -lt $p.NaturalDuration.TimeSpan -and $p.NaturalDuration.HasTimeSpan) { Start-Sleep -Milliseconds 150 }; "
                 "$p.Close()"
             )
+            env_ps = os.environ.copy()
+            env_ps["OSCAR_TTS_MP3"] = os.path.abspath(tmp_mp3)
             subprocess.run(
                 ["powershell", "-NoProfile", "-WindowStyle", "Hidden", "-Command", ps],
+                env=env_ps,
                 timeout=15,
                 check=False,
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
@@ -539,110 +517,19 @@ def tester_voix_edge_tts(voix: str, vitesse: str, nom_ia: str, on_done=None) -> 
     threading.Thread(target=_worker, daemon=True).start()
 
 
-# ==============================================================================
-# LECTURE SEULE D'UN PROFIL VOICEATTACK (.vap) POUR VÉRIFICATION / IMPORT
-# ==============================================================================
-def extraire_commandes_vap(chemin_vap: str) -> tuple[bool, list[str], str]:
-    """Extrait les noms de commandes d'un fichier .vap en lecture seule (XML ou binaire compressé)."""
-    p = Path(chemin_vap)
-    if not p.is_file():
-        return False, [], "Fichier .vap introuvable."
-    try:
-        raw = p.read_bytes()
-    except Exception as e:
-        return False, [], f"Impossible de lire le fichier ({type(e).__name__})."
-
-    texte_xml = None
-    if raw.startswith(b"\xed\x9d"):
-        try:
-            decomp = zlib.decompressobj(-15)
-            data = decomp.decompress(raw, 50_000_000)
-            if b"<Profile" in data[:500] or b"<?xml" in data[:200]:
-                texte_xml = data.decode("utf-8", errors="replace")
-            else:
-                # Extraction heuristique de chaînes lisibles depuis flux .NET binaire si non-XML
-                return _extraire_commandes_flux_binaire(data)
-        except Exception as e:
-            return False, [], f"Échec décompression .vap ({type(e).__name__})."
-    elif raw.startswith(b"<?xml") or b"<Profile" in raw[:500]:
-        texte_xml = raw.decode("utf-8", errors="replace")
-    else:
-        return _extraire_commandes_flux_binaire(raw)
-
-    commandes = []
-    vus = set()
-    try:
-        root = ET.fromstring(texte_xml)
-        for cmd in root.findall(".//Command"):
-            el = cmd.find("CommandString")
-            if el is None:
-                el = cmd.find("Name")
-            if el is not None and el.text:
-                # VoiceAttack sépare parfois les variantes par ';'
-                for part in el.text.split(";"):
-                    nom = part.strip()
-                    cle = normaliser_simple(nom)
-                    if nom and cle and cle not in COMMANDES_SYSTEME_VA and cle not in vus:
-                        vus.add(cle)
-                        commandes.append(nom)
-        return True, commandes, f"{len(commandes)} commande(s) détectée(s) dans {p.name}."
-    except Exception as e:
-        return False, [], f"XML .vap illisible ({type(e).__name__})."
-
-
-def _extraire_commandes_flux_binaire(data: bytes) -> tuple[bool, list[str], str]:
-    """Extrait les noms de commandes depuis un profil .vap binaire natif VoiceAttack (.NET DeflateStream)."""
-    try:
-        # 1. Méthode native binaire VoiceAttack : longueur uint32_le + UTF-8 + 8 octets + \x20\x00\x00\x00\x8c\x00\x00\x00
-        marker = b"\x20\x00\x00\x00\x8c\x00\x00\x00"
-        cmds, vus = [], set()
-        pos = 0
-        while True:
-            idx = data.find(marker, pos)
-            if idx == -1:
-                break
-            pos = idx + 1
-            end_str = idx - 8
-            if end_str < 4:
-                continue
-            for length in range(2, min(300, end_str - 3)):
-                start_len = end_str - length - 4
-                if struct.unpack("<I", data[start_len:start_len + 4])[0] == length:
-                    try:
-                        s = data[start_len + 4:end_str].decode("utf-8")
-                        if s.isprintable() and any(c.isalpha() for c in s):
-                            for part in s.split(";"):
-                                nom = part.strip()
-                                cle = normaliser_simple(nom)
-                                if nom and cle and cle not in COMMANDES_SYSTEME_VA and cle not in vus:
-                                    vus.add(cle)
-                                    cmds.append(nom)
-                            break
-                    except UnicodeDecodeError:
-                        pass
-        if cmds:
-            return True, cmds, f"{len(cmds)} commande(s) extraites du profil .vap binaire."
-
-        # 2. Fallback XML embarqué
-        txt = data.decode("utf-8", errors="ignore")
-        trouvees = re.findall(r"<CommandString>([^<]{2,80})</CommandString>", txt)
-        if trouvees:
-            res, vus2 = [], set()
-            for raw_cmd in trouvees:
-                for part in raw_cmd.split(";"):
-                    nom = part.strip()
-                    cle = normaliser_simple(nom)
-                    if nom and cle not in COMMANDES_SYSTEME_VA and cle not in vus2:
-                        vus2.add(cle)
-                        res.append(nom)
-            return True, res, f"{len(res)} commande(s) extraites."
-        return False, [], "Aucune commande reconnue dans ce fichier .vap."
-    except Exception as e:
-        return False, [], f"Analyse binaire impossible ({type(e).__name__})."
-
-
 def charger_commandes_vaisseau() -> list[str]:
-    """Lit commandes_vaisseau.txt (fallback sur BASE_DIR/data/commandes_vaisseau.txt)."""
+    """Retourne les ordres vocaux actifs (actions_ed.json en priorité, fallback commandes_vaisseau.txt)."""
+    try:
+        from modules.binds_manager import charger_actions_ed
+        actives = [
+            str(a.get("ordre", "")).strip()
+            for a in charger_actions_ed()
+            if a.get("actif", True) and str(a.get("ordre", "")).strip()
+        ]
+        if actives:
+            return actives
+    except Exception:
+        pass
     for chemin in (FICHIER_COMMANDES, BASE_DIR / "data" / "commandes_vaisseau.txt"):
         if chemin.exists():
             try:

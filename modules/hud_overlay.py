@@ -136,9 +136,9 @@ def detecter_commande_hud(texte: str, config_hud: dict = None) -> str | None:
     t = _normaliser_simple(texte)
 
     # Tolérance aux variantes de transcription Whisper pour "HUD" uniquement
-    # (Le mot "ATH" est réservé aux commandes VoiceAttack 'Activer ATH' / 'Désactiver ATH' du jeu)
+    # (Le mot "ATH" est réservé aux commandes Elite 'Activer ATH' / 'Désactiver ATH' du jeu)
     t_canon = re.sub(r"\bh\s+u\s+d\b", "hud", t)
-    t_canon = re.sub(r"\b(?:eud|ude|hude|heud|hu\s+de|eude|aude)\b", "hud", t_canon)
+    t_canon = re.sub(r"\b(?:eud|ude|hude|heud|hid|hub|hu\s+de|eude|aude)\b", "hud", t_canon)
 
     cmds_aff = {_normaliser_simple(c) for c in cfg.get("commandes_afficher", [])}
     cmds_masq = {_normaliser_simple(c) for c in cfg.get("commandes_masquer", [])}
@@ -149,6 +149,10 @@ def detecter_commande_hud(texte: str, config_hud: dict = None) -> str | None:
         return "MASQUER"
 
     # Détection par motif souple réservée à "HUD" (jamais "ATH" pour ne pas bloquer l'ATH du jeu)
+    if re.search(r"\b(?:deverrouille[rz]?|debloque[rz]?|deplace[rz]?|bouge[rz]?|repositionne[rz]?|libere[rz]?|detache[rz]?)\s+(?:ton|le|l|mon)?\s*hud\b", t_canon):
+        return "DEVERROUILLER"
+    if re.search(r"\b(?:verrouille[rz]?|rebloque[rz]?|fixe[rz]?|bloque[rz]?|valide[rz]?|ancre[rz]?)\s+(?:ton|le|l|mon)?\s*hud\b", t_canon):
+        return "VERROUILLER"
     if re.search(r"\b(?:affiche[rz]?|ouvre[rz]?|montre[rz]?|active[rz]?|remet[sz]?|allume[rz]?)\s+(?:ton|le|l|mon)?\s*hud\b", t_canon):
         return "AFFICHER"
     if re.search(r"\b(?:efface[rz]?|supprime[rz]?|enleve[rz]?|masque[rz]?|cache[rz]?|retire[rz]?|ferme[rz]?|desactive[rz]?|etein[ds]?)\s+(?:ton|le|l|mon)?\s*hud\b", t_canon):
@@ -1108,6 +1112,7 @@ class HudOverlay:
         self._lignes_actuelles: list[str] = []
         self._survol_hud = False
         self._click_through_actif = True
+        self._mode_deplacement = False
         self._en_glisser = False
         self._drag_offset_x = 0
         self._drag_offset_y = 0
@@ -1133,6 +1138,11 @@ class HudOverlay:
         self._pad_x = 12
         self._pad_y = 8
         self._marge_3d = 18
+
+        # Fenêtre secondaire Antisèche élargie Mode B (V19)
+        self._antiseche_win = None
+        self._antiseche_timer_id = None
+        self._antiseche_visible = False
 
     # --------------------------------------------------------------------------
     # PERSISTANCE DES POSITIONS PAR VUE
@@ -1197,6 +1207,14 @@ class HudOverlay:
         """Masque la fenêtre HUD sans effacer le dernier contenu mémorisé."""
         self._file_actions.put(("MASQUER", None))
 
+    def deverrouiller_deplacement(self):
+        """Déverrouille le HUD pour le déplacer librement à la souris (idéal en mono-écran)."""
+        self._file_actions.put(("DEVERROUILLER", None))
+
+    def verrouiller_deplacement(self):
+        """Verrouille le HUD, sauvegarde sa position et rend le focus à Elite Dangerous."""
+        self._file_actions.put(("VERROUILLER", None))
+
     def est_visible(self) -> bool:
         """Indique si la fenêtre HUD est actuellement affichée à l'écran."""
         return bool(self._visible)
@@ -1248,6 +1266,23 @@ class HudOverlay:
         )
         if lignes is not None:
             self._file_actions.put(("TEXTE", lignes))
+
+    def afficher_antiseche_ciblee(self, lignes: list[str]):
+        """Affiche une réponse rapide 'Où est ... ?' dans le HUD compact."""
+        propres = formater_bloc_lignes(lignes or [], self.nb_car_ligne, self.nb_lignes_max)
+        self._file_actions.put(("TEXTE", propres))
+
+    def afficher_antiseche_mode_b(self, fiche: dict, duree_auto_masquage_s: float = 35.0):
+        """Affiche la fenêtre HUD Antisèche élargie (2 colonnes, sans vol de focus, transparente aux clics)."""
+        self._file_actions.put(("ANTISECHE_AFFICHER", (fiche, float(duree_auto_masquage_s))))
+
+    def fermer_antiseche_mode_b(self):
+        """Ferme immédiatement la fenêtre HUD Antisèche élargie."""
+        self._file_actions.put(("ANTISECHE_MASQUER", None))
+
+    def est_antiseche_visible(self) -> bool:
+        """Indique si la fenêtre Antisèche élargie Mode B est actuellement affichée."""
+        return bool(self._antiseche_visible)
 
     def effacer_contenu(self):
         """Vide explicitement le texte affiché."""
@@ -1305,11 +1340,15 @@ class HudOverlay:
         try:
             user32 = ctypes.windll.user32
             style = user32.GetWindowLongW(self._hwnd, GWL_EXSTYLE)
-            nouveau_style = style | WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE
-            if click_through:
-                nouveau_style |= WS_EX_TRANSPARENT
+            if self._mode_deplacement:
+                nouveau_style = (style | WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW) & ~(WS_EX_TRANSPARENT | WS_EX_NOACTIVATE)
+                click_through = False
             else:
-                nouveau_style &= ~WS_EX_TRANSPARENT
+                nouveau_style = style | WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE
+                if click_through:
+                    nouveau_style |= WS_EX_TRANSPARENT
+                else:
+                    nouveau_style &= ~WS_EX_TRANSPARENT
 
             if nouveau_style != style:
                 user32.SetWindowLongW(self._hwnd, GWL_EXSTYLE, nouveau_style)
@@ -1401,10 +1440,11 @@ class HudOverlay:
             )
             self._canvas.pack(fill="both", expand=True)
 
-            # Événements de glisser-déposer sur la barre de déplacement
+            # Événements de glisser-déposer sur la barre de déplacement (+ clic droit pour verrouiller)
             self._canvas.bind("<ButtonPress-1>", self._on_drag_start)
             self._canvas.bind("<B1-Motion>", self._on_drag_motion)
             self._canvas.bind("<ButtonRelease-1>", self._on_drag_end)
+            self._canvas.bind("<ButtonPress-3>", self._on_right_click_lock)
 
             # Position initiale selon la vue cockpit
             self._appliquer_position_vue(self._vue_actuelle)
@@ -1452,6 +1492,7 @@ class HudOverlay:
             while True:
                 action, payload = self._file_actions.get_nowait()
                 if action == "ARRETER":
+                    self._fermer_fenetre_antiseche_mode_b()
                     self._root.destroy()
                     return
                 elif action == "AFFICHER":
@@ -1463,8 +1504,36 @@ class HudOverlay:
                 elif action == "MASQUER":
                     self._visible = False
                     self._survol_hud = False
+                    self._mode_deplacement = False
                     self._en_glisser = False
                     self._root.withdraw()
+                    self._fermer_fenetre_antiseche_mode_b()
+                elif action == "DEVERROUILLER":
+                    self._visible = True
+                    self._mode_deplacement = True
+                    self._survol_hud = True
+                    self._appliquer_position_vue(self._vue_actuelle)
+                    self._root.deiconify()
+                    self._appliquer_styles_win32(click_through=False, utiliser_colorkey=self._utiliser_rendu_3d())
+                    self._canvas.configure(cursor="fleur")
+                    # Libère le curseur souris en mono-écran en donnant temporairement le focus au HUD
+                    try:
+                        if self._hwnd:
+                            ctypes.windll.user32.SetForegroundWindow(self._hwnd)
+                            self._root.focus_force()
+                    except Exception:
+                        pass
+                    doit_redessiner = True
+                elif action == "VERROUILLER":
+                    if self._mode_deplacement:
+                        self._mode_deplacement = False
+                        self._en_glisser = False
+                        self._survol_hud = False
+                        self._canvas.configure(cursor="")
+                        self._enregistrer_position_courante()
+                        self._appliquer_styles_win32(click_through=True, utiliser_colorkey=self._utiliser_rendu_3d())
+                        self._rendre_focus_elite()
+                        doit_redessiner = True
                 elif action == "MICRO":
                     if self._micro_actif != payload:
                         self._micro_actif = payload
@@ -1477,6 +1546,11 @@ class HudOverlay:
                 elif action == "TEXTE":
                     self._lignes_actuelles = list(payload)
                     doit_redessiner = True
+                elif action == "ANTISECHE_AFFICHER":
+                    fiche, duree_s = payload
+                    self._afficher_fenetre_antiseche_mode_b(fiche, duree_s)
+                elif action == "ANTISECHE_MASQUER":
+                    self._fermer_fenetre_antiseche_mode_b()
         except queue.Empty:
             pass
 
@@ -1512,13 +1586,13 @@ class HudOverlay:
                     self._en_glisser = False
                     self._enregistrer_position_courante()
 
-                nouveau_survol = dans_hud or self._en_glisser
+                nouveau_survol = dans_hud or self._en_glisser or self._mode_deplacement
                 if nouveau_survol != self._survol_hud:
                     self._survol_hud = nouveau_survol
                     self._redessiner()
 
-                # On désactive WS_EX_TRANSPARENT uniquement sur la barre de déplacement ou pendant le drag
-                doit_etre_click_through = not (dans_barre or self._en_glisser)
+                # On désactive WS_EX_TRANSPARENT sur la barre, pendant le drag, ou tant que le mode déplacement est actif
+                doit_etre_click_through = not (dans_barre or self._en_glisser or self._mode_deplacement)
                 if doit_etre_click_through != self._click_through_actif:
                     self._appliquer_styles_win32(
                         click_through=doit_etre_click_through,
@@ -1527,10 +1601,34 @@ class HudOverlay:
 
         self._root.after(60, self._verifier_survol_souris)
 
+    def _rendre_focus_elite(self):
+        """Rend immédiatement le focus à la fenêtre Elite Dangerous après un déplacement du HUD."""
+        try:
+            u32 = ctypes.windll.user32
+            hwnd_ed = u32.FindWindowW("FrontierDevelopmentsAppWinClass", None)
+            if not hwnd_ed:
+                hwnd_ed = u32.FindWindowW(None, "Elite - Dangerous (CLIENT)")
+            if hwnd_ed:
+                u32.SetForegroundWindow(hwnd_ed)
+        except Exception:
+            pass
+
+    def _on_right_click_lock(self, _event=None):
+        """Clic droit sur le HUD en mode déplacement -> verrouille, sauvegarde et rend le focus à Elite."""
+        if self._mode_deplacement:
+            self._mode_deplacement = False
+            self._en_glisser = False
+            self._survol_hud = False
+            self._canvas.configure(cursor="")
+            self._enregistrer_position_courante()
+            self._appliquer_styles_win32(click_through=True, utiliser_colorkey=self._utiliser_rendu_3d())
+            self._redessiner()
+            self._rendre_focus_elite()
+
     def _on_drag_start(self, event):
-        """Démarre le déplacement du HUD si le clic est sur la barre supérieure."""
+        """Démarre le déplacement du HUD (barre supérieure, ou n'importe où si déverrouillé)."""
         m = self._marge_3d
-        if event.y <= m + self.HAUTEUR_BARRE_DRAG + 10:
+        if self._mode_deplacement or event.y <= m + self.HAUTEUR_BARRE_DRAG + 10:
             self._en_glisser = True
             self._drag_offset_x = event.x_root - self._root.winfo_x()
             self._drag_offset_y = event.y_root - self._root.winfo_y()
@@ -1671,16 +1769,17 @@ class HudOverlay:
         ep = self.epaisseur_bordure if self.bordure else 0
         c.create_rectangle(x1, y1, x2, y2, fill=self.couleur_fond, outline=contour, width=ep)
 
-        # Barre de déplacement discrète (visible uniquement au survol souris)
-        if self._survol_hud:
+        # Barre de déplacement discrète (visible au survol souris ou en mode déverrouillé)
+        if self._survol_hud or self._mode_deplacement:
             c.create_rectangle(
                 x1 + 1, y1 + 1, x2 - 1, y1 + self.HAUTEUR_BARRE_DRAG,
-                fill="#2E1A0B", outline=""
+                fill="#5A2808" if self._mode_deplacement else "#2E1A0B", outline=""
             )
             lib_vue = LIBELLES_VUES.get(self._vue_actuelle, "")
+            txt_barre = "DEPLACER (CLIC DROIT=OK)" if self._mode_deplacement else f"=== DEPLACER [{lib_vue}]"
             c.create_text(
                 x1 + 8, y1 + self.HAUTEUR_BARRE_DRAG // 2,
-                text=f"=== DEPLACER [{lib_vue}]",
+                text=txt_barre,
                 anchor="w",
                 fill=self.couleur_texte,
                 font=self._tk_font_petite
@@ -1748,14 +1847,16 @@ class HudOverlay:
             font_pil = _charger_police_pil(self.police, taille_px)
             font_petite = _charger_police_pil(self.police, taille_petite_px)
 
-            # Barre de déplacement au survol
+            # Barre de déplacement au survol ou mode déverrouillé
             h_barre = self.HAUTEUR_BARRE_DRAG * scale
-            if self._survol_hud:
-                draw.rectangle([scale, scale, wp - scale - 1, h_barre], fill=(*rgb_barre, 255))
+            if self._survol_hud or self._mode_deplacement:
+                col_b = (90, 40, 8, 255) if self._mode_deplacement else (*rgb_barre, 255)
+                draw.rectangle([scale, scale, wp - scale - 1, h_barre], fill=col_b)
                 lib_vue = LIBELLES_VUES.get(self._vue_actuelle, "")
+                txt_barre = "DEPLACER (CLIC DROIT=OK)" if self._mode_deplacement else f"=== DEPLACER [{lib_vue}]"
                 draw.text(
                     (8 * scale, 3 * scale),
-                    f"=== DEPLACER [{lib_vue}]",
+                    txt_barre,
                     fill=(*rgb_texte, 255),
                     font=font_petite
                 )
@@ -1830,6 +1931,196 @@ class HudOverlay:
         except Exception as e:
             print(f"[HUD] Fallback rendu plat (erreur perspective 3D : {e})")
             return False
+
+    # --------------------------------------------------------------------------
+    # FENÊTRE HUD ANTISÈCHE ÉLARGIE MODE B (2 COLONNES, CLICK-THROUGH, V19)
+    # --------------------------------------------------------------------------
+    def _fermer_fenetre_antiseche_mode_b(self):
+        """Détruit proprement la fenêtre Antisèche Mode B dans le thread Tkinter."""
+        if self._antiseche_timer_id and self._root:
+            try:
+                self._root.after_cancel(self._antiseche_timer_id)
+            except Exception:
+                pass
+        self._antiseche_timer_id = None
+        if self._antiseche_win is not None:
+            try:
+                self._antiseche_win.destroy()
+            except Exception:
+                pass
+            self._antiseche_win = None
+        self._antiseche_visible = False
+
+    def _afficher_fenetre_antiseche_mode_b(self, fiche: dict, duree_auto_s: float = 35.0):
+        """Affiche une fenêtre HUD 2 ou 3 colonnes semi-transparente sans JAMAIS voler le focus au jeu."""
+        self._fermer_fenetre_antiseche_mode_b()
+        if not self._root or not isinstance(fiche, dict):
+            return
+
+        categories = fiche.get("categories") or []
+        titre = str(fiche.get("titre") or "Antisèche Commandes")
+
+        # Prépare toutes les lignes plates avec leur style visuel
+        items: list[tuple[str, str, str, str]] = []  # (type, libelle, touche, couleur_hex)
+        for cat in categories:
+            items.append(("CAT", str(cat.get("nom", "")).upper(), "", "#FF7100"))
+            for ent in cat.get("entrees", []):
+                nom = str(ent.get("nom_fr", ""))
+                hotas = str(ent.get("hotas", ""))
+                clav = str(ent.get("clavier", ""))
+                touche = hotas if hotas else (f"Clav: {clav}" if clav else "-")
+                if hotas and clav:
+                    touche = f"{hotas}  [{clav}]"
+
+                if ent.get("special") == "COM_IA":
+                    col = "#FF4D4D"
+                elif ent.get("critique"):
+                    col = "#FF6B6B"
+                elif ent.get("a_modifier"):
+                    col = "#FFC857"
+                elif hotas:
+                    col = "#7EC8FF"
+                else:
+                    col = "#C8D1DC"
+                items.append(("ITEM", nom, touche, col))
+
+        if not items:
+            items.append(("ITEM", "Aucune commande mappée dans ce mode.", "", "#C8D1DC"))
+
+        # Répartition équilibrée sur 2 colonnes (ou 3 colonnes dynamiques si > 52 lignes)
+        nb_cols = 3 if len(items) > 52 else 2
+        colonnes: list[list] = []
+        pas = (len(items) + nb_cols - 1) // nb_cols
+        idx_dep = 0
+        for c_i in range(nb_cols):
+            if c_i == nb_cols - 1:
+                tranche = items[idx_dep:]
+            else:
+                fin = min(len(items), idx_dep + pas)
+                if fin > idx_dep + 1 and items[fin - 1][0] == "CAT":
+                    fin -= 1
+                tranche = items[idx_dep:fin]
+                idx_dep = fin
+            colonnes.append(tranche)
+
+        nb_lignes = max((len(c) for c in colonnes), default=1)
+        nb_lignes_affichees = min(nb_lignes, 32)
+
+        # IMPORTANT ANTI-VOL DE FOCUS : créer le Toplevel immédiatement masqué (withdraw)
+        # pour qu'il ne prenne JAMAIS le focus à Elite Dangerous avant ShowWindow(SW_SHOWNOACTIVATE) !
+        win = tk.Toplevel(self._root)
+        win.withdraw()
+        win.title("Oscar HUD Antisèche")
+        win.overrideredirect(True)
+        win.attributes("-topmost", True)
+        fond = "#0D1017"
+        win.configure(bg=fond)
+
+        scr_w = self._root.winfo_screenwidth()
+        scr_h = self._root.winfo_screenheight()
+        largeur_voulue = 1520 if nb_cols == 3 else 1220
+        modificateurs = fiche.get("modificateurs") or []
+        h_mods = 26 if modificateurs else 0
+        largeur = min(scr_w - 60, largeur_voulue)
+        hauteur = min(scr_h - 80, 90 + h_mods + nb_lignes_affichees * 22 + 34)
+        pos_x = max(20, (scr_w - largeur) // 2)
+        pos_y = max(20, (scr_h - hauteur) // 2)
+        win.geometry(f"{largeur}x{hauteur}+{pos_x}+{pos_y}")
+
+        # Cadre bordure orange Elite
+        outer = tk.Frame(win, bg=fond, highlightbackground="#FF7100", highlightthickness=2)
+        outer.pack(fill="both", expand=True)
+
+        # En-tête + légende avec pastilles réellement colorées
+        hdr = tk.Frame(outer, bg="#151B26")
+        hdr.pack(fill="x", padx=2, pady=2)
+        tk.Label(
+            hdr, text=f"ANTISÈCHE — {titre.upper()}", bg="#151B26", fg="#FF7100",
+            font=("Consolas", 12, "bold")
+        ).pack(side="left", padx=12, pady=6)
+
+        leg = tk.Frame(hdr, bg="#151B26")
+        leg.pack(side="right", padx=12)
+        for pastille_col, pastille_txt in (
+            ("#7EC8FF", "■ Direct"),
+            ("#FFC857", "■ SHIFT/Mod"),
+            ("#FF4D4D", "■ COM IA / Critique"),
+        ):
+            tk.Label(leg, text=pastille_txt, bg="#151B26", fg=pastille_col, font=("Consolas", 9, "bold")).pack(side="left", padx=(10, 0))
+
+        # Bandeau rappel touche SHIFT / Modificateur si utilisé dans ce mode
+        if modificateurs:
+            bar_mod = tk.Frame(outer, bg="#261E14")
+            bar_mod.pack(fill="x", padx=2, pady=(0, 2))
+            txt_mod = "  |  ".join(modificateurs)
+            tk.Label(
+                bar_mod,
+                text=f"★ Touche SHIFT / Modificateur :  {txt_mod}",
+                bg="#261E14", fg="#FFC857", font=("Consolas", 9, "bold"), anchor="w",
+            ).pack(fill="x", padx=12, pady=4)
+
+        # Corps 2 ou 3 colonnes
+        body = tk.Frame(outer, bg=fond)
+        body.pack(fill="both", expand=True, padx=10, pady=6)
+        for c_i in range(nb_cols):
+            body.columnconfigure(c_i, weight=1, uniform="col")
+
+        max_lib = 25 if nb_cols == 3 else 34
+        max_touche = 30 if nb_cols == 3 else 40
+
+        def _remplir_colonne(parent, col_idx: int, liste_items):
+            frame_c = tk.Frame(parent, bg=fond)
+            pad_l = 0 if col_idx == 0 else 8
+            pad_r = 0 if col_idx == nb_cols - 1 else 8
+            frame_c.grid(row=0, column=col_idx, sticky="nsew", padx=(pad_l, pad_r))
+            for typ, lib, touche, col_hex in liste_items[:32]:
+                if typ == "CAT":
+                    tk.Label(
+                        frame_c, text=f"── {lib} ──", bg=fond, fg=col_hex,
+                        font=("Consolas", 9, "bold"), anchor="w"
+                    ).pack(fill="x", pady=(4, 1))
+                else:
+                    row = tk.Frame(frame_c, bg=fond)
+                    row.pack(fill="x", pady=0)
+                    tk.Label(
+                        row, text=_tronquer(lib, max_lib), bg=fond, fg="#E8EEF5",
+                        font=("Consolas", 9), anchor="w", width=max_lib
+                    ).pack(side="left")
+                    tk.Label(
+                        row, text=_tronquer(touche, max_touche), bg=fond, fg=col_hex,
+                        font=("Consolas", 9, "bold"), anchor="w"
+                    ).pack(side="left", padx=(6, 0))
+
+        for c_i, col_data in enumerate(colonnes):
+            _remplir_colonne(body, c_i, col_data)
+
+        # Pied de fenêtre discret
+        pied_txt = f"Dites 'Ferme l'antisèche' pour masquer  |  Fermeture auto : {int(duree_auto_s)} s" if duree_auto_s > 0 else "Dites 'Ferme l'antisèche' pour masquer"
+        tk.Label(
+            outer, text=pied_txt, bg="#151B26", fg="#8A96A8", font=("Consolas", 8)
+        ).pack(fill="x", side="bottom", pady=(2, 0))
+
+        # Styles Win32 + affichage sans activation (SW_SHOWNOACTIVATE=4) : ZÉRO perte de focus Elite !
+        try:
+            win.update_idletasks()
+            user32 = ctypes.windll.user32
+            hwnd_a = user32.GetParent(win.winfo_id()) or win.winfo_id()
+            style = user32.GetWindowLongW(hwnd_a, GWL_EXSTYLE)
+            nouveau = (style | WS_EX_LAYERED | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TRANSPARENT) & ~WS_EX_APPWINDOW
+            user32.SetWindowLongW(hwnd_a, GWL_EXSTYLE, nouveau)
+            alpha_b = int(round(min(0.92, max(0.65, self.opacite + 0.14)) * 255))
+            user32.SetLayeredWindowAttributes(hwnd_a, 0, alpha_b, LWA_ALPHA)
+            SW_SHOWNOACTIVATE = 4
+            user32.ShowWindow(hwnd_a, SW_SHOWNOACTIVATE)
+            user32.SetWindowPos(hwnd_a, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_FRAMECHANGED)
+        except Exception:
+            win.deiconify()
+
+        self._antiseche_win = win
+        self._antiseche_visible = True
+
+        if duree_auto_s > 0:
+            self._antiseche_timer_id = self._root.after(int(duree_auto_s * 1000), self._fermer_fenetre_antiseche_mode_b)
 
 
 # ==============================================================================

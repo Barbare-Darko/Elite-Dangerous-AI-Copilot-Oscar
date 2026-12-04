@@ -41,6 +41,9 @@ FICHIER_SECRETS = DATA_ROOT / "secrets.json"
 FICHIER_MEMOIRE = DOSSIER_DATA / "journal_de_bord.txt"
 FICHIER_FLOTTE = DOSSIER_DATA / "flotte_cmdr.json"
 FICHIER_COMMANDES = DOSSIER_DATA / "commandes_vaisseau.txt"
+FICHIER_CATALOGUE_ED = BASE_DIR / "data" / "catalogue_ed.json"
+FICHIER_ACTIONS_ED = DOSSIER_DATA / "actions_ed.json"
+FICHIER_HOTAS_LABELS = DOSSIER_DATA / "hotas_labels.json"
 FICHIER_POSITIONS_HUD = DOSSIER_DATA / "hud_positions.json"
 FICHIER_CODEX_ED = DOSSIER_DATA / "codex_ed.json"
 FICHIER_CODEX_CMDR = DOSSIER_DATA / "codex_cmdr.json"
@@ -57,6 +60,19 @@ _CONFIG_DEFAUT = {
         "vitesse": "+8%"
     },
     "raccourci_ptt": "ctrl+shift+f9",
+    "ptt": {
+        "mode": "hold",
+        "hotas_actif": True,
+        "hotas_device": "T16000M",
+        "hotas_key": "Joy_3",
+        "hotas_modifier_device": "",
+        "hotas_modifier_key": "",
+        "clavier_secours": "ctrl+shift+f9",
+        "mains_libres_actif": False,
+        "mains_libres_seuil_rms": 0.018,
+        "mains_libres_silence_fin_s": 1.1,
+        "toggle_timeout_max_s": 25.0
+    },
     "delais_clavier": {
         "delai_apres_ptt_relachement": 0.06,
         "delai_frappe_down": 0.025,
@@ -121,7 +137,6 @@ _CONFIG_DEFAUT = {
         "autoriser_plein_ecran": False,
         "autoriser_ollama_distant": False,
         "verifier_ath_photo": True,
-        "commande_va_masquer_ath": "Désactiver ATH",
         "delai_apres_masquage_ath": 3.5,
         "reactiver_ath_apres_photo": True,
         "delai_masquage_hud_oscar": 0.15,
@@ -191,8 +206,7 @@ _SECRETS_DEFAUT = {
     "edsm_api_key": "",
     "cmdr_name": "Commandant",
     "chemins": {
-        "dossier_journaux_ed": r"%USERPROFILE%\Saved Games\Frontier Developments\Elite Dangerous",
-        "chemin_voiceattack": r"C:\Program Files (x86)\Steam\steamapps\common\VoiceAttack\VoiceAttack.exe"
+        "dossier_journaux_ed": r"%USERPROFILE%\Saved Games\Frontier Developments\Elite Dangerous"
     }
 }
 
@@ -223,6 +237,12 @@ VOIX_VITESSE: str = TTS_CONFIG.get("vitesse", "+8%")
 
 # Contrôles et simulation clavier
 TOUCHE_MICRO: str = config_data.get("raccourci_ptt", "ctrl+shift+f9")
+_ptt_cfg_raw = config_data.get("ptt", {}) if isinstance(config_data.get("ptt"), dict) else {}
+PTT_CONFIG: dict = {
+    **_CONFIG_DEFAUT["ptt"],
+    "clavier_secours": TOUCHE_MICRO,
+    **_ptt_cfg_raw,
+}
 DELAIS_CLAVIER: dict = config_data.get("delais_clavier", _CONFIG_DEFAUT["delais_clavier"])
 NOMS_VAISSEAUX: dict = config_data.get("noms_vaisseaux", {})
 COMMANDES_MODES: dict = config_data.get("commandes_modes", {})
@@ -245,13 +265,10 @@ CMDR_NAME: str = secrets_data.get("cmdr_name", "Commandant")
 chemins_secrets = secrets_data.get("chemins", {})
 dossier_ed_raw = chemins_secrets.get("dossier_journaux_ed", _SECRETS_DEFAUT["chemins"]["dossier_journaux_ed"])
 DOSSIER_JOURNAUX_ED: str = os.path.expandvars(dossier_ed_raw)
-CHEMIN_VOICEATTACK: str = os.path.expandvars(
-    chemins_secrets.get("chemin_voiceattack", _SECRETS_DEFAUT["chemins"]["chemin_voiceattack"])
-)
 
 # En-têtes HTTP propres pour les requêtes EDSM et Spansh
 HEADERS_HTTP = {
-    "User-Agent": "IA_Elite/18.0 (+https://github.com/Barbare-Darko/Elite-Dangerous-AI-Copilot-Oscar)"
+    "User-Agent": "IA_Elite/19.0 (+https://github.com/Barbare-Darko/Elite-Dangerous-AI-Copilot-Oscar)"
 }
 
 
@@ -266,17 +283,6 @@ def masquer_secrets(texte: str) -> str:
     res = re.sub(r"(apiKey=)[^&\s\"']+", r"\1***", res, flags=re.IGNORECASE)
     res = re.sub(r"sk-[A-Za-z0-9_-]{12,}", "sk-***", res)
     return res
-
-
-def valider_chemin_voiceattack(chemin: str) -> bool:
-    """Vérifie que le chemin pointe vers un exécutable VoiceAttack.exe existant."""
-    if not chemin:
-        return False
-    try:
-        p = Path(os.path.expandvars(str(chemin))).resolve()
-        return p.is_file() and p.name.lower() == "voiceattack.exe"
-    except Exception:
-        return False
 
 
 def ecrire_json_atomique(chemin: Path, data: dict, backup: bool = True) -> None:

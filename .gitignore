@@ -16,8 +16,24 @@ data/flotte_cmdr.json
 data/hud_positions.json
 data/codex_cmdr.json
 data/flotte_cmdr_json_old.txt
+data/hotas_labels.json
 data/commandes_vaisseau - SAVE.txt
+data/*.vap
+data/HOTAS*.binds
+fiches_binds/
 VoiceAttack.dat
+*.lnk
+
+# Dossier de développement isolé V19 (données personnelles / artefacts build)
+V19/data/*.vap
+V19/data/*_cmdr.json
+V19/data/flotte_*
+V19/data/journal_de_bord.txt
+V19/data/hud_positions.json
+V19/data/HOTAS*.binds
+V19/data/hotas_labels.json
+V19/fiches_binds/
+V19/dist/
 
 # ==============================================================================
 # SAUVEGARDES LOCALES ET FICHIERS TEMPORAIRES

@@ -1,7 +1,7 @@
 {
   "langue": "fr",
   "fenetre": {
-    "titre": "IA_Elite — Paramétreur de votre copilote (v18.0)",
+    "titre": "IA_Elite — Paramétreur de votre copilote",
     "section_sidebar": "CONFIGURATION",
     "btn_reset_onglet": "Réinitialiser cet onglet",
     "btn_annuler": "Annuler",
@@ -30,18 +30,18 @@
     "tab6": ["6. Navigation proactive", "Annonces vocales autonomes en voyage (0 jeton OpenAI, basées sur les journaux locaux)."],
     "tab7": ["7. Synonymes et langage naturel", "Adaptez le vocabulaire compris par votre copilote (verbes équivalents, objets et modes texte)."],
     "tab8": ["8. Gestion des vaisseaux", "Correspondance entre les codes internes d'Elite Dangerous et les noms prononcés par votre copilote."],
-    "tab9": ["9. Commandes vaisseaux", "Liste blanche des actions exécutables (commandes_vaisseau.txt) et verrous de sécurité."]
+    "tab9": ["9. Commandes vaisseaux", "Gestion des commandes vocales, des raccourcis clavier et de vos contrôles HOTAS."]
   },
   "aide": {
     "tab1": ["Aide : Comment obtenir une clé OpenAI / EDSM et localiser vos dossiers Elite Dangerous.", "Sec. 1.2"],
-    "tab2": ["Aide : Exemples de personnalités et liste des voix francophones Microsoft Edge-TTS.", "Sec. 3.1"],
-    "tab3": ["Aide : Comment lier votre bouton HOTAS au raccourci PTT et régler les délais clavier.", "Sec. 3.2"],
-    "tab4": ["Aide : Personnalisation du HUD, déplacement en jeu (Ctrl+Alt+Glisser) et séparation HUD / ATH.", "Sec. 3.3"],
-    "tab5": ["Aide : Comparatif des modèles OpenAI / Ollama local et configuration du Mode Photo.", "Sec. 3.4"],
-    "tab6": ["Aide : Fonctionnement des annonces de saut, du détecteur de découverte (Honk) et du système maison.", "Sec. 3.5"],
-    "tab7": ["Aide : Comment enrichir les synonymes sans créer de conflit avec vos commandes de vaisseau.", "Sec. 3.6"],
-    "tab8": ["Aide : Quand et comment ajouter un nouveau vaisseau sorti par Frontier (3 méthodes).", "Sec. 3.7"],
-    "tab9": ["Aide : Ajouter ou modifier une commande dans VoiceAttack et vérifier commandes_vaisseau.txt.", "Sec. 3.8"]
+    "tab2": ["Aide : Exemples de personnalités et liste des voix francophones Microsoft Edge-TTS.", "Sec. 4.1"],
+    "tab3": ["Aide : Comment lier votre bouton HOTAS au raccourci PTT et régler les délais clavier.", "Sec. 4.2"],
+    "tab4": ["Aide : Personnalisation du HUD, déplacement en jeu ('Débloque le HUD') et séparation HUD / ATH.", "Sec. 4.3"],
+    "tab5": ["Aide : Comparatif des modèles OpenAI / Ollama local et configuration du Mode Photo.", "Sec. 4.4"],
+    "tab6": ["Aide : Fonctionnement des annonces de saut, du détecteur de découverte (Honk) et du système maison.", "Sec. 4.5"],
+    "tab7": ["Aide : Comment enrichir les synonymes sans créer de conflit avec vos commandes de vaisseau.", "Sec. 4.6"],
+    "tab8": ["Aide : Quand et comment ajouter un nouveau vaisseau sorti par Frontier (3 méthodes).", "Sec. 4.7"],
+    "tab9": ["Aide : Tableau de bord Commandes, Atelier Commandes & Binds et Fiches Mémo.", "Sec. 4.8"]
   },
   "voix_fr": [
     ["fr-FR-HenriNeural", "fr-FR-HenriNeural  (Homme — France, défaut)"],

@@ -10,15 +10,17 @@ from faster_whisper import WhisperModel
 FREQUENCE_AUDIO = 16000
 MARGE_FIN_PTT_S = 0.18  # Conserve la fin de la dernière syllabe après relâchement du bouton PTT
 STT_INCOMPRIS = "__STT_INCOMPRIS__"
+STT_MOT_EVEIL_SEUL = "__STT_MOT_EVEIL_SEUL__"
 _modele_whisper = None
 
 PROMPTS_WHISPER = {
     "NORMAL": (
         "Glossaire français Elite Dangerous : Oscar, ACS, FSS, DSS, ATH, HUD, VRS, FSD, "
         "carte système, carte galactique, orbites, train d'atterrissage, phares, torche, "
+        "cargaison, larguer la cargaison, mode furtif, caméra, antisèche, confirme, annule, "
         "outil de la combinaison, échantillonneur génétique, énergiseur, analyseur de profil, "
         "rengaine, ranger l'outil, arme principale, arme secondaire, recharger l'arme, "
-        "roue d'inventaire, roue d'émoticônes, cellule d'énergie, "
+        "roue d'inventaire, roue d'émoticônes, Menu Insight, cellule d'énergie, "
         "portefeuille d'exploration, exobiologie, bactérium, stratum, fonticulua, fungoida."
     ),
     "DICTEE": "Envoi, envoyer le message, poster le message, valider le message, expédier, paragraphe suivant, à la ligne, nouvelle ligne, corriger, effacer, stop.",
@@ -101,55 +103,19 @@ def initialiser_whisper(model_size="large-v3-turbo", device="cuda", compute_type
     return _modele_whisper
 
 
-def enregistrer_et_transcrire(
-    touche_micro: str,
+def transcrire_audio_buffer(
+    audio_complet: np.ndarray,
     nom_ia: str = "Oscar",
     mode_actuel: str = "NORMAL",
-    on_debut_ecoute=None,
-    on_fin_ecoute=None
+    exiger_mot_eveil: bool = False,
 ) -> str:
-    """Enregistre le son tant que la touche micro est enfoncée et transcrit le résultat avec prompt guidé."""
+    """Transcrit un buffer audio float32 16 kHz avec filtrage hallucinations, confiance et mot d'éveil optionnel."""
+    if audio_complet is None or len(audio_complet) < FREQUENCE_AUDIO * 0.4:
+        return ""
+
     modele = initialiser_whisper()
-    blocs_audio = []
-
-    def callback_audio(indata, frames, time_info, status):
-        blocs_audio.append(indata.copy())
-
-    if on_debut_ecoute:
-        try:
-            on_debut_ecoute()
-        except Exception:
-            pass
-
-    try:
-        with sd.InputStream(samplerate=FREQUENCE_AUDIO, channels=1, dtype='float32', callback=callback_audio):
-            while keyboard.is_pressed(touche_micro):
-                time.sleep(0.04)
-            # Petite marge après relâchement du PTT pour ne jamais tronquer la dernière syllabe
-            time.sleep(MARGE_FIN_PTT_S)
-    finally:
-        if on_fin_ecoute:
-            try:
-                on_fin_ecoute()
-            except Exception:
-                pass
-
-    # Attente brève de relâchement des modificateurs
-    t_wait = time.time()
-    while (keyboard.is_pressed('ctrl') or keyboard.is_pressed('shift')) and (time.time() - t_wait < 0.25):
-        time.sleep(0.01)
-
-    if not blocs_audio:
-        return ""
-
-    audio_complet = np.concatenate(blocs_audio, axis=0).flatten()
-    if len(audio_complet) < FREQUENCE_AUDIO * 0.4:
-        return ""
-
-    # Sélection du prompt initial pour guider le vocabulaire selon le mode
     initial_prompt = PROMPTS_WHISPER.get(mode_actuel, None)
 
-    # Transcription guidée avec filtre vocal VAD (coupe le bruit moteur/vent du jeu) et fallback sûr
     try:
         segments_iter, _ = modele.transcribe(
             audio_complet,
@@ -180,25 +146,57 @@ def enregistrer_et_transcrire(
 
     # Filtrage des hallucinations courantes, copies du prompt et boucles répétées de Whisper
     if _est_hallucination_whisper(texte, initial_prompt or ""):
-        print(f"[STT] Hallucination / boucle Whisper filtrée : '{texte}'")
-        return STT_INCOMPRIS if mode_actuel == "NORMAL" else ""
+        if not exiger_mot_eveil:
+            print(f"[STT] Hallucination / boucle Whisper filtrée : '{texte}'")
+            return STT_INCOMPRIS if mode_actuel == "NORMAL" else ""
+        return ""
 
-    # Contrôle de confiance Whisper en mode NORMAL (évite d'envoyer du charabia ou du bruit à GPT-4o-mini)
+    # Contrôle de confiance Whisper en mode NORMAL
     if mode_actuel == "NORMAL" and segments:
         logprobs = [getattr(s, "avg_logprob", 0.0) for s in segments if getattr(s, "avg_logprob", None) is not None]
         no_speechs = [getattr(s, "no_speech_prob", 0.0) for s in segments if getattr(s, "no_speech_prob", None) is not None]
         moy_logprob = sum(logprobs) / len(logprobs) if logprobs else 0.0
         max_no_speech = max(no_speechs) if no_speechs else 0.0
         if max_no_speech > 0.78 or (moy_logprob < -1.15 and len(texte) < 35):
-            print(f"[STT] Confiance trop faible (logprob={moy_logprob:.2f}, no_speech={max_no_speech:.2f}) pour : '{texte}'")
-            return STT_INCOMPRIS
+            if not exiger_mot_eveil:
+                print(f"[STT] Confiance trop faible (logprob={moy_logprob:.2f}, no_speech={max_no_speech:.2f}) pour : '{texte}'")
+                return STT_INCOMPRIS
+            return ""
 
-    # Nettoyage du préfixe d'interpellation du copilote
-    nom_clean = nom_ia.lower()
-    for prefixe in [f"{nom_clean},", f"{nom_clean}.", nom_clean]:
-        if texte.lower().startswith(prefixe):
-            texte = texte[len(prefixe):].strip()
-            break
+    return _filtrer_et_normaliser_texte(texte, nom_ia, mode_actuel, exiger_mot_eveil)
+
+
+def extraire_apres_mot_eveil(texte: str, nom_ia: str = "Oscar", exiger_mot_eveil: bool = False) -> str:
+    """Gère le mot d'éveil en mode double :
+    - 'Oscar' seul (exiger_mot_eveil=True) -> retourne STT_MOT_EVEIL_SEUL (pour réponse vocale + écoute suite).
+    - 'Oscar, sors le train' -> retourne 'sors le train' directement.
+    - Autre phrase sans mot d'éveil (exiger_mot_eveil=True) -> retourne '' (ignoré silencieusement).
+    """
+    t = str(texte or "").strip()
+    if not t:
+        return ""
+    nom_clean = re.escape(nom_ia.strip().lower())
+    m_eveil = re.match(
+        rf"^(?:hey\s+|h[eé]\s+|ok\s+|dis\s+|salut\s+|bonjour\s+)?{nom_clean}(?:[\s,.:!?-]+(.*))?$",
+        t,
+        flags=re.IGNORECASE,
+    )
+    if exiger_mot_eveil:
+        if not m_eveil:
+            return ""
+        reste = (m_eveil.group(1) or "").strip(" ,.:!?-")
+        return reste if reste else STT_MOT_EVEIL_SEUL
+    if m_eveil:
+        reste = (m_eveil.group(1) or "").strip()
+        if reste:
+            return reste
+    return t
+
+
+def _filtrer_et_normaliser_texte(texte: str, nom_ia: str, mode_actuel: str, exiger_mot_eveil: bool) -> str:
+    texte = extraire_apres_mot_eveil(texte, nom_ia=nom_ia, exiger_mot_eveil=exiger_mot_eveil)
+    if texte == STT_MOT_EVEIL_SEUL or not texte:
+        return texte
 
     # Nettoyage de fin de communication
     for mot in ["terminé.", "terminé", "terminée.", "terminée"]:
@@ -206,8 +204,64 @@ def enregistrer_et_transcrire(
             texte = texte[:-len(mot)].strip()
             break
 
+    if not texte:
+        return ""
+
     # Correction phonétique ciblée en mode normal (ex: "la TH" / "la cache" -> "l'ATH")
     if mode_actuel == "NORMAL":
         texte = _corriger_termes_ed(texte)
 
     return texte
+
+
+def enregistrer_et_transcrire(
+    touche_micro: str = "",
+    nom_ia: str = "Oscar",
+    mode_actuel: str = "NORMAL",
+    on_debut_ecoute=None,
+    on_fin_ecoute=None,
+    est_touche_maintenue_func=None,
+) -> str:
+    """Enregistre le son tant que le déclencheur PTT (HOTAS, clavier ou toggle) est actif, puis transcrit."""
+    initialiser_whisper()
+    blocs_audio = []
+
+    def callback_audio(indata, frames, time_info, status):
+        blocs_audio.append(indata.copy())
+
+    verifier_maintien = est_touche_maintenue_func or (lambda: bool(touche_micro) and keyboard.is_pressed(touche_micro))
+
+    if on_debut_ecoute:
+        try:
+            on_debut_ecoute()
+        except Exception:
+            pass
+
+    try:
+        with sd.InputStream(samplerate=FREQUENCE_AUDIO, channels=1, dtype='float32', callback=callback_audio):
+            while verifier_maintien():
+                time.sleep(0.04)
+            # Petite marge après relâchement du PTT pour ne jamais tronquer la dernière syllabe
+            time.sleep(MARGE_FIN_PTT_S)
+    finally:
+        if on_fin_ecoute:
+            try:
+                on_fin_ecoute()
+            except Exception:
+                pass
+
+    # Attente brève de relâchement des modificateurs clavier (si déclenchement clavier secours)
+    t_wait = time.time()
+    while (keyboard.is_pressed('ctrl') or keyboard.is_pressed('shift')) and (time.time() - t_wait < 0.25):
+        time.sleep(0.01)
+
+    if not blocs_audio:
+        return ""
+
+    audio_complet = np.concatenate(blocs_audio, axis=0).flatten()
+    return transcrire_audio_buffer(
+        audio_complet,
+        nom_ia=nom_ia,
+        mode_actuel=mode_actuel,
+        exiger_mot_eveil=False,
+    )

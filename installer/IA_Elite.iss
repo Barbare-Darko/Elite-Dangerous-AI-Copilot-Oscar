@@ -1,10 +1,10 @@
 ; ==============================================================================
-; Installateur Windows grand public — IA_Elite v18.0 (Inno Setup 6, 100 % FR)
-; Installation en espace utilisateur (PrivilegesRequired=lowest, zéro admin)
+; Installateur Windows grand public — IA_Elite v19.0 (Inno Setup 6, 100 % FR)
+; 100 % autonome (DirectInput natif + HOTAS DirectInput 8, zéro admin)
 ; ==============================================================================
 
 #define MyAppName "IA_Elite"
-#define MyAppVersion "18.0"
+#define MyAppVersion "19.0"
 #define MyAppPublisher "Barbare Darko — Projet IA_Elite (Oscar)"
 #define MyAppURL "https://github.com/Barbare-Darko/Elite-Dangerous-AI-Copilot-Oscar"
 
@@ -29,6 +29,8 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 DisableWelcomePage=no
+CloseApplications=yes
+RestartApplications=no
 
 [Languages]
 Name: "french"; MessagesFile: "compiler:Languages\French.isl"
@@ -37,26 +39,24 @@ Name: "french"; MessagesFile: "compiler:Languages\French.isl"
 Name: "desktopicon"; Description: "Créer un raccourci IA_Elite sur le Bureau"; GroupDescription: "Raccourcis :"
 
 [Files]
-; Scripts principaux (note : config_oscar.json va dans defaults\ pour séparer code & données utilisateur)
+; Scripts principaux (config_oscar.json va dans defaults\ pour séparer code et données utilisateur)
 Source: "..\IA_Elite.py"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\config_gui.py"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\console_gui.py"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\launcher_gui.py"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\setup_wizard.py"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\sync_binds.py"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\sync_binds_gui.py"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\binds_editor_gui.py"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\requirements.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\DOCUMENTATION_FR.pdf"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "..\DOCUMENTATION_FR.md"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "..\config_oscar.json"; DestDir: "{app}\defaults"; Flags: ignoreversion
 
-; Modules Python
+; Modules Python (exécuteur DirectInput natif, HOTAS DirectInput 8, PTT, fiches mémo, HUD, Vision...)
 Source: "..\modules\*.py"; DestDir: "{app}\modules"; Flags: ignoreversion
 
-; Données de référence (non personnelles : .vap, .binds de réf, codex, personnalités, commandes, i18n)
-Source: "..\data\Barbare Darko-Profile.vap"; DestDir: "{app}\data"; Flags: ignoreversion skipifsourcedoesntexist
-Source: "..\data\HOTAS TOUS MODES.4.2.binds"; DestDir: "{app}\data"; Flags: ignoreversion skipifsourcedoesntexist
-Source: "..\data\commandes_vaisseau.txt"; DestDir: "{app}\data"; Flags: ignoreversion
+; Données de référence usine (aucune donnée personnelle ni clé API)
+Source: "..\data\catalogue_ed.json"; DestDir: "{app}\data"; Flags: ignoreversion
+Source: "..\data\actions_ed.json"; DestDir: "{app}\data"; Flags: ignoreversion
 Source: "..\data\personnalites.json"; DestDir: "{app}\data"; Flags: ignoreversion
 Source: "..\data\codex_ed.json"; DestDir: "{app}\data"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "..\data\i18n\*.json"; DestDir: "{app}\data\i18n"; Flags: ignoreversion
@@ -68,117 +68,52 @@ Source: "Lancer_IA_Elite.vbs"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 ; Raccourci unique IA_Elite (Lanceur global 3 boutons) avec icône personnalisée
-Name: "{group}\IA_Elite"; Filename: "wscript.exe"; Parameters: """{app}\Lancer_IA_Elite.vbs"""; WorkingDir: "{app}"; IconFilename: "{app}\installer\ia_elite.ico"; Comment: "Lancer, paramétrer ou synchroniser IA_Elite"
+Name: "{group}\IA_Elite"; Filename: "wscript.exe"; Parameters: """{app}\Lancer_IA_Elite.vbs"""; WorkingDir: "{app}"; IconFilename: "{app}\installer\ia_elite.ico"; Comment: "Lancer, paramétrer ou éditer vos commandes IA_Elite"
 Name: "{group}\Documentation IA_Elite (FR)"; Filename: "{app}\DOCUMENTATION_FR.pdf"
 Name: "{group}\Désinstaller IA_Elite"; Filename: "{uninstallexe}"
-Name: "{userdesktop}\IA_Elite"; Filename: "wscript.exe"; Parameters: """{app}\Lancer_IA_Elite.vbs"""; WorkingDir: "{app}"; IconFilename: "{app}\installer\ia_elite.ico"; Tasks: desktopicon; Comment: "Lancer, paramétrer ou synchroniser IA_Elite"
+Name: "{userdesktop}\IA_Elite"; Filename: "wscript.exe"; Parameters: """{app}\Lancer_IA_Elite.vbs"""; WorkingDir: "{app}"; IconFilename: "{app}\installer\ia_elite.ico"; Tasks: desktopicon; Comment: "Lancer, paramétrer ou éditer vos commandes IA_Elite"
 
 [Run]
 ; 1. Obligatoire (avant l'écran final) : prépare Python, .venv, dépendances et données initiales
-Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\installer\setup_env.ps1"" -AppDir ""{app}"" -VoiceAttackPath ""{code:GetVoiceAttackPath}"""; WorkingDir: "{app}"; StatusMsg: "Préparation de l'environnement Python IA_Elite (2 à 4 min)..."
+Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\installer\setup_env.ps1"" -AppDir ""{app}"""; WorkingDir: "{app}"; StatusMsg: "Préparation de l'environnement Python IA_Elite (2 à 4 min)..."
 ; 2. Optionnel en fin d'installation (case cochée par défaut) : assistant de première configuration
-Filename: "{app}\.venv\Scripts\pythonw.exe"; Parameters: """{app}\setup_wizard.py"" ""{code:GetVoiceAttackPath}"""; WorkingDir: "{app}"; Description: "Lancer l'assistant de première configuration IA_Elite"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\.venv\Scripts\pythonw.exe"; Parameters: """{app}\setup_wizard.py"""; WorkingDir: "{app}"; Description: "Lancer l'assistant de première configuration IA_Elite"; Flags: postinstall nowait skipifsilent
+
+[UninstallDelete]
+; Nettoyage complet de l'environnement virtuel Python et des caches générés après l'installation
+Type: filesandordirs; Name: "{app}\.venv"
+Type: filesandordirs; Name: "{app}\__pycache__"
+Type: filesandordirs; Name: "{app}\modules\__pycache__"
+Type: filesandordirs; Name: "{app}\defaults"
+Type: dirifempty; Name: "{app}\modules"
+Type: dirifempty; Name: "{app}\data\i18n"
+Type: dirifempty; Name: "{app}\data"
+Type: dirifempty; Name: "{app}\installer"
+Type: dirifempty; Name: "{app}"
 
 [Code]
+function IsProtectedSystemDir(const RawDir: string): Boolean;
 var
-  VAPage: TInputFileWizardPage;
-  VAStatusLabel: TNewStaticText;
-
-function DetectVoiceAttack(): string;
-var
-  SteamPath, Candidate: string;
+  D: string;
 begin
-  Result := '';
-  Candidate := 'C:\Program Files (x86)\Steam\steamapps\common\VoiceAttack\VoiceAttack.exe';
-  if FileExists(Candidate) then begin Result := Candidate; Exit; end;
-
-  Candidate := 'C:\Program Files\Steam\steamapps\common\VoiceAttack\VoiceAttack.exe';
-  if FileExists(Candidate) then begin Result := Candidate; Exit; end;
-
-  Candidate := 'C:\Program Files (x86)\VoiceAttack\VoiceAttack.exe';
-  if FileExists(Candidate) then begin Result := Candidate; Exit; end;
-
-  Candidate := 'C:\Program Files\VoiceAttack\VoiceAttack.exe';
-  if FileExists(Candidate) then begin Result := Candidate; Exit; end;
-
-  if RegQueryStringValue(HKCU, 'Software\Valve\Steam', 'SteamPath', SteamPath) then
-  begin
-    StringChangeEx(SteamPath, '/', '\', True);
-    Candidate := SteamPath + '\steamapps\common\VoiceAttack\VoiceAttack.exe';
-    if FileExists(Candidate) then begin Result := Candidate; Exit; end;
-  end;
-end;
-
-function IsValidVoiceAttack(const P: string): Boolean;
-begin
-  Result := FileExists(P) and (LowerCase(ExtractFileName(P)) = 'voiceattack.exe');
-end;
-
-function GetVoiceAttackPath(Param: string): string;
-begin
-  Result := VAPage.Values[0];
-end;
-
-procedure InitializeWizard();
-var
-  Detected: string;
-begin
-  VAPage := CreateInputFilePage(
-    wpWelcome,
-    'Vérification de VoiceAttack (prérequis v18)',
-    'IA_Elite v18 nécessite VoiceAttack pour exécuter les commandes de votre vaisseau.',
-    'Indiquez l''emplacement de VoiceAttack.exe si celui-ci n''a pas été détecté automatiquement.'
-  );
-  VAPage.Add(
-    'Emplacement de VoiceAttack.exe :',
-    'VoiceAttack (VoiceAttack.exe)|VoiceAttack.exe|Exécutables (*.exe)|*.exe',
-    '.exe'
-  );
-
-  Detected := DetectVoiceAttack();
-  VAPage.Values[0] := Detected;
-
-  VAStatusLabel := TNewStaticText.Create(VAPage);
-  VAStatusLabel.Parent := VAPage.Surface;
-  VAStatusLabel.Left := 0;
-  VAStatusLabel.Top := VAPage.Edits[0].Top + VAPage.Edits[0].Height + 14;
-  VAStatusLabel.Width := VAPage.SurfaceWidth;
-  VAStatusLabel.WordWrap := True;
-  if Detected <> '' then
-    VAStatusLabel.Caption := 'VoiceAttack a été détecté automatiquement sur votre PC. Vous pouvez cliquer sur Suivant.'
-  else
-    VAStatusLabel.Caption := 'ATTENTION : VoiceAttack.exe n''a pas été détecté automatiquement. Utilisez "Parcourir..." pour le localiser. IA_Elite v18 ne peut pas s''installer sans VoiceAttack.';
+  D := AddBackslash(LowerCase(Trim(RawDir)));
+  Result :=
+    (Pos('\program files\', D) > 0) or
+    (Pos('\program files (x86)\', D) > 0) or
+    (Pos('\windows\', D) > 0);
 end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;
-var
-  DirLow: string;
 begin
   Result := True;
 
-  if CurPageID = VAPage.ID then
-  begin
-    if not IsValidVoiceAttack(VAPage.Values[0]) then
-    begin
-      MsgBox(
-        'VoiceAttack.exe est introuvable ou invalide.' + #13#10 + #13#10 +
-        'IA_Elite v18 ne peut pas s''installer sans VoiceAttack.' + #13#10 +
-        'Installez VoiceAttack (Steam ou site officiel) ou sélectionnez le bon fichier VoiceAttack.exe.',
-        mbError, MB_OK
-      );
-      Result := False;
-      Exit;
-    end;
-  end;
-
   if CurPageID = wpSelectDir then
   begin
-    DirLow := LowerCase(WizardDirValue);
-    if (Pos('\program files', DirLow) > 0) or (Pos('\windows', DirLow) > 0) then
+    if IsProtectedSystemDir(WizardDirValue) then
     begin
       MsgBox(
         'Attention : ne choisissez pas "Program Files" ni un dossier système protégé.' + #13#10 + #13#10 +
-        'IA_Elite doit impérativement être installé dans un dossier utilisateur (sans droits Administrateur) pour rester compatible avec DirectX et VoiceAttack.' + #13#10 +
+        'IA_Elite doit impérativement être installé dans un dossier utilisateur (sans droits Administrateur) pour rester compatible avec DirectX et les raccourcis clavier/HOTAS.' + #13#10 +
         'Exemple recommandé : ' + ExpandConstant('{localappdata}\IA_Elite\app'),
         mbError, MB_OK
       );
@@ -188,18 +123,49 @@ begin
   end;
 end;
 
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  Result := '';
+  // Contrôle également les installations silencieuses avec /DIR=... (Audit M4)
+  if IsProtectedSystemDir(WizardDirValue) then
+  begin
+    Result :=
+      'Installation refusée dans un dossier système protégé (Program Files / Windows). ' +
+      'Choisissez un dossier utilisateur, par exemple : ' + ExpandConstant('{localappdata}\IA_Elite\app');
+  end;
+end;
+
+function InitializeUninstall(): Boolean;
+begin
+  Result := True;
+  if (FindWindowByWindowName('IA_Elite — Console de bord (v19.0)') <> 0) or
+     (FindWindowByWindowName('IA_Elite — Lanceur (v19.0)') <> 0) or
+     (FindWindowByWindowName('IA_Elite V19 — Paramétreur de votre copilote (Autonome)') <> 0) or
+     (FindWindowByWindowName('IA_Elite — Atelier Commandes & Binds Elite Dangerous') <> 0) then
+  begin
+    MsgBox(
+      'Une fenêtre IA_Elite est actuellement ouverte.' + #13#10 + #13#10 +
+      'Fermez IA_Elite (Console de bord, Lanceur, Paramétreur ou Atelier Commandes) avant de lancer la désinstallation.',
+      mbError, MB_OK
+    );
+    Result := False;
+  end;
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
-  DataDir: string;
+  DataDir, RootDir: string;
 begin
   if CurUninstallStep = usPostUninstall then
   begin
     DataDir := ExpandConstant('{localappdata}\IA_Elite\data');
+    RootDir := ExpandConstant('{localappdata}\IA_Elite');
     if DirExists(DataDir) then
     begin
       if MsgBox(
-        'Souhaitez-vous également supprimer vos données personnelles IA_Elite (clés API, réglages, personnalités, journal de bord) dans :' + #13#10 +
+        'Souhaitez-vous également supprimer vos données personnelles IA_Elite (clés API, réglages, ordres vocaux, noms HOTAS, fiches mémo, personnalités, journal de bord) dans :' + #13#10 +
         DataDir + #13#10 + #13#10 +
+        '(Vos fichiers .binds et sauvegardes Elite Dangerous ne seront jamais touchés.)' + #13#10 +
         '(Cliquez sur Non si vous prévoyez de réinstaller ou mettre à jour IA_Elite.)',
         mbConfirmation, MB_YESNO or MB_DEFBUTTON2
       ) = IDYES then
@@ -207,5 +173,7 @@ begin
         DelTree(DataDir, True, True, True);
       end;
     end;
+    // Supprime le dossier parent {localappdata}\IA_Elite uniquement s'il est désormais vide
+    RemoveDir(RootDir);
   end;
 end;

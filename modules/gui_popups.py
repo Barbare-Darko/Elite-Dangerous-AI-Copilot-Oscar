@@ -26,7 +26,7 @@ PALETTE = {
 }
 
 
-def _verif_conflit(parent, phrase: str, commandes_interdites: set[str], label_source: str = "commandes_vaisseau.txt") -> bool:
+def _verif_conflit(parent, phrase: str, commandes_interdites: set[str], label_source: str = "vos ordres vocaux vaisseau") -> bool:
     """Vérifie si une phrase entre en conflit avec une commande vaisseau existante."""
     norm = normaliser_simple(phrase)
     if not norm:
@@ -61,6 +61,93 @@ def _bouton(parent, text, command, accent=False, danger=False, width=None):
     if width:
         kw["width"] = width
     return tk.Button(parent, **kw)
+
+
+def dialogue_choix_sombre(
+    parent,
+    titre: str,
+    entete: str,
+    message: str,
+    boutons: list[tuple[str | None, str, str]],
+    couleur_entete: str | None = None,
+    largeur: int = 580,
+) -> str | None:
+    """Boîte de dialogue modale thème sombre IA_Elite, centrée sur la fenêtre appelante.
+
+    Args:
+        boutons: liste de (valeur_retour, libelle_bouton, style) avec style in ('accent', 'danger', 'normal').
+    """
+    win = tk.Toplevel(parent)
+    win.withdraw()
+    win.title(titre)
+    win.resizable(False, False)
+    win.configure(bg=PALETTE["bg"])
+    win.transient(parent)
+    win.grab_set()
+    activer_barre_titre_sombre(win)
+
+    resultat = {"val": None}
+
+    def _choisir(v):
+        resultat["val"] = v
+        win.destroy()
+
+    # En-tête stylé IA_Elite
+    hdr = tk.Frame(win, bg=PALETTE["sidebar"])
+    hdr.pack(fill="x")
+    tk.Label(
+        hdr, text=entete,
+        bg=PALETTE["sidebar"], fg=couleur_entete or PALETTE["accent"],
+        font=("Segoe UI", 11, "bold"), wraplength=largeur - 36, justify="left", anchor="w",
+    ).pack(fill="x", padx=18, pady=(12, 10))
+    tk.Frame(win, bg=couleur_entete or PALETTE["accent"], height=2).pack(fill="x")
+
+    # Corps du message
+    corps = tk.Frame(win, bg=PALETTE["card"], highlightbackground=PALETTE["border"], highlightthickness=1)
+    corps.pack(fill="both", expand=True, padx=16, pady=(14, 10))
+    tk.Label(
+        corps, text=message,
+        bg=PALETTE["card"], fg=PALETTE["text"],
+        font=("Segoe UI", 9), wraplength=largeur - 64, justify="left", anchor="w",
+    ).pack(fill="both", expand=True, padx=14, pady=12)
+
+    # Pied de page avec les boutons demandés (ordre de droite à gauche pour alignement standard Windows)
+    foot = tk.Frame(win, bg=PALETTE["bg"])
+    foot.pack(fill="x", padx=16, pady=(2, 14))
+    for val, lbl, style in reversed(boutons):
+        _bouton(
+            foot, lbl, lambda v=val: _choisir(v),
+            accent=(style == "accent"), danger=(style == "danger"),
+        ).pack(side="right", padx=(8, 0))
+
+    win.bind("<Escape>", lambda _e: _choisir(None))
+    win.protocol("WM_DELETE_WINDOW", lambda: _choisir(None))
+
+    # Centrage exact sur la fenêtre appelante (dans les bornes écran)
+    win.update_idletasks()
+    w_req = max(largeur, win.winfo_reqwidth())
+    h_req = max(200, win.winfo_reqheight() + 6)
+    try:
+        if parent is not None and parent.winfo_exists() and parent.winfo_viewable():
+            px = parent.winfo_rootx()
+            py = parent.winfo_rooty()
+            pw = max(parent.winfo_width(), 200)
+            ph = max(parent.winfo_height(), 200)
+            x = px + (pw - w_req) // 2
+            y = py + (ph - h_req) // 2
+        else:
+            x = (win.winfo_screenwidth() - w_req) // 2
+            y = (win.winfo_screenheight() - h_req) // 2
+        x = max(16, min(x, max(16, win.winfo_screenwidth() - w_req - 16)))
+        y = max(16, min(y, max(16, win.winfo_screenheight() - h_req - 48)))
+        win.geometry(f"{w_req}x{h_req}+{x}+{y}")
+    except Exception:
+        win.geometry(f"{w_req}x{h_req}")
+
+    win.deiconify()
+    win.focus_set()
+    win.wait_window()
+    return resultat["val"]
 
 
 class DualListPopup(tk.Toplevel):
@@ -236,7 +323,6 @@ class VisionAdvancedPopup(tk.Toplevel):
             ("num_ctx", "Ollama taille contexte (num_ctx)", int),
             ("delai_apres_masquage_ath", "Délai attente après masquage ATH (secondes)", float),
             ("delai_masquage_hud_oscar", "Délai masquage HUD avant photo (secondes)", float),
-            ("commande_va_masquer_ath", "Commande VoiceAttack masquer ATH (v18)", str),
         ]
 
         for row, (cle, label, _typ) in enumerate(champs):
@@ -510,98 +596,4 @@ class DicteeEpellationPopup(tk.Toplevel):
 
     def _valider(self):
         self._on_validate(copy.deepcopy(self._data))
-        self.destroy()
-
-
-class VapComparePopup(tk.Toplevel):
-    """Pop-up de bilan après lecture seule d'un profil .vap VoiceAttack (incohérences + ajouts)."""
-
-    def __init__(self, parent, nom_vap: str, absentes: list[str], nouvelles: list[str], on_apply):
-        super().__init__(parent)
-        self.title(f"Contrôle VoiceAttack — {nom_vap}")
-        self.geometry("760x520")
-        self.configure(bg=PALETTE["bg"])
-        self.transient(parent)
-        self.grab_set()
-        activer_barre_titre_sombre(self)
-        centrer_sur_parent(self, parent)
-
-        self._on_apply = on_apply
-        self._vars_abs = []
-        self._vars_new = []
-
-        tk.Label(
-            self,
-            text=f"Comparaison lecture seule entre {nom_vap} et votre liste commandes_vaisseau.txt :",
-            bg=PALETTE["bg"], fg=PALETTE["muted"], font=("Segoe UI", 9)
-        ).pack(anchor="w", padx=16, pady=(12, 8))
-
-        body = tk.Frame(self, bg=PALETTE["bg"])
-        body.pack(fill="both", expand=True, padx=16, pady=4)
-        body.columnconfigure(0, weight=1)
-        body.columnconfigure(1, weight=1)
-        body.rowconfigure(0, weight=1)
-
-        # Zone 1 : Absentes du .vap (en rouge)
-        c1 = tk.Frame(body, bg=PALETTE["card"], highlightbackground="#8A3A3A", highlightthickness=1)
-        c1.grid(row=0, column=0, sticky="nsew", padx=(0, 8))
-        tk.Label(
-            c1, text=f"Introuvables dans le .vap ({len(absentes)})",
-            bg=PALETTE["card"], fg=PALETTE["danger_fg"], font=("Segoe UI", 10, "bold")
-        ).pack(anchor="w", padx=10, pady=(10, 4))
-        tk.Label(
-            c1, text="Cochez pour supprimer de commandes_vaisseau.txt\n(sinon elles resteront signalées en rouge).",
-            bg=PALETTE["card"], fg=PALETTE["muted"], font=("Segoe UI", 8), justify="left"
-        ).pack(anchor="w", padx=10, pady=(0, 6))
-        self._remplir_check_scroll(c1, absentes, self._vars_abs, default_val=False, fg=PALETTE["danger_fg"])
-
-        # Zone 2 : Nouvelles dans le .vap (en vert)
-        c2 = tk.Frame(body, bg=PALETTE["card"], highlightbackground="#2E6B47", highlightthickness=1)
-        c2.grid(row=0, column=1, sticky="nsew", padx=(8, 0))
-        tk.Label(
-            c2, text=f"Nouvelles détectées dans le .vap ({len(nouvelles)})",
-            bg=PALETTE["card"], fg=PALETTE["success_fg"], font=("Segoe UI", 10, "bold")
-        ).pack(anchor="w", padx=10, pady=(10, 4))
-        tk.Label(
-            c2, text="Cochez les commandes VoiceAttack à importer\ndans commandes_vaisseau.txt.",
-            bg=PALETTE["card"], fg=PALETTE["muted"], font=("Segoe UI", 8), justify="left"
-        ).pack(anchor="w", padx=10, pady=(0, 6))
-        self._remplir_check_scroll(c2, nouvelles, self._vars_new, default_val=True, fg=PALETTE["success_fg"])
-
-        footer = tk.Frame(self, bg=PALETTE["sidebar"], height=52)
-        footer.pack(fill="x", side="bottom")
-        _bouton(footer, "Appliquer", self._appliquer, accent=True).pack(side="right", padx=(6, 16), pady=10)
-        _bouton(footer, "Fermer", self.destroy).pack(side="right", padx=6, pady=10)
-
-    def _remplir_check_scroll(self, parent, items, store, default_val, fg):
-        wrap = tk.Frame(parent, bg=PALETTE["input"])
-        wrap.pack(fill="both", expand=True, padx=10, pady=(0, 10))
-        canvas = tk.Canvas(wrap, bg=PALETTE["input"], highlightthickness=0)
-        sb = tk.Scrollbar(wrap, command=canvas.yview)
-        inner = tk.Frame(canvas, bg=PALETTE["input"])
-        inner.bind("<Configure>", lambda _e: canvas.configure(scrollregion=canvas.bbox("all")))
-        canvas.create_window((0, 0), window=inner, anchor="nw")
-        canvas.configure(yscrollcommand=sb.set)
-        canvas.pack(side="left", fill="both", expand=True)
-        sb.pack(side="right", fill="y")
-
-        if not items:
-            tk.Label(inner, text="Aucune.", bg=PALETTE["input"], fg=PALETTE["muted"], font=("Segoe UI", 9, "italic")).pack(
-                anchor="w", padx=8, pady=8
-            )
-            return
-        for item in items:
-            v = tk.BooleanVar(value=default_val)
-            store.append((item, v))
-            tk.Checkbutton(
-                inner, text=item, variable=v, bg=PALETTE["input"], fg=fg,
-                selectcolor=PALETTE["card"], activebackground=PALETTE["input"], activeforeground=fg,
-                font=("Segoe UI", 9), anchor="w"
-            ).pack(fill="x", padx=6, pady=2)
-
-    def _appliquer(self):
-        a_supprimer = [nom for nom, v in self._vars_abs if v.get()]
-        a_signaler = [nom for nom, v in self._vars_abs if not v.get()]
-        a_ajouter = [nom for nom, v in self._vars_new if v.get()]
-        self._on_apply(a_supprimer, a_signaler, a_ajouter)
         self.destroy()

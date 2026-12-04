@@ -1,9 +1,10 @@
-"""Console de bord graphique IA_Elite (v18.0) — Suivi 3 colonnes en direct + tiroir logs bruts."""
+"""Console de bord graphique IA_Elite (v19.0) — Suivi 3 colonnes en direct + tiroir logs bruts."""
 
 import datetime
 import os
 import queue
 import re
+import signal
 import subprocess
 import sys
 import textwrap
@@ -14,11 +15,11 @@ from tkinter import messagebox, ttk
 
 from modules.config_loader import (
     BASE_DIR,
-    CHEMIN_VOICEATTACK,
     CMDR_NAME,
     NOM_IA,
+    PTT_CONFIG,
     TOUCHE_MICRO,
-    valider_chemin_voiceattack,
+    masquer_secrets,
 )
 from modules.gui_helpers import (
     activer_barre_titre_sombre,
@@ -47,7 +48,7 @@ class ConsoleDeBordIAElite(tk.Tk):
 
     def __init__(self, auto_start: bool = True):
         super().__init__()
-        self.title("IA_Elite — Console de bord (v18.0)")
+        self.title("IA_Elite — Console de bord (v19.0)")
         self.geometry("1040x660")
         self.minsize(860, 500)
         self.configure(bg=PALETTE["bg"])
@@ -96,6 +97,17 @@ class ConsoleDeBordIAElite(tk.Tk):
         )
         style.map("Console.Treeview", background=[("selected", "#243042")], foreground=[("selected", PALETTE["text"])])
 
+    def _formater_resume_ptt_initial(self) -> str:
+        parties = []
+        if PTT_CONFIG.get("hotas_actif", True) and PTT_CONFIG.get("hotas_key"):
+            dev = PTT_CONFIG.get("hotas_device") or "HOTAS"
+            parties.append(f"HOTAS ({dev} : {PTT_CONFIG['hotas_key']})")
+        if TOUCHE_MICRO:
+            parties.append(f"Clavier ({TOUCHE_MICRO.upper()})")
+        if PTT_CONFIG.get("mains_libres_actif", False):
+            parties.append("Mains libres ON")
+        return "PTT : " + (" | ".join(parties) if parties else "Aucun")
+
     def _construire_ui(self):
         # En-tête pleine largeur + filet orange
         hdr = tk.Frame(self, bg=PALETTE["sidebar"])
@@ -123,11 +135,14 @@ class ConsoleDeBordIAElite(tk.Tk):
 
         has_nv, _ = detecter_gpu_nvidia()
         gpu_txt = "NVIDIA CUDA" if has_nv else "CPU (auto)"
-        tk.Label(
+        self._gpu_txt = gpu_txt
+        ptt_txt = self._formater_resume_ptt_initial()
+        self.lbl_infos_hdr = tk.Label(
             hdr,
-            text=f"Copilote : {NOM_IA}   |   CMDR {CMDR_NAME}   |   STT : {gpu_txt}   |   PTT : {TOUCHE_MICRO}",
+            text=f"Copilote : {NOM_IA}   |   CMDR {CMDR_NAME}   |   STT : {gpu_txt}   |   {ptt_txt}",
             bg=PALETTE["sidebar"], fg=PALETTE["muted"], font=("Segoe UI", 9)
-        ).pack(anchor="w", padx=20, pady=(0, 10))
+        )
+        self.lbl_infos_hdr.pack(anchor="w", padx=20, pady=(0, 10))
         tk.Frame(self, bg=PALETTE["accent"], height=2).pack(fill="x")
 
         # Corps principal
@@ -197,14 +212,6 @@ class ConsoleDeBordIAElite(tk.Tk):
     def _demarrer_ia_elite(self):
         if self._proc is not None and self._proc.poll() is None:
             return
-        # Lance VoiceAttack en parallèle si valide (mode non-admin)
-        if valider_chemin_voiceattack(CHEMIN_VOICEATTACK):
-            try:
-                subprocess.Popen([CHEMIN_VOICEATTACK], cwd=str(Path(CHEMIN_VOICEATTACK).parent))
-                # Ramène la console devant au cas où VoiceAttack vient de prendre le focus au démarrage
-                self.after(1400, lambda: self.winfo_exists() and amener_au_premier_plan(self, 500))
-            except Exception:
-                pass
 
         py_exe = _trouver_python_console()
         script = BASE_DIR / "IA_Elite.py"
@@ -230,18 +237,21 @@ class ConsoleDeBordIAElite(tk.Tk):
                 encoding="utf-8",
                 errors="replace",
                 bufsize=1,
-                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                creationflags=(
+                    getattr(subprocess, "CREATE_NO_WINDOW", 0)
+                    | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+                ),
             )
             threading.Thread(target=self._lire_stdout, args=(self._proc,), daemon=True).start()
         except Exception as e:
             self._maj_statut(f"Échec démarrage ({type(e).__name__})", "#2E1719", PALETTE["danger_fg"])
-            self._ajouter_log_brut(f"[Console] Erreur démarrage : {e}")
+            self._ajouter_log_brut(f"[Console] Erreur démarrage : {masquer_secrets(str(e))}")
 
     def _lire_stdout(self, proc: subprocess.Popen):
         try:
             assert proc.stdout is not None
             for ligne in proc.stdout:
-                self._queue.put(ligne.rstrip("\r\n"))
+                self._queue.put(masquer_secrets(ligne.rstrip("\r\n")))
         except Exception:
             pass
         finally:
@@ -251,8 +261,12 @@ class ConsoleDeBordIAElite(tk.Tk):
     def _arreter_ia_elite(self):
         if self._proc is not None and self._proc.poll() is None:
             try:
-                self._proc.terminate()
-                self._proc.wait(timeout=2)
+                # Arrêt propre Windows (permet à IA_Elite d'exécuter _nettoyage_arret et relâcher les touches Hold)
+                if os.name == "nt" and hasattr(signal, "CTRL_BREAK_EVENT"):
+                    self._proc.send_signal(signal.CTRL_BREAK_EVENT)
+                else:
+                    self._proc.terminate()
+                self._proc.wait(timeout=3.0)
             except Exception:
                 try:
                     self._proc.kill()
@@ -334,8 +348,16 @@ class ConsoleDeBordIAElite(tk.Tk):
             return
         self._ajouter_log_brut(ligne)
 
-        if "En écoute sur le raccourci PTT" in ligne or "Modèle Faster-Whisper prêt" in ligne:
+        if "En écoute PTT :" in ligne or "En écoute sur le raccourci PTT" in ligne or "Modèle Faster-Whisper prêt" in ligne:
             self._maj_statut("En écoute (prêt)", "#13261E", PALETTE["success_fg"])
+            if "En écoute PTT :" in ligne:
+                desc_ptt = ligne.split("En écoute PTT :", 1)[1].strip()
+                self.lbl_infos_hdr.config(
+                    text=f"Copilote : {NOM_IA}   |   CMDR {CMDR_NAME}   |   STT : {self._gpu_txt}   |   PTT : {desc_ptt}"
+                )
+            return
+        if "Mot d'éveil seul détecté" in ligne:
+            self._nouvelle_ligne_tableau(f"{NOM_IA}", "Oui Commandant ? (en écoute 10 s...)", "Mains libres : Éveil", "info")
             return
         if "Une instance d'Oscar tourne déjà" in ligne:
             self._maj_statut("Déjà actif ailleurs", "#2E1719", PALETTE["danger_fg"])
@@ -358,10 +380,20 @@ class ConsoleDeBordIAElite(tk.Tk):
                 self._maj_ligne_courante(reply=rep)
             return
 
-        # 3. Actions exécutées (VoiceAttack, Outil IA, HUD, Photo, Sécurité)
-        if "[VoiceAttack] Exécution de :" in ligne:
+        # 3. Actions exécutées (DirectInput natif, Antisèche, Anti-Toggle, Outil IA, HUD, Photo, Sécurité)
+        if "[Action ED] Exécution de :" in ligne or "[VoiceAttack] Exécution de :" in ligne:
             act = ligne.split("Exécution de :", 1)[1].strip()
             self._maj_ligne_courante(action=act, tag="va")
+        elif "[Anti-Toggle]" in ligne:
+            msg_at = ligne.replace("[Anti-Toggle]", "").strip()
+            self._maj_ligne_courante(action=f"Anti-Toggle : {msg_at[:42]}", tag="info")
+        elif "[Antisèche]" in ligne:
+            msg_as = ligne.replace("[Antisèche]", "").strip()
+            if "->" in msg_as:
+                titre_as, rep_as = msg_as.split("->", 1)
+                self._maj_ligne_courante(reply=rep_as.strip(), action=f"Antisèche : {titre_as.strip()}", tag="info")
+            else:
+                self._maj_ligne_courante(reply=f"({msg_as} — 0 jeton)", action=f"Antisèche : {msg_as[:42]}", tag="info")
         elif "[API/Outil] Exécution de " in ligne:
             m_out = re.search(r"Exécution de\s+(\S+)", ligne)
             if m_out:
@@ -370,11 +402,22 @@ class ConsoleDeBordIAElite(tk.Tk):
             self._maj_ligne_courante(reply="(HUD affiché — 0 jeton)", action="HUD Overlay : Affiché", tag="info")
         elif "[HUD] Masquage demandé" in ligne:
             self._maj_ligne_courante(reply="(HUD masqué — 0 jeton)", action="HUD Overlay : Masqué", tag="info")
+        elif "[HUD] Mode déplacement déverrouillé" in ligne:
+            self._maj_ligne_courante(reply="(HUD déverrouillé — 0 jeton)", action="HUD Overlay : Déverrouillé", tag="info")
+        elif "[HUD] HUD verrouillé" in ligne:
+            self._maj_ligne_courante(reply="(HUD verrouillé — 0 jeton)", action="HUD Overlay : Verrouillé", tag="info")
         elif "[Vision/Photo] Photo enregistrée" in ligne:
             self._maj_ligne_courante(action="Mode Photo : Capture PNG", tag="info")
         elif "[SÉCURITÉ]" in ligne:
             msg_sec = ligne.replace("[SÉCURITÉ]", "").strip()
-            self._maj_ligne_courante(action=f"BLOQUÉ : {msg_sec[:42]}", tag="secu")
+            if "Confirmation vocale requise" in msg_sec:
+                self._maj_ligne_courante(action=f"⚠ {msg_sec[:48]}", tag="secu")
+            elif "Confirmation reçue" in msg_sec:
+                self._maj_ligne_courante(action=f"✓ {msg_sec[:48]}", tag="va")
+            elif "ANNULÉE" in msg_sec:
+                self._maj_ligne_courante(action=f"Annulée : {msg_sec[:42]}", tag="info")
+            else:
+                self._maj_ligne_courante(action=f"BLOQUÉ : {msg_sec[:42]}", tag="secu")
 
     def _ajouter_log_brut(self, ligne: str):
         self._logs_bruts.append(ligne)

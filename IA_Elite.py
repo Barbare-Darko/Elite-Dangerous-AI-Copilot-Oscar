@@ -1,16 +1,15 @@
-"""Point d'entrée principal du copilote vocal Oscar pour Elite Dangerous."""
+"""Point d'entrée principal du copilote vocal Oscar pour Elite Dangerous (v19.0 — Autonome sans VoiceAttack)."""
 
+import atexit
 import json
 import os
 import re
 import site
 import socket
-import subprocess
 import sys
 import threading
 import time
 import types
-import keyboard
 
 # ==============================================================================
 # CONTRÔLE D'INSTANCE UNIQUE
@@ -43,23 +42,35 @@ for dossier_site in site.getsitepackages():
                 os.add_dll_directory(chemin_bin)
 
 # ==============================================================================
-# IMPORTS DES MODULES PROPRES
+# IMPORTS DES MODULES PROPRES (V19 — 100 % AUTONOME)
 # ==============================================================================
+from modules.binds_guide import (
+    charger_hotas_labels,
+    construire_fiche_mode,
+    detecter_demande_antiseche,
+    repondre_ou_est_commande,
+)
+from modules.binds_manager import BindsManager
 from modules.codex_ed import lancer_maj_codex_async
 from modules.config_loader import (
-    CHEMIN_VOICEATTACK,
     COMMANDES_CRITIQUES,
-    COMMANDES_MODES,
     DOSSIER_JOURNAUX_ED,
-    FICHIER_COMMANDES,
+    FICHIER_ACTIONS_ED,
+    FICHIER_CATALOGUE_ED,
+    FICHIER_HOTAS_LABELS,
     NOM_IA,
+    PTT_CONFIG,
     TOUCHE_MICRO,
     VISION_CONFIG,
-    valider_chemin_voiceattack
+)
+from modules.ed_executor import (
+    EdExecutor,
+    determiner_contexte_pilotage,
+    lire_status_ed,
 )
 from modules.hud_overlay import (
     HudOverlay,
-    detecter_commande_hud
+    detecter_commande_hud,
 )
 from modules.oscar_brain import (
     charger_journal_de_bord,
@@ -70,22 +81,33 @@ from modules.oscar_brain import (
     resoudre_commande_voiceattack,
     sauvegarder_journal_async,
     verifier_autorisation_mode_special,
-    verifier_coherence_commande_pilote
+    verifier_coherence_commande_pilote,
 )
-from modules.stt_engine import STT_INCOMPRIS, enregistrer_et_transcrire, initialiser_whisper
+from modules.ptt_engine import PttEngine
+from modules.stt_engine import (
+    STT_INCOMPRIS,
+    STT_MOT_EVEIL_SEUL,
+    enregistrer_et_transcrire,
+    initialiser_whisper,
+    transcrire_audio_buffer,
+)
 from modules.telemetry_ed import (
     analyser_journaux_locaux,
     lancer_surveillance_alertes,
     normaliser_texte,
     resoudre_bascule_roues_a_pied,
-    resoudre_garde_fou_equipement_a_pied
+    resoudre_garde_fou_equipement_a_pied,
 )
 from modules.text_modes import (
     MODE_DICTEE,
     MODE_EPELLATION,
-    GestionnaireModesTexte
+    GestionnaireModesTexte,
 )
-from modules.tts_engine import arreter_parole, dire_vocal
+from modules.tts_engine import (
+    arreter_parole,
+    dire_vocal,
+    est_en_train_de_parler,
+)
 from modules.vision_engine import (
     analyser_ecran_pour_oscar,
     demarrer_ollama_si_besoin,
@@ -94,15 +116,78 @@ from modules.vision_engine import (
     formater_contexte_scientifique_ed,
     obtenir_moteur_vision,
     prendre_photo_jeu,
-    preparer_capture_vision
+    preparer_capture_vision,
 )
 
 # ==============================================================================
-# INITIALISATION DES COMPOSANTS
+# INITIALISATION DES COMPOSANTS V19
 # ==============================================================================
-print(f"=== COPILOTE IA ELITE DANGEROUS ({NOM_IA.upper()} - V17.1 MODULAIRE + HUD + VISION) ===")
+print(f"=== COPILOTE IA ELITE DANGEROUS ({NOM_IA.upper()} - V19.0 AUTONOME SANS VOICEATTACK) ===")
 initialiser_whisper()
 lancer_maj_codex_async()
+
+# Gestionnaire multi-.binds + Exécuteur DirectInput natif + Labels HOTAS
+binds_manager = BindsManager(chemin_catalogue=FICHIER_CATALOGUE_ED)
+executeur_ed = EdExecutor(
+    binds_manager=binds_manager,
+    chemin_actions=FICHIER_ACTIONS_ED,
+    chemin_catalogue=FICHIER_CATALOGUE_ED,
+    dossier_journaux=DOSSIER_JOURNAUX_ED,
+)
+hotas_labels = charger_hotas_labels(FICHIER_HOTAS_LABELS)
+
+presets_actifs = binds_manager.resume_presets_actifs()
+if presets_actifs:
+    desc_presets = ", ".join(f"{p['nom_fichier']} ({'/'.join(p['domaines'])})" for p in presets_actifs)
+    print(f"[Binds] Profil(s) actif(s) chargé(s) : {desc_presets}")
+else:
+    print("[Binds] Avertissement : aucun fichier .binds actif détecté dans StartPreset.4.start.")
+
+# Moteur PTT autonome (HOTAS natif + clavier de secours + bascule + mains libres optionnel)
+ptt_engine = PttEngine(
+    ptt_config=PTT_CONFIG,
+    est_tts_en_cours_func=est_en_train_de_parler,
+    on_barge_in_func=arreter_parole,
+)
+ptt_engine.demarrer()
+try:
+    _devs_hotas = ptt_engine.hotas.lister_peripheriques()
+    if _devs_hotas:
+        _desc_hotas = ", ".join(f"{d.product_name} ({d.device_ed})" for d in _devs_hotas)
+        print(f"[HOTAS] DirectInput 8 prêt ({len(_devs_hotas)}) : {_desc_hotas}")
+    else:
+        print("[HOTAS] Aucun périphérique HOTAS/Joystick détecté (clavier de secours actif).")
+except Exception:
+    pass
+
+
+import signal
+
+
+def _nettoyage_arret():
+    try:
+        ptt_engine.arreter()
+    except Exception:
+        pass
+    try:
+        executeur_ed.arreter()
+    except Exception:
+        pass
+
+
+def _gestionnaire_signal_arret(_signum, _frame):
+    """Permet un arrêt gracieux depuis la Console Windows (CTRL_BREAK_EVENT -> SIGBREAK)."""
+    raise KeyboardInterrupt()
+
+
+atexit.register(_nettoyage_arret)
+for _sig_nom in ("SIGINT", "SIGTERM", "SIGBREAK"):
+    _sig = getattr(signal, _sig_nom, None)
+    if _sig is not None:
+        try:
+            signal.signal(_sig, _gestionnaire_signal_arret)
+        except Exception:
+            pass
 
 if VISION_CONFIG.get("actif", False):
     moteur_vision = obtenir_moteur_vision()
@@ -139,9 +224,9 @@ def maj_memoire_locale(nouvelle_memoire):
 
 
 def verifier_et_recharger_itineraire_async():
-    """Rattrapage Odyssey : si 'Cibler prochain système de l'itinéraire' n'a pas verrouillé
-    le prochain saut de NavRoute.json (route oubliée en RAM après débarquement à pied/VRS ou
-    redémarrage), fait un aller-retour éclair sur la Carte Galactique pour recharger la route."""
+    """Rattrapage Odyssey natif DirectInput : si 'Cibler prochain système de l'itinéraire'
+    n'a pas verrouillé le prochain saut de NavRoute.json, fait un aller-retour éclair sur
+    la Carte Galactique pour recharger la route."""
     def _tache():
         try:
             time.sleep(0.6)
@@ -155,7 +240,6 @@ def verifier_et_recharger_itineraire_async():
             if len(route) < 2:
                 return
 
-            # Identifie le système actuel puis le saut suivant dans NavRoute.json
             sys_actuel = normaliser_texte(analyser_journaux_locaux(nb_journaux=1).get("systeme", ""))
             prochain_sys = ""
             for idx, etape in enumerate(route[:-1]):
@@ -176,14 +260,12 @@ def verifier_et_recharger_itineraire_async():
 
             st = _lire_status()
             dest_actuelle = normaliser_texte(((st.get("Destination") or {}).get("Name") or ""))
-            # Si déjà ciblé ou déjà dans la Carte Galactique (GuiFocus == 6), rien à faire
             if dest_actuelle == normaliser_texte(prochain_sys) or st.get("GuiFocus") == 6:
                 return
 
             print(f"[Navigation] Itinéraire oublié par Odyssey -> aller-retour éclair Carte Galactique ({prochain_sys})...")
-            subprocess.Popen([CHEMIN_VOICEATTACK, "-command", "Ouvrir Carte Galactique"])
+            executeur_ed.executer_ordre("Ouvrir Carte Galactique")
 
-            # Attend que la Carte Galactique s'ouvre et recalcule la route (max 4.5s)
             t0 = time.time()
             carte_ouverte_ts = None
             while time.time() - t0 < 4.5:
@@ -197,15 +279,13 @@ def verifier_et_recharger_itineraire_async():
                 if carte_ouverte_ts and (time.time() - carte_ouverte_ts) >= 2.2:
                     break
 
-            # Referme la Carte Galactique uniquement si elle est bien ouverte
             if _lire_status().get("GuiFocus") == 6:
-                subprocess.Popen([CHEMIN_VOICEATTACK, "-command", "Ouvrir Carte Galactique"])
+                executeur_ed.executer_ordre("Ouvrir Carte Galactique")
                 time.sleep(0.6)
 
-            # Vérification finale et ciblage direct si nécessaire
             dest_fin = normaliser_texte(((_lire_status().get("Destination") or {}).get("Name") or ""))
             if dest_fin != normaliser_texte(prochain_sys):
-                subprocess.Popen([CHEMIN_VOICEATTACK, "-command", "Cibler prochain système de l'itinéraire"])
+                executeur_ed.executer_tag("TargetNextRouteSystem", ordre_affiche="Cibler prochain système de l'itinéraire")
             else:
                 print(f"[Navigation] Prochain saut verrouillé automatiquement : {prochain_sys}.")
         except Exception as e_nav:
@@ -214,6 +294,440 @@ def verifier_et_recharger_itineraire_async():
     threading.Thread(target=_tache, name="OscarReplotRoute", daemon=True).start()
 
 
+_action_critique_en_attente: dict | None = None
+_DUREE_CONFIRMATION_CRITIQUE_S = 15.0
+
+_MOTS_CONFIRMATION_OUI = {
+    "oui", "ouais", "confirme", "confirmee", "confirmer", "je confirme",
+    "affirmatif", "vas y", "vas-y", "execute", "executer", "fais le", "fais-le",
+    "ok", "okay", "d accord", "d'accord", "go", "valide", "valider", "absolument",
+}
+_MOTS_CONFIRMATION_NON = {
+    "non", "annul", "annule", "annuler", "stop", "negatif", "laisse tomber",
+    "abandonne", "abandonner", "pas maintenant", "non merci", "oublie", "arrete",
+}
+
+
+def _interpreter_confirmation_critique(texte: str) -> str | None:
+    """Retourne 'OUI', 'NON' ou None selon la réponse vocale du pilote à une demande critique."""
+    t = normaliser_texte(texte).strip(" .,!?;:-")
+    if not t:
+        return None
+    if t in _MOTS_CONFIRMATION_NON or any(t.startswith(m + " ") for m in ("non", "annule", "stop", "negatif", "abandonne")):
+        return "NON"
+    if t in _MOTS_CONFIRMATION_OUI or any(t.startswith(m + " ") for m in ("oui", "confirme", "je confirme", "affirmatif", "vas y", "execute", "ok")):
+        return "OUI"
+    return None
+
+
+def _executer_ordre_ed_unique(act_ed: str, reponse_defaut: str = "") -> str:
+    """Exécute un ordre ED résolu via DirectInput natif et retourne la réponse vocale éventuelle."""
+    hud.afficher_commande_vaisseau(act_ed)
+    res_ex = executeur_ed.executer_ordre(act_ed)
+    if res_ex.evitee_etat:
+        print(f"[Anti-Toggle] {act_ed} évitée : {res_ex.message_vocal}")
+        return res_ex.message_vocal
+    if res_ex.executee:
+        print(f"[Action ED] Exécution de : {act_ed} ({res_ex.tag_xml} -> {res_ex.touche_lisible})")
+        return reponse_defaut
+    print(f"[Action ED] Échec '{act_ed}' : {res_ex.erreur}")
+    return reponse_defaut or "Je n'ai pas trouvé de touche clavier configurée pour cette commande."
+
+
+def _traiter_commande_vocale(texte_actuel: str):
+    """Traite une phrase transcrite (issue du PTT HOTAS/clavier ou du mode Mains libres)."""
+    global historique_conversation, hotas_labels, _action_critique_en_attente
+
+    if texte_actuel == STT_INCOMPRIS:
+        print(f"[{NOM_IA}] : Je n'ai pas compris, tu peux répéter ?")
+        dire_vocal("Je n'ai pas compris, tu peux répéter ?", bloquant=False, interrompre_precedent=True)
+        return
+
+    if not texte_actuel or len(texte_actuel) <= 1:
+        return
+
+    print(f"[Vous ({gestionnaire_modes.mode_actuel})] : {texte_actuel}")
+
+    # 0. Gestion prioritaire d'une confirmation vocale critique en attente (0 jeton, TTL 15 s)
+    if _action_critique_en_attente is not None:
+        attente = _action_critique_en_attente
+        _action_critique_en_attente = None
+        if time.time() <= float(attente.get("expire_a", 0.0)):
+            verdict = _interpreter_confirmation_critique(texte_actuel)
+            act_crit = attente["action"]
+            if verdict == "OUI":
+                print(f"[SÉCURITÉ] Confirmation reçue -> Exécution autorisée : {act_crit}")
+                msg_rep = _executer_ordre_ed_unique(act_crit, reponse_defaut=f"Confirmation reçue. {act_crit} exécuté.")
+                print(f"[{NOM_IA}] : {msg_rep}")
+                dire_vocal(msg_rep, bloquant=False, interrompre_precedent=True)
+                return
+            if verdict == "NON":
+                print(f"[SÉCURITÉ] Commande critique '{act_crit}' ANNULÉE par le Commandant.")
+                msg_ann = f"Commande {act_crit} annulée, Commandant."
+                print(f"[{NOM_IA}] : {msg_ann}")
+                dire_vocal(msg_ann, bloquant=False, interrompre_precedent=True)
+                return
+            # Toute autre phrase annule silencieusement l'attente critique et poursuit le traitement normal
+            print(f"[SÉCURITÉ] Attente critique '{act_crit}' abandonnée (nouvelle demande reçue).")
+
+    # 1. Aiguillage des modes spéciaux sans jetons OpenAI
+    if gestionnaire_modes.est_mode_special():
+        if gestionnaire_modes.mode_actuel == MODE_DICTEE:
+            gestionnaire_modes.traiter_segment_dictee(texte_actuel)
+        elif gestionnaire_modes.mode_actuel == MODE_EPELLATION:
+            gestionnaire_modes.traiter_segment_epellation(texte_actuel)
+        return
+
+    # 1b. Commandes vocales locales d'affichage / masquage / déplacement du HUD (0 jeton)
+    cmd_hud = detecter_commande_hud(texte_actuel)
+    if cmd_hud == "AFFICHER":
+        print("[HUD] Affichage demandé par commande vocale.")
+        hud.afficher()
+        dire_vocal("HUD affiché.", bloquant=False, interrompre_precedent=True)
+        return
+    if cmd_hud == "MASQUER":
+        print("[HUD] Masquage demandé par commande vocale.")
+        hud.masquer()
+        dire_vocal("HUD masqué.", bloquant=False, interrompre_precedent=True)
+        return
+    if cmd_hud == "DEVERROUILLER":
+        print("[HUD] Mode déplacement déverrouillé (mono-écran).")
+        hud.deverrouiller_deplacement()
+        dire_vocal("HUD déverrouillé. Déplacez-le à la souris, puis clic droit ou dites verrouille le HUD.", bloquant=False, interrompre_precedent=True)
+        return
+    if cmd_hud == "VERROUILLER":
+        print("[HUD] HUD verrouillé et position sauvegardée.")
+        hud.verrouiller_deplacement()
+        dire_vocal("HUD verrouillé.", bloquant=False, interrompre_precedent=True)
+        return
+
+    # 1c. Antisèche vocale & HUD Mode B (0 jeton OpenAI !)
+    dem_anti = detecter_demande_antiseche(texte_actuel)
+    if dem_anti:
+        binds_manager.verifier_rechargement_auto()
+        hotas_labels = charger_hotas_labels(FICHIER_HOTAS_LABELS)
+        ctx_actuel = determiner_contexte_pilotage(lire_status_ed(DOSSIER_JOURNAUX_ED))
+
+        if dem_anti["type"] == "FERMER_ANTISECHE":
+            print("[Antisèche] Fermeture du HUD Antisèche Mode B.")
+            hud.fermer_antiseche_mode_b()
+            dire_vocal("Antisèche fermée.", bloquant=False, interrompre_precedent=True)
+            return
+
+        if dem_anti["type"] == "AFFICHER_ANTISECHE":
+            dom = dem_anti.get("domaine") or ctx_actuel
+            fiche = construire_fiche_mode(
+                domaine=dom,
+                binds_manager=binds_manager,
+                actions=executeur_ed.actions,
+                labels=hotas_labels,
+                ptt_config=PTT_CONFIG,
+            )
+            print(f"[Antisèche] Affichage HUD Mode B : {fiche['titre']}")
+            hud.afficher_antiseche_mode_b(fiche, duree_auto_masquage_s=40.0)
+            dire_vocal(f"Voici vos touches pour {fiche['titre']}.", bloquant=False, interrompre_precedent=True)
+            return
+
+        if dem_anti["type"] == "OU_EST":
+            rep_anti = repondre_ou_est_commande(
+                requete=dem_anti["requete"],
+                binds_manager=binds_manager,
+                actions=executeur_ed.actions,
+                labels=hotas_labels,
+                contexte_courant=ctx_actuel,
+                domaine_force=dem_anti.get("domaine"),
+            )
+            if rep_anti is not None:
+                print(f"[Antisèche] {rep_anti['nom_fr']} ({rep_anti['domaine']}) -> {rep_anti['reponse_vocale']}")
+                hud.afficher_antiseche_ciblee(rep_anti["lignes_hud"])
+                dire_vocal(rep_anti["reponse_vocale"], bloquant=False, interrompre_precedent=True)
+                return
+            # Si aucun match commande (ex: "Où est Sol ?"), on laisse passer à GPT-4o-mini !
+
+    # 1d. Mode Photo local (0 jeton OpenAI, masquage auto HUD Oscar & ATH caméra natif)
+    if detecter_commande_photo(texte_actuel, nom_ia=NOM_IA):
+        print("[Vision/Photo] Prise de photo demandée par commande vocale.")
+        res_photo = prendre_photo_jeu(hud=hud, executeur_ed=executeur_ed)
+        hud.afficher_photo_enregistree(
+            nom_fichier=res_photo.get("nom_fichier", ""),
+            resolution=res_photo.get("resolution", ""),
+            ath_masque=res_photo.get("ath_masque", False),
+            erreur="" if res_photo.get("succes") else res_photo.get("avertissement_ollama", "Erreur")
+        )
+        dire_vocal(res_photo.get("message_vocal", "Photo enregistrée."), bloquant=False, interrompre_precedent=True)
+        return
+
+    # 1e. Mode Vision ("Regarde ! ...") -> OpenAI direct OU Ollama local + contexte scientifique ED
+    est_vision, question_vision = detecter_commande_vision(texte_actuel, nom_ia=NOM_IA)
+    if est_vision:
+        moteur_v = obtenir_moteur_vision()
+        print(f"[Vision ({moteur_v})] Analyse demandée : {question_vision}")
+        hud.afficher_vision_en_cours(question_vision)
+
+        phrase_attente = str(VISION_CONFIG.get("phrase_attente_analyse", "Je regarde.")).strip()
+        thread_attente = None
+        if phrase_attente:
+            thread_attente = threading.Thread(target=dire_vocal, args=(phrase_attente,), daemon=True)
+            thread_attente.start()
+
+        reponse_ia = ""
+        resume_hud = ""
+        err_vision = ""
+
+        if moteur_v == "openai":
+            cap = preparer_capture_vision(question_vision)
+            if cap.get("succes"):
+                ctx_v = cap.get("contexte_jeu", {})
+                bloc_sci = formater_contexte_scientifique_ed(ctx_v)
+                try:
+                    reponse_ia, resume_hud = executer_echange_vision_directe_openai(
+                        question_pilote=question_vision,
+                        image_b64=cap["image_b64"],
+                        bloc_contexte_scientifique=bloc_sci,
+                        memoire_long_terme=memoire_long_terme,
+                        historique_conversation=historique_conversation,
+                        ignorer_historique=bool(ctx_v.get("est_question_ciel"))
+                    )
+                    duree_v = round(time.time() - cap.get("debut", time.time()), 2)
+                    tag_z = "+zoom16:9" if cap.get("zoom_applique") else ""
+                    print(
+                        f"[Vision] Analyse OpenAI ({VISION_CONFIG.get('modele_openai', 'gpt-4o-mini')}) "
+                        f"en {duree_v}s [{cap.get('resolution', '')}{tag_z}]"
+                    )
+                except Exception as e_oa:
+                    err_vision = f"Erreur OpenAI Vision : {e_oa}"
+                finally:
+                    cap["image_b64"] = ""
+            else:
+                err_vision = cap.get("erreur", "Échec de capture d'écran.")
+        else:
+            res_vision = analyser_ecran_pour_oscar(question_vision)
+            if res_vision.get("succes"):
+                ctx_v = res_vision.get("contexte_jeu", {})
+                bloc_sci = formater_contexte_scientifique_ed(ctx_v)
+                reponse_ia = executer_echange_vision_openai(
+                    question_pilote=question_vision,
+                    analyse_visuelle=res_vision.get("description", ""),
+                    contexte_jeu=ctx_v,
+                    memoire_long_terme=memoire_long_terme,
+                    historique_conversation=historique_conversation,
+                    bloc_contexte_scientifique=bloc_sci,
+                    ignorer_historique=bool(ctx_v.get("est_question_ciel"))
+                )
+                resume_hud = res_vision.get("resume_hud", "")
+            else:
+                err_vision = res_vision.get("erreur", "Capteurs optiques indisponibles.")
+
+        if thread_attente and thread_attente.is_alive():
+            thread_attente.join(timeout=6.0)
+
+        if reponse_ia and not err_vision:
+            print(f"[{NOM_IA} (Vision)] : {reponse_ia}")
+            historique_conversation = (
+                historique_conversation +
+                [{"role": "user", "content": texte_actuel}, {"role": "assistant", "content": reponse_ia}]
+            )[-MAX_HISTORIQUE:]
+
+            hud.afficher_vision_resultat(resume_hud, reponse_ia=reponse_ia)
+            dire_vocal(reponse_ia, bloquant=False, interrompre_precedent=True)
+            sauvegarder_journal_async(
+                texte_actuel,
+                reponse_ia,
+                memoire_long_terme,
+                on_maj_memoire_func=maj_memoire_locale
+            )
+        else:
+            err_msg = err_vision or "Capteurs optiques indisponibles."
+            print(f"[Vision] Échec : {err_msg}")
+            hud.afficher_vision_resultat("", erreur=err_msg)
+            dire_vocal(f"Mes capteurs optiques sont hors ligne. {err_msg}", bloquant=False, interrompre_precedent=True)
+        return
+
+    # 1d. Déclenchement local 0-jeton des modes Dictée / Épellation (fonctionne même sans clé API OpenAI)
+    _t_mode_loc = normaliser_texte(texte_actuel).strip(" .,!?;:-")
+    if re.search(r"\b(?:mode\s+dictee|active[rz]?\s+(?:la\s+|le\s+mode\s+)?dictee|lance[rz]?\s+(?:la\s+|le\s+mode\s+)?dictee|passe[rz]?\s+en\s+(?:mode\s+)?dictee)\b", _t_mode_loc):
+        print("[Modes Texte] Activation directe du Mode Dictée (0 jeton).")
+        gestionnaire_modes.activer_dictee("Mode dictée activé.")
+        return
+    if re.search(r"\b(?:mode\s+epellation|active[rz]?\s+(?:l\s+|le\s+mode\s+)?epellation|lance[rz]?\s+(?:l\s+|le\s+mode\s+)?epellation|passe[rz]?\s+en\s+(?:mode\s+)?epellation|mode\s+lettre\s+(?:par|a)\s+lettre)\b", _t_mode_loc):
+        print("[Modes Texte] Activation directe du Mode Épellation (0 jeton).")
+        gestionnaire_modes.activer_epellation("Mode épellation activé.")
+        return
+
+    # 2. Interrogation du Cerveau OpenAI (liste blanche issue de actions_ed.json)
+    lignes_cmd_vaisseau = executeur_ed.lister_ordres_actifs()
+    lignes_cmd_pour_ia = [
+        c for c in lignes_cmd_vaisseau
+        if normaliser_texte(c) not in ("prend outil", "range outil")
+    ]
+    if lignes_cmd_pour_ia and not any(normaliser_texte(c) == "outil suivant" for c in lignes_cmd_pour_ia):
+        lignes_cmd_pour_ia.append("Outil suivant")
+    liste_cmd_vaisseau = ";".join(lignes_cmd_pour_ia)
+
+    reponse_ia = executer_echange_openai(
+        texte_actuel=texte_actuel,
+        memoire_long_terme=memoire_long_terme,
+        historique_conversation=historique_conversation,
+        liste_commandes_va=liste_cmd_vaisseau,
+        on_outil_execute_func=hud.afficher_resultat_outil
+    )
+
+    print(f"[{NOM_IA}] : {reponse_ia}")
+    historique_conversation = (
+        historique_conversation +
+        [{"role": "user", "content": texte_actuel}, {"role": "assistant", "content": reponse_ia}]
+    )[-MAX_HISTORIQUE:]
+
+    # 3. Parsing strict des balises d'action ou de mode spécial (uniquement en fin de réponse)
+    nom_action_ed = None
+    mode_special = None
+    m_balise = re.search(
+        r"\[(MODE_DICTEE|MODE_EPELLATION|EXECUTE:[^\]\r\n]{1,80})\]\s*$",
+        reponse_ia,
+        flags=re.IGNORECASE
+    )
+    if m_balise:
+        balise = m_balise.group(1).strip()
+        if balise.upper() == "MODE_DICTEE":
+            mode_special = "DICTEE"
+        elif balise.upper() == "MODE_EPELLATION":
+            mode_special = "EPELLATION"
+        elif balise.upper().startswith("EXECUTE:"):
+            nom_action_ed = balise[8:].strip()
+        reponse_ia = reponse_ia[:m_balise.start()].strip()
+
+    # Verrou sécurité sur les modes spéciaux
+    if mode_special in ("DICTEE", "EPELLATION"):
+        if not verifier_autorisation_mode_special(texte_actuel, mode_special):
+            print(f"[SÉCURITÉ] Mode {mode_special} BLOQUÉ (non demandé explicitement dans : '{texte_actuel}').")
+            mode_special = None
+            reponse_ia = "Je n'ai pas compris, tu peux répéter ?"
+
+    if mode_special == "DICTEE":
+        phrase_vocale = f"{reponse_ia} Mode dictée activé.".strip() if reponse_ia else "Mode dictée activé."
+        gestionnaire_modes.activer_dictee(phrase_vocale)
+        return
+    if mode_special == "EPELLATION":
+        phrase_vocale = f"{reponse_ia} Mode épellation activé.".strip() if reponse_ia else "Mode épellation activé."
+        gestionnaire_modes.activer_epellation(phrase_vocale)
+        return
+
+    # 4. Exécution DirectInput native (0 VoiceAttack)
+    if nom_action_ed:
+        nom_action_resolu = resoudre_commande_voiceattack(nom_action_ed, lignes_cmd_vaisseau)
+
+        # Verrou de sécurité absolu sur les commandes critiques (confirmation vocale obligatoire en 2 temps)
+        COMMANDES_CRITIQUES_MOTS_CLES = {
+            "passer mode furtif": ("furtif", "furtive", "silencieux", "silent"),
+            "larguer cargaison": ("largu", "cargaison", "cargo")
+        }
+        critiques_config = (
+            {normaliser_texte(c) for c in COMMANDES_CRITIQUES if c}
+            | executeur_ed.lister_ordres_critiques()
+        )
+        if nom_action_resolu:
+            cle_crit = normaliser_texte(nom_action_resolu)
+            if cle_crit in COMMANDES_CRITIQUES_MOTS_CLES or cle_crit in critiques_config:
+                texte_pilote_norm = normaliser_texte(texte_actuel)
+                if cle_crit == "larguer cargaison":
+                    mentionne = any(v in texte_pilote_norm for v in ("largu", "jette", "jeter", "vide", "vider")) and any(
+                        o in texte_pilote_norm for o in ("cargaison", "cargo", "soute")
+                    )
+                elif cle_crit in COMMANDES_CRITIQUES_MOTS_CLES:
+                    mentionne = any(m in texte_pilote_norm for m in COMMANDES_CRITIQUES_MOTS_CLES[cle_crit])
+                else:
+                    mots_cmd = [m for m in cle_crit.split() if len(m) >= 4]
+                    mentionne = bool(mots_cmd) and all(m[:5] in texte_pilote_norm for m in mots_cmd[:2])
+                if not mentionne:
+                    print(
+                        f"[SÉCURITÉ] Commande critique '{nom_action_resolu}' BLOQUÉE "
+                        f"(non demandée explicitement dans : '{texte_actuel}')."
+                    )
+                    nom_action_resolu = None
+                else:
+                    # Vérifier d'abord la compatibilité contexte (ex: pas de Mode Furtif en VRS)
+                    msg_ctx = executeur_ed.verifier_contexte_ordre(nom_action_resolu)
+                    if msg_ctx:
+                        print(f"[Anti-Toggle] {nom_action_resolu} évitée : {msg_ctx}")
+                        print(f"[{NOM_IA}] : {msg_ctx}")
+                        dire_vocal(msg_ctx, bloquant=False, interrompre_precedent=True)
+                        return
+                    # Demande de confirmation vocale explicite en 2 temps (0 touche exécutée ici)
+                    _action_critique_en_attente = {
+                        "action": nom_action_resolu,
+                        "expire_a": time.time() + _DUREE_CONFIRMATION_CRITIQUE_S,
+                    }
+                    print(f"[SÉCURITÉ] Confirmation vocale requise pour : {nom_action_resolu} ({int(_DUREE_CONFIRMATION_CRITIQUE_S)} s)")
+                    hud.afficher_commande_vaisseau(f"CONFIRMER ? {nom_action_resolu}")
+                    msg_conf = f"Attention Commandant : confirmez-vous {nom_action_resolu} ? Dites confirme ou annule."
+                    print(f"[{NOM_IA}] : {msg_conf}")
+                    dire_vocal(msg_conf, bloquant=False, interrompre_precedent=True)
+                    return
+
+        # Filet de cohérence lexicale
+        if nom_action_resolu and not verifier_coherence_commande_pilote(texte_actuel, nom_action_resolu):
+            print(
+                f"[SÉCURITÉ] Commande '{nom_action_resolu}' BLOQUÉE "
+                f"(aucun lien cohérent avec : '{texte_actuel}')."
+            )
+            nom_action_resolu = None
+            reponse_ia = "Je n'ai pas compris, tu peux répéter ?"
+
+        # Garde-fou outils/armes à pied via Status.json
+        action_evitee_etat = False
+        if nom_action_resolu:
+            nom_action_resolu, msg_remplacement = resoudre_garde_fou_equipement_a_pied(nom_action_resolu)
+            if msg_remplacement:
+                print(f"[Équipement à pied] Action évitée (déjà dans l'état demandé) : {msg_remplacement}")
+                reponse_ia = msg_remplacement
+                action_evitee_etat = True
+
+        # Bascule propre entre roues radiales Odyssey
+        actions_a_executer = []
+        if nom_action_resolu:
+            actions_a_executer, msg_roue = resoudre_bascule_roues_a_pied(nom_action_resolu)
+            if msg_roue:
+                print(f"[Roues Odyssey] Action évitée : {msg_roue}")
+                reponse_ia = msg_roue
+                action_evitee_etat = True
+
+        if actions_a_executer:
+            hud.afficher_commande_vaisseau(actions_a_executer[-1])
+            for idx_act, act_ed in enumerate(actions_a_executer):
+                if idx_act > 0:
+                    time.sleep(0.25)
+                res_ex = executeur_ed.executer_ordre(act_ed)
+                if res_ex.evitee_etat:
+                    print(f"[Anti-Toggle] {act_ed} évitée : {res_ex.message_vocal}")
+                    reponse_ia = res_ex.message_vocal
+                elif res_ex.executee:
+                    print(f"[Action ED] Exécution de : {act_ed} ({res_ex.tag_xml} -> {res_ex.touche_lisible})")
+                else:
+                    print(f"[Action ED] Échec '{act_ed}' : {res_ex.erreur}")
+                    if not reponse_ia:
+                        reponse_ia = "Je n'ai pas trouvé de touche clavier configurée pour cette commande."
+            if normaliser_texte(actions_a_executer[-1]) == "cibler prochain systeme de l'itineraire":
+                verifier_et_recharger_itineraire_async()
+        elif action_evitee_etat:
+            pass
+        elif not lignes_cmd_vaisseau:
+            print("[SÉCURITÉ] Catalogue actions_ed.json absent ou vide — action refusée.")
+        else:
+            print(f"[Action ED] Commande ignorée (inconnue ou bloquée par sécurité) : {nom_action_ed}")
+
+    dire_vocal(reponse_ia, bloquant=False, interrompre_precedent=True)
+
+    sauvegarder_journal_async(
+        texte_actuel,
+        reponse_ia,
+        memoire_long_terme,
+        on_maj_memoire_func=maj_memoire_locale
+    )
+
+
+# ==============================================================================
+# ACCUEIL & BOUCLE PRINCIPALE PTT / MAINS LIBRES
+# ==============================================================================
 accueil = generer_accueil_initial(memoire_long_terme)
 print(f"[{NOM_IA}] : {accueil}")
 dire_vocal(accueil, bloquant=False)
@@ -221,310 +735,63 @@ dire_vocal(accueil, bloquant=False)
 historique_conversation = []
 MAX_HISTORIQUE = 10
 
-print(f"[Oscar] En écoute sur le raccourci PTT : {TOUCHE_MICRO.upper()}")
+print(f"[{NOM_IA}] En écoute PTT : {ptt_engine.decrire_declencheur()}")
+fenetre_ecoute_ml_jusqua = 0.0
 
-# ==============================================================================
-# BOUCLE PRINCIPALE PUSH-TO-TALK & MACHINE D'ÉTATS
-# ==============================================================================
 while True:
     try:
-        if keyboard.is_pressed(TOUCHE_MICRO):
-            # Interruption immédiate (barge-in) si Oscar est en train de parler
+        # 1. Déclenchement PTT (HOTAS natif, clavier de secours ou bascule Toggle)
+        if ptt_engine.est_ptt_actif():
+            fenetre_ecoute_ml_jusqua = 0.0
             if arreter_parole():
                 time.sleep(0.05)
 
-            texte_actuel = enregistrer_et_transcrire(
-                TOUCHE_MICRO,
-                nom_ia=NOM_IA,
-                mode_actuel=gestionnaire_modes.mode_actuel,
-                on_debut_ecoute=lambda: hud.definir_etat_micro(True),
-                on_fin_ecoute=lambda: hud.definir_etat_micro(False)
-            )
-
-            if texte_actuel == STT_INCOMPRIS:
-                print("[Oscar] : Je n'ai pas compris, tu peux répéter ?")
-                dire_vocal("Je n'ai pas compris, tu peux répéter ?", bloquant=False, interrompre_precedent=True)
-                continue
-
-            if texte_actuel and len(texte_actuel) > 1:
-                print(f"[Vous ({gestionnaire_modes.mode_actuel})] : {texte_actuel}")
-
-                # 1. Aiguillage des modes spéciaux sans jetons OpenAI
-                if gestionnaire_modes.est_mode_special():
-                    if gestionnaire_modes.mode_actuel == MODE_DICTEE:
-                        gestionnaire_modes.traiter_segment_dictee(texte_actuel)
-                    elif gestionnaire_modes.mode_actuel == MODE_EPELLATION:
-                        gestionnaire_modes.traiter_segment_epellation(texte_actuel)
-                    continue
-
-                # 1b. Commandes vocales locales d'affichage / masquage du HUD (0 jeton)
-                cmd_hud = detecter_commande_hud(texte_actuel)
-                if cmd_hud == "AFFICHER":
-                    print("[HUD] Affichage demandé par commande vocale.")
-                    hud.afficher()
-                    dire_vocal("HUD affiché.", bloquant=False, interrompre_precedent=True)
-                    continue
-                if cmd_hud == "MASQUER":
-                    print("[HUD] Masquage demandé par commande vocale.")
-                    hud.masquer()
-                    dire_vocal("HUD masqué.", bloquant=False, interrompre_precedent=True)
-                    continue
-
-                # 1c. Mode Photo local (0 jeton OpenAI, masquage auto HUD Oscar & ATH caméra)
-                if detecter_commande_photo(texte_actuel, nom_ia=NOM_IA):
-                    print("[Vision/Photo] Prise de photo demandée par commande vocale.")
-                    res_photo = prendre_photo_jeu(hud=hud)
-                    hud.afficher_photo_enregistree(
-                        nom_fichier=res_photo.get("nom_fichier", ""),
-                        resolution=res_photo.get("resolution", ""),
-                        ath_masque=res_photo.get("ath_masque", False),
-                        erreur="" if res_photo.get("succes") else res_photo.get("avertissement_ollama", "Erreur")
-                    )
-                    dire_vocal(res_photo.get("message_vocal", "Photo enregistrée."), bloquant=False, interrompre_precedent=True)
-                    continue
-
-                # 1d. Mode Vision ("Regarde ! ...") -> OpenAI direct OU Ollama local + contexte scientifique ED
-                est_vision, question_vision = detecter_commande_vision(texte_actuel, nom_ia=NOM_IA)
-                if est_vision:
-                    moteur_v = obtenir_moteur_vision()
-                    print(f"[Vision ({moteur_v})] Analyse demandée : {question_vision}")
-                    hud.afficher_vision_en_cours(question_vision)
-
-                    phrase_attente = str(VISION_CONFIG.get("phrase_attente_analyse", "Je regarde.")).strip()
-                    thread_attente = None
-                    if phrase_attente:
-                        thread_attente = threading.Thread(
-                            target=dire_vocal,
-                            args=(phrase_attente,),
-                            daemon=True
-                        )
-                        thread_attente.start()
-
-                    reponse_ia = ""
-                    resume_hud = ""
-                    err_vision = ""
-
-                    if moteur_v == "openai":
-                        cap = preparer_capture_vision(question_vision)
-                        if cap.get("succes"):
-                            ctx_v = cap.get("contexte_jeu", {})
-                            bloc_sci = formater_contexte_scientifique_ed(ctx_v)
-                            try:
-                                reponse_ia, resume_hud = executer_echange_vision_directe_openai(
-                                    question_pilote=question_vision,
-                                    image_b64=cap["image_b64"],
-                                    bloc_contexte_scientifique=bloc_sci,
-                                    memoire_long_terme=memoire_long_terme,
-                                    historique_conversation=historique_conversation,
-                                    ignorer_historique=bool(ctx_v.get("est_question_ciel"))
-                                )
-                                duree_v = round(time.time() - cap.get("debut", time.time()), 2)
-                                tag_z = "+zoom16:9" if cap.get("zoom_applique") else ""
-                                print(
-                                    f"[Vision] Analyse OpenAI ({VISION_CONFIG.get('modele_openai', 'gpt-4o-mini')}) "
-                                    f"en {duree_v}s [{cap.get('resolution', '')}{tag_z}]"
-                                )
-                            except Exception as e_oa:
-                                err_vision = f"Erreur OpenAI Vision : {e_oa}"
-                            finally:
-                                cap["image_b64"] = ""
-                        else:
-                            err_vision = cap.get("erreur", "Échec de capture d'écran.")
-                    else:
-                        res_vision = analyser_ecran_pour_oscar(question_vision)
-                        if res_vision.get("succes"):
-                            ctx_v = res_vision.get("contexte_jeu", {})
-                            bloc_sci = formater_contexte_scientifique_ed(ctx_v)
-                            reponse_ia = executer_echange_vision_openai(
-                                question_pilote=question_vision,
-                                analyse_visuelle=res_vision.get("description", ""),
-                                contexte_jeu=ctx_v,
-                                memoire_long_terme=memoire_long_terme,
-                                historique_conversation=historique_conversation,
-                                bloc_contexte_scientifique=bloc_sci,
-                                ignorer_historique=bool(ctx_v.get("est_question_ciel"))
-                            )
-                            resume_hud = res_vision.get("resume_hud", "")
-                        else:
-                            err_vision = res_vision.get("erreur", "Capteurs optiques indisponibles.")
-
-                    if thread_attente and thread_attente.is_alive():
-                        thread_attente.join(timeout=6.0)
-
-                    if reponse_ia and not err_vision:
-                        print(f"[{NOM_IA} (Vision)] : {reponse_ia}")
-                        historique_conversation = (
-                            historique_conversation +
-                            [{"role": "user", "content": texte_actuel}, {"role": "assistant", "content": reponse_ia}]
-                        )[-MAX_HISTORIQUE:]
-
-                        hud.afficher_vision_resultat(resume_hud, reponse_ia=reponse_ia)
-                        dire_vocal(reponse_ia, bloquant=False, interrompre_precedent=True)
-                        sauvegarder_journal_async(
-                            texte_actuel,
-                            reponse_ia,
-                            memoire_long_terme,
-                            on_maj_memoire_func=maj_memoire_locale
-                        )
-                    else:
-                        err_msg = err_vision or "Capteurs optiques indisponibles."
-                        print(f"[Vision] Échec : {err_msg}")
-                        hud.afficher_vision_resultat("", erreur=err_msg)
-                        dire_vocal(f"Mes capteurs optiques sont hors ligne. {err_msg}", bloquant=False, interrompre_precedent=True)
-                    continue
-
-                # 2. Interrogation du Cerveau OpenAI (GPT-4o-mini gère l'intention)
-                lignes_cmd_vaisseau = []
-                liste_cmd_vaisseau = ""
-                if os.path.exists(FICHIER_COMMANDES):
-                    with open(FICHIER_COMMANDES, "r", encoding="utf-8") as f:
-                        lignes_cmd_vaisseau = [l.strip() for l in f.readlines() if l.strip()]
-                    # Masque les doublons ambigus 'Prend Outil' / 'Range Outil' (Ctrl+I) au LLM
-                    # et expose la commande virtuelle sécurisée 'Outil suivant' (gérée via Status.json)
-                    lignes_cmd_pour_ia = [
-                        c for c in lignes_cmd_vaisseau
-                        if normaliser_texte(c) not in ("prend outil", "range outil")
-                    ]
-                    if not any(normaliser_texte(c) == "outil suivant" for c in lignes_cmd_pour_ia):
-                        lignes_cmd_pour_ia.append("Outil suivant")
-                    liste_cmd_vaisseau = ";".join(lignes_cmd_pour_ia)
-
-                reponse_ia = executer_echange_openai(
-                    texte_actuel=texte_actuel,
-                    memoire_long_terme=memoire_long_terme,
-                    historique_conversation=historique_conversation,
-                    liste_commandes_va=liste_cmd_vaisseau,
-                    on_outil_execute_func=hud.afficher_resultat_outil
+            ptt_engine.marquer_enregistrement_en_cours(True)
+            try:
+                texte_actuel = enregistrer_et_transcrire(
+                    touche_micro=TOUCHE_MICRO,
+                    nom_ia=NOM_IA,
+                    mode_actuel=gestionnaire_modes.mode_actuel,
+                    on_debut_ecoute=lambda: hud.definir_etat_micro(True),
+                    on_fin_ecoute=lambda: hud.definir_etat_micro(False),
+                    est_touche_maintenue_func=ptt_engine.est_ptt_actif,
                 )
+            finally:
+                ptt_engine.marquer_enregistrement_en_cours(False)
+                ptt_engine.forcer_fin_toggle()
 
-                print(f"[{NOM_IA}] : {reponse_ia}")
-                historique_conversation = (
-                    historique_conversation +
-                    [{"role": "user", "content": texte_actuel}, {"role": "assistant", "content": reponse_ia}]
-                )[-MAX_HISTORIQUE:]
+            _traiter_commande_vocale(texte_actuel)
+            continue
 
-                # 3. Parsing strict des balises d'action ou de mode spécial (uniquement en fin de réponse)
-                nom_action_va = None
-                mode_special = None
-                m_balise = re.search(
-                    r"\[(MODE_DICTEE|MODE_EPELLATION|EXECUTE:[^\]\r\n]{1,80})\]\s*$",
-                    reponse_ia,
-                    flags=re.IGNORECASE
+        # 2. Mode Mains libres optionnel (mode double : "Oscar" -> réponse -> ordre, OU "Oscar, <ordre>")
+        audio_ml = ptt_engine.lire_segment_mains_libres()
+        if audio_ml is not None:
+            en_fenetre_suite = (time.time() <= fenetre_ecoute_ml_jusqua)
+            hud.definir_etat_micro(True)
+            try:
+                texte_ml = transcrire_audio_buffer(
+                    audio_ml,
+                    nom_ia=NOM_IA,
+                    mode_actuel=gestionnaire_modes.mode_actuel,
+                    exiger_mot_eveil=not en_fenetre_suite,
                 )
-                if m_balise:
-                    balise = m_balise.group(1).strip()
-                    if balise.upper() == "MODE_DICTEE":
-                        mode_special = "DICTEE"
-                    elif balise.upper() == "MODE_EPELLATION":
-                        mode_special = "EPELLATION"
-                    elif balise.upper().startswith("EXECUTE:"):
-                        nom_action_va = balise[8:].strip()
-                    reponse_ia = reponse_ia[:m_balise.start()].strip()
+            finally:
+                hud.definir_etat_micro(False)
 
-                # Verrou sécurité sur les modes spéciaux (empêche une bascule involontaire sur phrase incomprise)
-                if mode_special in ("DICTEE", "EPELLATION"):
-                    if not verifier_autorisation_mode_special(texte_actuel, mode_special):
-                        print(f"[SÉCURITÉ] Mode {mode_special} BLOQUÉ (non demandé explicitement dans : '{texte_actuel}').")
-                        mode_special = None
-                        reponse_ia = "Je n'ai pas compris, tu peux répéter ?"
+            if texte_ml == STT_MOT_EVEIL_SEUL:
+                print(f"[{NOM_IA}] Mot d'éveil seul détecté -> à l'écoute de votre ordre (10 s)...")
+                dire_vocal("Oui Commandant ?", bloquant=True, interrompre_precedent=True)
+                fenetre_ecoute_ml_jusqua = time.time() + 10.0
+            elif texte_ml and texte_ml != STT_INCOMPRIS:
+                fenetre_ecoute_ml_jusqua = 0.0
+                _traiter_commande_vocale(texte_ml)
+            continue
 
-                # Transition vers un mode spécial avec confirmation vocale systématique
-                if mode_special == "DICTEE":
-                    phrase_vocale = f"{reponse_ia} Mode dictée activé.".strip() if reponse_ia else "Mode dictée activé."
-                    gestionnaire_modes.activer_dictee(phrase_vocale)
-                    continue
-                if mode_special == "EPELLATION":
-                    phrase_vocale = f"{reponse_ia} Mode épellation activé.".strip() if reponse_ia else "Mode épellation activé."
-                    gestionnaire_modes.activer_epellation(phrase_vocale)
-                    continue
-
-                # Déclenchement VoiceAttack si commande vaisseau détectée
-                if nom_action_va:
-                    # Résolution robuste (exacte, infinitif, familles de verbes synonymes & alias d'objets)
-                    nom_action_resolu = resoudre_commande_voiceattack(nom_action_va, lignes_cmd_vaisseau)
-
-                    # Verrou de sécurité absolu sur les commandes dangereuses (anti-HAL-9000, configurable)
-                    COMMANDES_CRITIQUES_MOTS_CLES = {
-                        "passer mode furtif": ("furtif", "furtive", "silencieux", "silent"),
-                        "larguer cargaison": ("largu", "cargaison", "cargo")
-                    }
-                    critiques_config = {normaliser_texte(c) for c in COMMANDES_CRITIQUES if c}
-                    if nom_action_resolu:
-                        cle_crit = normaliser_texte(nom_action_resolu)
-                        if cle_crit in COMMANDES_CRITIQUES_MOTS_CLES or cle_crit in critiques_config:
-                            texte_pilote_norm = normaliser_texte(texte_actuel)
-                            if cle_crit == "larguer cargaison":
-                                autorise = any(v in texte_pilote_norm for v in ("largu", "jette", "jeter", "vide", "vider")) and any(
-                                    o in texte_pilote_norm for o in ("cargaison", "cargo", "soute")
-                                )
-                            elif cle_crit in COMMANDES_CRITIQUES_MOTS_CLES:
-                                autorise = any(m in texte_pilote_norm for m in COMMANDES_CRITIQUES_MOTS_CLES[cle_crit])
-                            else:
-                                mots_cmd = [m for m in cle_crit.split() if len(m) >= 4]
-                                autorise = bool(mots_cmd) and all(m[:5] in texte_pilote_norm for m in mots_cmd[:2])
-                            if not autorise:
-                                print(
-                                    f"[SÉCURITÉ] Commande critique '{nom_action_resolu}' BLOQUÉE "
-                                    f"(non demandée explicitement dans : '{texte_actuel}')."
-                                )
-                                nom_action_resolu = None
-
-                    # Filet de cohérence lexicale : bloque une commande devinée sur une phrase incomprise
-                    if nom_action_resolu and not verifier_coherence_commande_pilote(texte_actuel, nom_action_resolu):
-                        print(
-                            f"[SÉCURITÉ] Commande '{nom_action_resolu}' BLOQUÉE "
-                            f"(aucun lien cohérent avec : '{texte_actuel}')."
-                        )
-                        nom_action_resolu = None
-                        reponse_ia = "Je n'ai pas compris, tu peux répéter ?"
-
-                    # Garde-fou outils/armes à pied via Status.json (anti-toggle + cycle 'Outil suivant')
-                    action_evitee_etat = False
-                    if nom_action_resolu:
-                        nom_action_resolu, msg_remplacement = resoudre_garde_fou_equipement_a_pied(nom_action_resolu)
-                        if msg_remplacement:
-                            print(f"[Équipement à pied] Action évitée (déjà dans l'état demandé) : {msg_remplacement}")
-                            reponse_ia = msg_remplacement
-                            action_evitee_etat = True
-
-                    # Bascule propre entre roues radiales Odyssey (ferme d'abord la roue active avant d'ouvrir la suivante)
-                    actions_a_executer = []
-                    if nom_action_resolu:
-                        actions_a_executer, msg_roue = resoudre_bascule_roues_a_pied(nom_action_resolu)
-                        if msg_roue:
-                            print(f"[Roues Odyssey] Action évitée : {msg_roue}")
-                            reponse_ia = msg_roue
-                            action_evitee_etat = True
-
-                    if actions_a_executer:
-                        if not valider_chemin_voiceattack(CHEMIN_VOICEATTACK):
-                            print("[SÉCURITÉ] Chemin VoiceAttack.exe invalide ou introuvable — action bloquée.")
-                        else:
-                            hud.afficher_commande_vaisseau(actions_a_executer[-1])
-                            for idx_act, act_va in enumerate(actions_a_executer):
-                                if idx_act > 0:
-                                    time.sleep(0.25)
-                                print(f"[VoiceAttack] Exécution de : {act_va}")
-                                subprocess.Popen([CHEMIN_VOICEATTACK, "-command", act_va])
-                            if normaliser_texte(actions_a_executer[-1]) == "cibler prochain systeme de l'itineraire":
-                                verifier_et_recharger_itineraire_async()
-                    elif action_evitee_etat:
-                        pass
-                    elif not lignes_cmd_vaisseau:
-                        print("[SÉCURITÉ] Liste blanche commandes_vaisseau.txt absente ou vide — action refusée.")
-                    else:
-                        print(f"[VoiceAttack] Commande ignorée (inconnue ou bloquée par sécurité) : {nom_action_va}")
-
-                dire_vocal(reponse_ia, bloquant=False, interrompre_precedent=True)
-
-                # Archivage asynchrone du journal de bord
-                sauvegarder_journal_async(
-                    texte_actuel,
-                    reponse_ia,
-                    memoire_long_terme,
-                    on_maj_memoire_func=maj_memoire_locale
-                )
-
+    except KeyboardInterrupt:
+        print(f"\n[{NOM_IA}] Arrêt demandé par le Commandant.")
+        break
     except Exception as e:
-        print(f"[Oscar] Erreur boucle principale : {e}")
-    time.sleep(0.05)
+        print(f"[{NOM_IA}] Erreur boucle principale : {e}")
+    time.sleep(0.04)
+
+_nettoyage_arret()

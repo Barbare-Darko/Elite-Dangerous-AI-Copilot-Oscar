@@ -631,9 +631,13 @@ def resoudre_garde_fou_equipement_a_pied(nom_action: str, equip: dict | None = N
     if cle == "active analyseur profil" and cat == "analyseur_profil":
         return None, "L'analyseur de profil est déjà en main."
 
-    # 3. Anti-toggle sur rengainage lorsque les mains sont déjà vides
+    # 3. Anti-toggle sur rengainage lorsque les mains sont déjà vides ou mauvais type d'équipement en main
     if cle in ("ranger outil", "ranger arme") and cat == "mains_vides":
         return None, "Tes mains sont déjà vides."
+    if cle == "ranger outil" and cat == "arme":
+        return None, "Tu tiens une arme en main, pas un outil."
+    if cle == "ranger arme" and cat in ("outil_combinaison", "energiseur", "analyseur_profil"):
+        return None, "Tu tiens un outil en main, pas une arme."
 
     return nom_action, None
 

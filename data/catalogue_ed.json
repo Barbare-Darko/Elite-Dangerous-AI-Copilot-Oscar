@@ -1,0 +1,1912 @@
+{
+  "version": "19.0",
+  "tags": {
+    "ToggleFlightAssist": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Vol & Manœuvres",
+      "nom_fr": "Assistance de vol (FA)",
+      "ordre_suggere": "Activer Assistance Vol",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "garde_fou_status": {
+        "source": "Flags",
+        "mask": 32,
+        "invert": true,
+        "libelle_on": "L'assistance de vol est déjà activée.",
+        "libelle_off": "L'assistance de vol est déjà désactivée."
+      },
+      "bascule_on_off": true
+    },
+    "DisableRotationCorrectToggle": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Vol & Manœuvres",
+      "nom_fr": "Correction rotationnelle",
+      "ordre_suggere": "Activer Correction Rotationnelle",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": true
+    },
+    "UseBoostJuice": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Vol & Manœuvres",
+      "nom_fr": "Boost propulseurs",
+      "ordre_suggere": "Activer Boost",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "HyperSuperCombination": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Vol & Manœuvres",
+      "nom_fr": "Réacteur FSD (Hyperespace / Supercruise)",
+      "ordre_suggere": "Activer FSD",
+      "pilotable_voix": true,
+      "critique_recommande": true,
+      "bascule_on_off": false
+    },
+    "Supercruise": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Vol & Manœuvres",
+      "nom_fr": "Super-navigation (Supercruise)",
+      "ordre_suggere": "Passer en Supercruise",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "Hyperspace": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Vol & Manœuvres",
+      "nom_fr": "Saut Hyperespace",
+      "ordre_suggere": "Lancer Saut Hyperespace",
+      "pilotable_voix": true,
+      "critique_recommande": true,
+      "bascule_on_off": false
+    },
+    "ToggleReverseThrottleInput": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Vol & Manœuvres",
+      "nom_fr": "Inversion de poussée",
+      "ordre_suggere": "Inverser Poussée",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": true
+    },
+    "SetSpeedZero": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Vol & Manœuvres",
+      "nom_fr": "Vitesse 0 % (Arrêt moteurs)",
+      "ordre_suggere": "Couper les Gaz",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "SetSpeed25": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Vol & Manœuvres",
+      "nom_fr": "Vitesse 25 %",
+      "ordre_suggere": "Vitesse 25 pour cent",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "SetSpeed50": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Vol & Manœuvres",
+      "nom_fr": "Vitesse 50 %",
+      "ordre_suggere": "Vitesse 50 pour cent",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "SetSpeed75": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Vol & Manœuvres",
+      "nom_fr": "Vitesse 75 % (Approche)",
+      "ordre_suggere": "Vitesse 75 pour cent",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "SetSpeed100": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Vol & Manœuvres",
+      "nom_fr": "Vitesse 100 % (Plein gaz)",
+      "ordre_suggere": "Plein Gaz",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "SetSpeedMinus25": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Vol & Manœuvres",
+      "nom_fr": "Marche arrière 25 %",
+      "ordre_suggere": "Marche Arrière 25 pour cent",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "SetSpeedMinus50": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Vol & Manœuvres",
+      "nom_fr": "Marche arrière 50 %",
+      "ordre_suggere": "Marche Arrière 50 pour cent",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "SetSpeedMinus75": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Vol & Manœuvres",
+      "nom_fr": "Marche arrière 75 %",
+      "ordre_suggere": "Marche Arrière 75 pour cent",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "SetSpeedMinus100": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Vol & Manœuvres",
+      "nom_fr": "Marche arrière 100 %",
+      "ordre_suggere": "Marche Arrière Maximale",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "LandingGearToggle": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Systèmes vaisseau",
+      "nom_fr": "Train d'atterrissage",
+      "ordre_suggere": "Sortir Train Atterrissage",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "garde_fou_status": {
+        "source": "Flags",
+        "mask": 4,
+        "invert": false,
+        "libelle_on": "Le train d'atterrissage est déjà sorti.",
+        "libelle_off": "Le train d'atterrissage est déjà rentré."
+      },
+      "bascule_on_off": true
+    },
+    "ShipSpotLightToggle": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Systèmes vaisseau",
+      "nom_fr": "Phares vaisseau",
+      "ordre_suggere": "Allumer Phares",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "garde_fou_status": {
+        "source": "Flags",
+        "mask": 256,
+        "invert": false,
+        "libelle_on": "Les phares sont déjà allumés.",
+        "libelle_off": "Les phares sont déjà éteints."
+      },
+      "bascule_on_off": true
+    },
+    "NightVisionToggle": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Systèmes vaisseau",
+      "nom_fr": "Vision nocturne",
+      "ordre_suggere": "Activer Vision Nocturne",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "garde_fou_status": {
+        "source": "Flags",
+        "mask": 268435456,
+        "invert": false,
+        "libelle_on": "La vision nocturne est déjà activée.",
+        "libelle_off": "La vision nocturne est déjà désactivée."
+      },
+      "bascule_on_off": true
+    },
+    "ToggleCargoScoop": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Systèmes vaisseau",
+      "nom_fr": "Récupérateur de cargaison",
+      "ordre_suggere": "Ouvrir Récupérateur Cargaison",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "garde_fou_status": {
+        "source": "Flags",
+        "mask": 512,
+        "invert": false,
+        "libelle_on": "Le récupérateur de cargaison est déjà ouvert.",
+        "libelle_off": "Le récupérateur de cargaison est déjà fermé."
+      },
+      "bascule_on_off": true
+    },
+    "EjectAllCargo": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Systèmes vaisseau",
+      "nom_fr": "Larguer toute la cargaison",
+      "ordre_suggere": "Larguer Cargaison",
+      "pilotable_voix": true,
+      "critique_recommande": true,
+      "bascule_on_off": false
+    },
+    "ToggleButtonUpInput": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Systèmes vaisseau",
+      "nom_fr": "Mode furtif (Silent Running)",
+      "ordre_suggere": "Passer Mode Furtif",
+      "pilotable_voix": true,
+      "critique_recommande": true,
+      "garde_fou_status": {
+        "source": "Flags",
+        "mask": 1024,
+        "invert": false,
+        "libelle_on": "Le mode furtif est déjà activé.",
+        "libelle_off": "Le mode furtif est déjà désactivé."
+      },
+      "bascule_on_off": true
+    },
+    "OrbitLinesToggle": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Systèmes vaisseau",
+      "nom_fr": "Lignes d'orbite",
+      "ordre_suggere": "Afficher Orbite",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": true
+    },
+    "PlayerHUDModeToggle": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Systèmes vaisseau",
+      "nom_fr": "Mode ATH (Combat / Analyse)",
+      "ordre_suggere": "Activer Mode Analyse",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "garde_fou_status": {
+        "source": "Flags",
+        "mask": 134217728,
+        "invert": false,
+        "libelle_on": "Vous êtes déjà en mode Analyse.",
+        "libelle_off": "Vous êtes déjà en mode Combat."
+      },
+      "bascule_on_off": true
+    },
+    "TriggerColonisationModule": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Systèmes vaisseau",
+      "nom_fr": "Suite de colonisation",
+      "ordre_suggere": "Colonisation Système",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "WeaponColourToggle": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Systèmes vaisseau",
+      "nom_fr": "Couleur des armes",
+      "ordre_suggere": "Changer Couleur Armes",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": true
+    },
+    "EngineColourToggle": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Systèmes vaisseau",
+      "nom_fr": "Couleur des propulseurs",
+      "ordre_suggere": "Changer Couleur Propulseurs",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": true
+    },
+    "RadarIncreaseRange": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Systèmes vaisseau",
+      "nom_fr": "Zoom radar (+)",
+      "ordre_suggere": "Agrandir Portée Radar",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "RadarDecreaseRange": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Systèmes vaisseau",
+      "nom_fr": "Zoom radar (-)",
+      "ordre_suggere": "Réduire Portée Radar",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "ResetPowerDistribution": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Répartiteur de puissance",
+      "nom_fr": "Équilibrer la puissance",
+      "ordre_suggere": "Equilibrer Puissance",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "IncreaseEnginesPower": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Répartiteur de puissance",
+      "nom_fr": "Puissance moteurs (+)",
+      "ordre_suggere": "Plus de Puissance Moteurs",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "IncreaseWeaponsPower": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Répartiteur de puissance",
+      "nom_fr": "Puissance armes (+)",
+      "ordre_suggere": "Plus de Puissance Armes",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "IncreaseSystemsPower": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Répartiteur de puissance",
+      "nom_fr": "Puissance systèmes (+)",
+      "ordre_suggere": "Plus de Puissance Systèmes",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "PrimaryFire": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Armes & Défense",
+      "nom_fr": "Tir principal",
+      "ordre_suggere": "",
+      "pilotable_voix": false,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "SecondaryFire": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Armes & Défense",
+      "nom_fr": "Tir secondaire",
+      "ordre_suggere": "",
+      "pilotable_voix": false,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "DeployHardpointToggle": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Armes & Défense",
+      "nom_fr": "Points d'emport (Armes)",
+      "ordre_suggere": "Déployer Points d'emport",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "garde_fou_status": {
+        "source": "Flags",
+        "mask": 64,
+        "invert": false,
+        "libelle_on": "Les points d'emport sont déjà déployés.",
+        "libelle_off": "Les points d'emport sont déjà rentrés."
+      },
+      "bascule_on_off": true
+    },
+    "CycleFireGroupNext": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Armes & Défense",
+      "nom_fr": "Groupe d'armes suivant",
+      "ordre_suggere": "Armes Suivantes",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "CycleFireGroupPrevious": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Armes & Défense",
+      "nom_fr": "Groupe d'armes précédent",
+      "ordre_suggere": "Armes Précédentes",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "DeployHeatSink": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Armes & Défense",
+      "nom_fr": "Dissipateur thermique",
+      "ordre_suggere": "Ejecter Dissipateur Thermique",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "UseShieldCell": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Armes & Défense",
+      "nom_fr": "Cellule d'énergie (Bouclier)",
+      "ordre_suggere": "Charger Cellule énergie",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "FireChaffLauncher": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Armes & Défense",
+      "nom_fr": "Lanceur de paillettes",
+      "ordre_suggere": "Lancer Paillettes",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "TriggerFieldNeutraliser": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Armes & Défense",
+      "nom_fr": "Neutraliseur de champ incapacitant",
+      "ordre_suggere": "Champ incapacitant",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "ChargeECM": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Armes & Défense",
+      "nom_fr": "Contre-mesure électronique (CME)",
+      "ordre_suggere": "Charger CME",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "SelectTarget": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Ciblage & Escadrille",
+      "nom_fr": "Cible devant (à 12h)",
+      "ordre_suggere": "Cible devant",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "CycleNextTarget": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Ciblage & Escadrille",
+      "nom_fr": "Cible suivante",
+      "ordre_suggere": "Cible Suivante",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "CyclePreviousTarget": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Ciblage & Escadrille",
+      "nom_fr": "Cible précédente",
+      "ordre_suggere": "Vaisseau précédent",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "SelectHighestThreat": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Ciblage & Escadrille",
+      "nom_fr": "Menace principale",
+      "ordre_suggere": "Menace principale",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "CycleNextHostileTarget": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Ciblage & Escadrille",
+      "nom_fr": "Cible hostile suivante",
+      "ordre_suggere": "Cible Hostile Suivante",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "CyclePreviousHostileTarget": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Ciblage & Escadrille",
+      "nom_fr": "Cible hostile précédente",
+      "ordre_suggere": "Vaisseau Ennemi Précédent",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "CycleNextSubsystem": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Ciblage & Escadrille",
+      "nom_fr": "Sous-système suivant",
+      "ordre_suggere": "Sous-système suivant",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "CyclePreviousSubsystem": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Ciblage & Escadrille",
+      "nom_fr": "Sous-système précédent",
+      "ordre_suggere": "Sous-système précédent",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "TargetNextRouteSystem": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Ciblage & Escadrille",
+      "nom_fr": "Prochain système de l'itinéraire",
+      "ordre_suggere": "Cibler prochain système de l'itinéraire",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "TargetWingman0": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Ciblage & Escadrille",
+      "nom_fr": "Cibler Ailier 1",
+      "ordre_suggere": "Coéquipier 1",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "TargetWingman1": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Ciblage & Escadrille",
+      "nom_fr": "Cibler Ailier 2",
+      "ordre_suggere": "Coéquipier 2",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "TargetWingman2": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Ciblage & Escadrille",
+      "nom_fr": "Cibler Ailier 3",
+      "ordre_suggere": "Coéquipier 3",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "SelectTargetsTarget": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Ciblage & Escadrille",
+      "nom_fr": "Cible de l'ailier",
+      "ordre_suggere": "Cible du coéquipier",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "WingNavLock": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Ciblage & Escadrille",
+      "nom_fr": "Verrouillage nav. ailier",
+      "ordre_suggere": "Suivre le coéquipier",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "OrderRequestDock": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Chasseur embarqué",
+      "nom_fr": "Rappeler le chasseur",
+      "ordre_suggere": "Rappeler Chasseur",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "OrderDefensiveBehaviour": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Chasseur embarqué",
+      "nom_fr": "Chasseur — Défendre",
+      "ordre_suggere": "Chasseur Défendre",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "OrderAggressiveBehaviour": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Chasseur embarqué",
+      "nom_fr": "Chasseur — Feu à volonté",
+      "ordre_suggere": "Chasseur Feu à volonté",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "OrderFocusTarget": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Chasseur embarqué",
+      "nom_fr": "Chasseur — Attaquer ma cible",
+      "ordre_suggere": "Chasseur Attaquer Cible",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "OrderHoldFire": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Chasseur embarqué",
+      "nom_fr": "Chasseur — Maintenir formation",
+      "ordre_suggere": "Chasseur Maintenir Formation",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "OrderHoldPosition": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Chasseur embarqué",
+      "nom_fr": "Chasseur — Maintenir position",
+      "ordre_suggere": "Chasseur Maintenir Position",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "OrderFollow": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Chasseur embarqué",
+      "nom_fr": "Chasseur — Me suivre",
+      "ordre_suggere": "Chasseur Me Suivre",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "OpenOrders": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Chasseur embarqué",
+      "nom_fr": "Ordres du chasseur",
+      "ordre_suggere": "Chasseur Ouvrir Ordres",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "GalaxyMapOpen": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Panneaux & Cartes",
+      "nom_fr": "Carte Galactique",
+      "ordre_suggere": "Ouvrir Carte Galactique",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": true
+    },
+    "SystemMapOpen": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Panneaux & Cartes",
+      "nom_fr": "Carte Système",
+      "ordre_suggere": "Ouvrir Carte Système",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": true
+    },
+    "FocusLeftPanel": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Panneaux & Cartes",
+      "nom_fr": "Panneau externe (Navigation / Contacts)",
+      "ordre_suggere": "Ouvrir Panneau Navigation",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": true
+    },
+    "FocusRightPanel": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Panneaux & Cartes",
+      "nom_fr": "Panneau interne (Modules / Inventaire)",
+      "ordre_suggere": "Ouvrir Panneau Inventaire",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": true
+    },
+    "FocusCommsPanel": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Panneaux & Cartes",
+      "nom_fr": "Panneau Communication",
+      "ordre_suggere": "Affiche Panneau Communication",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": true
+    },
+    "QuickCommsPanel": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Panneaux & Cartes",
+      "nom_fr": "Communication rapide",
+      "ordre_suggere": "Affiche Panneau Com Rapide",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": true
+    },
+    "FocusRadarPanel": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Panneaux & Cartes",
+      "nom_fr": "Panneau Rôles (VRS / Chasseur)",
+      "ordre_suggere": "Ouvrir Panneau Rôles",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": true
+    },
+    "OpenCodexGoToDiscovery": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Panneaux & Cartes",
+      "nom_fr": "Ouvrir le Codex sur la découverte",
+      "ordre_suggere": "Ouvrir Codex",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "ExplorationFSSEnter": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Exploration (ACS / DSS)",
+      "nom_fr": "Entrer en mode ACS (FSS)",
+      "ordre_suggere": "Activer Mode ACS",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": true
+    },
+    "HMDReset": {
+      "section_preset": "general",
+      "domaine": "General",
+      "categorie": "Général & VR",
+      "nom_fr": "Réinitialiser visiocasque (VR)",
+      "ordre_suggere": "Réinitialisation Visiocasque",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "GalaxyMapHome": {
+      "section_preset": "general",
+      "domaine": "General",
+      "categorie": "Panneaux & Cartes",
+      "nom_fr": "Centrer sur le système actuel",
+      "ordre_suggere": "Centre Système Actuel",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "ExplorationFSSQuit": {
+      "section_preset": "general",
+      "domaine": "General",
+      "categorie": "Exploration (ACS / DSS)",
+      "nom_fr": "Quitter le mode ACS (FSS)",
+      "ordre_suggere": "Quitter ACS",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "ExplorationFSSDiscoveryScan": {
+      "section_preset": "general",
+      "domaine": "General",
+      "categorie": "Exploration (ACS / DSS)",
+      "nom_fr": "Scan initial ACS (Honk)",
+      "ordre_suggere": "Lancer Scan ACS",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "ExplorationFSSTarget": {
+      "section_preset": "general",
+      "domaine": "General",
+      "categorie": "Exploration (ACS / DSS)",
+      "nom_fr": "Cibler le signal actuel (ACS)",
+      "ordre_suggere": "Cibler Signal ACS",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "ExplorationSAAChangeScannedAreaViewToggle": {
+      "section_preset": "general",
+      "domaine": "General",
+      "categorie": "Exploration (ACS / DSS)",
+      "nom_fr": "Vue avant / arrière planète (DSS)",
+      "ordre_suggere": "Vue arrière ou avant planète",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "ExplorationSAAExitThirdPerson": {
+      "section_preset": "general",
+      "domaine": "General",
+      "categorie": "Exploration (ACS / DSS)",
+      "nom_fr": "Quitter le mode DSS",
+      "ordre_suggere": "Quitter Analyse Planétaire",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "ExplorationSAANextGenus": {
+      "section_preset": "general",
+      "domaine": "General",
+      "categorie": "Exploration (ACS / DSS)",
+      "nom_fr": "Filtre bio DSS suivant",
+      "ordre_suggere": "Filtre Bio Suivant",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "ExplorationSAAPreviousGenus": {
+      "section_preset": "general",
+      "domaine": "General",
+      "categorie": "Exploration (ACS / DSS)",
+      "nom_fr": "Filtre bio DSS précédent",
+      "ordre_suggere": "Filtre Bio Précédent",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "GalnetAudio_Play_Pause": {
+      "section_preset": "general",
+      "domaine": "General",
+      "categorie": "GalNet Audio",
+      "nom_fr": "GalNet — Lecture / Pause",
+      "ordre_suggere": "Lecture Pause News",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "GalnetAudio_SkipForward": {
+      "section_preset": "general",
+      "domaine": "General",
+      "categorie": "GalNet Audio",
+      "nom_fr": "GalNet — Article suivant",
+      "ordre_suggere": "News Suivante",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "GalnetAudio_SkipBackward": {
+      "section_preset": "general",
+      "domaine": "General",
+      "categorie": "GalNet Audio",
+      "nom_fr": "GalNet — Article précédent",
+      "ordre_suggere": "News Précédente",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "GalnetAudio_ClearQueue": {
+      "section_preset": "general",
+      "domaine": "General",
+      "categorie": "GalNet Audio",
+      "nom_fr": "GalNet — Vider la liste",
+      "ordre_suggere": "Effacer Liste Lecture",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "PhotoCameraToggle": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Caméra",
+      "nom_fr": "Activer / Quitter mode Caméra (Vaisseau)",
+      "ordre_suggere": "Activer Caméra",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": true
+    },
+    "PhotoCameraToggle_Buggy": {
+      "section_preset": "srv",
+      "domaine": "VRS",
+      "categorie": "Caméra",
+      "nom_fr": "Activer / Quitter mode Caméra (VRS)",
+      "ordre_suggere": "Activer Caméra",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": true
+    },
+    "PhotoCameraToggle_Humanoid": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Caméra",
+      "nom_fr": "Activer / Quitter mode Caméra (À pied)",
+      "ordre_suggere": "Activer Caméra",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": true
+    },
+    "ToggleFreeCam": {
+      "section_preset": "general",
+      "domaine": "General",
+      "categorie": "Caméra",
+      "nom_fr": "Caméra libre",
+      "ordre_suggere": "Caméra Libre",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": true
+    },
+    "FreeCamToggleHUD": {
+      "section_preset": "general",
+      "domaine": "General",
+      "categorie": "Caméra",
+      "nom_fr": "Afficher / Masquer l'ATH caméra",
+      "ordre_suggere": "Désactiver ATH",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": true
+    },
+    "QuitCamera": {
+      "section_preset": "general",
+      "domaine": "General",
+      "categorie": "Caméra",
+      "nom_fr": "Quitter le mode Caméra",
+      "ordre_suggere": "Quitter Caméra",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "VanityCameraScrollLeft": {
+      "section_preset": "general",
+      "domaine": "General",
+      "categorie": "Caméra",
+      "nom_fr": "Caméra précédente",
+      "ordre_suggere": "Caméra Précédente",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "VanityCameraScrollRight": {
+      "section_preset": "general",
+      "domaine": "General",
+      "categorie": "Caméra",
+      "nom_fr": "Caméra suivante",
+      "ordre_suggere": "Caméra Suivante",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "StoreToggle": {
+      "section_preset": "general",
+      "domaine": "General",
+      "categorie": "Général & VR",
+      "nom_fr": "Boutique Livrée / ARX",
+      "ordre_suggere": "Ouvrir Boutique",
+      "pilotable_voix": false,
+      "critique_recommande": false,
+      "bascule_on_off": true
+    },
+    "ToggleDriveAssist": {
+      "section_preset": "srv",
+      "domaine": "VRS",
+      "categorie": "Conduite VRS",
+      "nom_fr": "Direction assistée (VRS)",
+      "ordre_suggere": "Activer Direction Assistée",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "garde_fou_status": {
+        "source": "Flags",
+        "mask": 32768,
+        "invert": false,
+        "libelle_on": "La direction assistée VRS est déjà activée.",
+        "libelle_off": "La direction assistée VRS est déjà désactivée."
+      },
+      "bascule_on_off": true
+    },
+    "AutoBreakBuggyButton": {
+      "section_preset": "srv",
+      "domaine": "VRS",
+      "categorie": "Conduite VRS",
+      "nom_fr": "Frein de stationnement (VRS)",
+      "ordre_suggere": "Activer Frein Stationnement",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "garde_fou_status": {
+        "source": "Flags",
+        "mask": 4096,
+        "invert": false,
+        "libelle_on": "Le frein de stationnement est déjà enclenché.",
+        "libelle_off": "Le frein de stationnement est déjà relâché."
+      },
+      "bascule_on_off": true
+    },
+    "HeadlightsBuggyButton": {
+      "section_preset": "srv",
+      "domaine": "VRS",
+      "categorie": "Conduite VRS",
+      "nom_fr": "Phares VRS",
+      "ordre_suggere": "Allumer Phares",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "garde_fou_status": {
+        "source": "Flags",
+        "mask": 256,
+        "invert": false,
+        "libelle_on": "Les phares du VRS sont déjà allumés.",
+        "libelle_off": "Les phares du VRS sont déjà éteints."
+      },
+      "bascule_on_off": true
+    },
+    "ToggleBuggyTurretButton": {
+      "section_preset": "srv",
+      "domaine": "VRS",
+      "categorie": "Conduite VRS",
+      "nom_fr": "Tourelle VRS",
+      "ordre_suggere": "Activer Tourelle",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "garde_fou_status": {
+        "source": "Flags",
+        "mask": 8192,
+        "invert": false,
+        "libelle_on": "Vous êtes déjà en vue tourelle.",
+        "libelle_off": "Vous êtes déjà dans le cockpit du VRS."
+      },
+      "bascule_on_off": true
+    },
+    "RecallDismissShip": {
+      "section_preset": "srv",
+      "domaine": "VRS",
+      "categorie": "Conduite VRS",
+      "nom_fr": "Rappeler / Renvoyer le vaisseau",
+      "ordre_suggere": "Rappeler Vaisseau",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": true
+    },
+    "ToggleCargoScoop_Buggy": {
+      "section_preset": "srv",
+      "domaine": "VRS",
+      "categorie": "Conduite VRS",
+      "nom_fr": "Récupérateur de cargaison (VRS)",
+      "ordre_suggere": "Ouvrir Récupérateur Cargaison",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "garde_fou_status": {
+        "source": "Flags",
+        "mask": 512,
+        "invert": false,
+        "libelle_on": "Le récupérateur du VRS est déjà ouvert.",
+        "libelle_off": "Le récupérateur du VRS est déjà fermé."
+      },
+      "bascule_on_off": true
+    },
+    "EjectAllCargo_Buggy": {
+      "section_preset": "srv",
+      "domaine": "VRS",
+      "categorie": "Conduite VRS",
+      "nom_fr": "Larguer cargaison (VRS)",
+      "ordre_suggere": "Larguer Cargaison",
+      "pilotable_voix": true,
+      "critique_recommande": true,
+      "bascule_on_off": false
+    },
+    "SelectTarget_Buggy": {
+      "section_preset": "srv",
+      "domaine": "VRS",
+      "categorie": "Conduite VRS",
+      "nom_fr": "Cible devant (VRS)",
+      "ordre_suggere": "Cible devant",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "BuggyCycleFireGroupNext": {
+      "section_preset": "srv",
+      "domaine": "VRS",
+      "categorie": "Conduite VRS",
+      "nom_fr": "Groupe d'armes suivant (VRS)",
+      "ordre_suggere": "Armes Suivantes",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "BuggyCycleFireGroupPrevious": {
+      "section_preset": "srv",
+      "domaine": "VRS",
+      "categorie": "Conduite VRS",
+      "nom_fr": "Groupe d'armes précédent (VRS)",
+      "ordre_suggere": "Armes Précédentes",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "ResetPowerDistribution_Buggy": {
+      "section_preset": "srv",
+      "domaine": "VRS",
+      "categorie": "Conduite VRS",
+      "nom_fr": "Équilibrer puissance (VRS)",
+      "ordre_suggere": "Equilibrer Puissance",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "GalaxyMapOpen_Buggy": {
+      "section_preset": "srv",
+      "domaine": "VRS",
+      "categorie": "Conduite VRS",
+      "nom_fr": "Carte Galactique (VRS)",
+      "ordre_suggere": "Ouvrir Carte Galactique",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": true
+    },
+    "SystemMapOpen_Buggy": {
+      "section_preset": "srv",
+      "domaine": "VRS",
+      "categorie": "Conduite VRS",
+      "nom_fr": "Carte Système (VRS)",
+      "ordre_suggere": "Ouvrir Carte Système",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": true
+    },
+    "PlayerHUDModeToggle_Buggy": {
+      "section_preset": "srv",
+      "domaine": "VRS",
+      "categorie": "Conduite VRS",
+      "nom_fr": "Mode ATH Combat / Analyse (VRS)",
+      "ordre_suggere": "Activer Mode Analyse",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "garde_fou_status": {
+        "source": "Flags",
+        "mask": 134217728,
+        "invert": false,
+        "libelle_on": "Vous êtes déjà en mode Analyse.",
+        "libelle_off": "Vous êtes déjà en mode Combat."
+      },
+      "bascule_on_off": true
+    },
+    "VerticalThrustersButton": {
+      "section_preset": "srv",
+      "domaine": "VRS",
+      "categorie": "Conduite VRS",
+      "nom_fr": "Propulseur vertical (VRS)",
+      "ordre_suggere": "",
+      "pilotable_voix": false,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "BuggyPrimaryFireButton": {
+      "section_preset": "srv",
+      "domaine": "VRS",
+      "categorie": "Conduite VRS",
+      "nom_fr": "Tir principal (VRS)",
+      "ordre_suggere": "",
+      "pilotable_voix": false,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "BuggySecondaryFireButton": {
+      "section_preset": "srv",
+      "domaine": "VRS",
+      "categorie": "Conduite VRS",
+      "nom_fr": "Tir secondaire / Scanner liaison (VRS)",
+      "ordre_suggere": "",
+      "pilotable_voix": false,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "BuggyToggleReverseThrottleInput": {
+      "section_preset": "srv",
+      "domaine": "VRS",
+      "categorie": "Conduite VRS",
+      "nom_fr": "Inversion propulsion (VRS)",
+      "ordre_suggere": "",
+      "pilotable_voix": false,
+      "critique_recommande": false,
+      "bascule_on_off": true
+    },
+    "HumanoidToggleFlashlightButton": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Combinaison & Survie",
+      "nom_fr": "Lampe torche (À pied)",
+      "ordre_suggere": "Allumer Torche",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "garde_fou_status": {
+        "source": "Flags",
+        "mask": 256,
+        "invert": false,
+        "libelle_on": "La lampe torche est déjà allumée.",
+        "libelle_off": "La lampe torche est déjà éteinte."
+      },
+      "bascule_on_off": true
+    },
+    "HumanoidToggleNightVisionButton": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Combinaison & Survie",
+      "nom_fr": "Vision nocturne (À pied)",
+      "ordre_suggere": "Activer Vision Nocturne",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": true
+    },
+    "HumanoidToggleShieldsButton": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Combinaison & Survie",
+      "nom_fr": "Bouclier combinaison",
+      "ordre_suggere": "Activer Bouclier",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": true
+    },
+    "HumanoidHealthPack": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Combinaison & Survie",
+      "nom_fr": "Kit de santé (Medkit)",
+      "ordre_suggere": "Kit de santé",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "HumanoidBattery": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Combinaison & Survie",
+      "nom_fr": "Cellule d'énergie (Combinaison)",
+      "ordre_suggere": "Utilise Cellule Energie",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "HumanoidClearAuthorityLevel": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Combinaison & Survie",
+      "nom_fr": "Supprimer l'accréditation clonée",
+      "ordre_suggere": "Supprime Accréditation",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "HumanoidThrowGrenadeButton": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Combat à pied",
+      "nom_fr": "Lancer une grenade",
+      "ordre_suggere": "Lance une grenade",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "HumanoidReloadButton": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Combat à pied",
+      "nom_fr": "Recharger l'arme",
+      "ordre_suggere": "Recharge Arme",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "HumanoidSwitchWeapon": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Combat à pied",
+      "nom_fr": "Changer d'arme",
+      "ordre_suggere": "Change Arme",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "HumanoidSelectPrimaryWeaponButton": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Combat à pied",
+      "nom_fr": "Arme principale",
+      "ordre_suggere": "Arme principale",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "HumanoidSelectSecondaryWeaponButton": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Combat à pied",
+      "nom_fr": "Arme secondaire",
+      "ordre_suggere": "Arme secondaire",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "HumanoidSelectUtilityWeaponButton": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Outils à pied",
+      "nom_fr": "Outil utilitaire",
+      "ordre_suggere": "Prend Outil",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": true
+    },
+    "HumanoidSelectNextWeaponButton": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Combat à pied",
+      "nom_fr": "Arme suivante",
+      "ordre_suggere": "Arme suivante",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "HumanoidSelectPreviousWeaponButton": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Combat à pied",
+      "nom_fr": "Arme précédente",
+      "ordre_suggere": "Arme précédente",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "HumanoidHideWeaponButton": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Combat à pied",
+      "nom_fr": "Rengainer l'arme / l'outil",
+      "ordre_suggere": "Ranger Arme",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "HumanoidSelectNextGrenadeTypeButton": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Combat à pied",
+      "nom_fr": "Type de grenade suivant",
+      "ordre_suggere": "Grenade suivante",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "HumanoidSelectPreviousGrenadeTypeButton": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Combat à pied",
+      "nom_fr": "Type de grenade précédent",
+      "ordre_suggere": "Grenade précédente",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "HumanoidSelectFragGrenade": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Combat à pied",
+      "nom_fr": "Grenade à fragmentation",
+      "ordre_suggere": "Grenade Fragmentation",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "HumanoidSelectEMPGrenade": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Combat à pied",
+      "nom_fr": "Grenade IEM (Perturbateur)",
+      "ordre_suggere": "Grenade IEM",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "HumanoidSelectShieldGrenade": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Combat à pied",
+      "nom_fr": "Projecteur de bouclier",
+      "ordre_suggere": "Grenade Bouclier",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "HumanoidSwitchToRechargeTool": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Outils à pied",
+      "nom_fr": "Liaison énergétique (Énergiseur)",
+      "ordre_suggere": "Active énergiseur",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "HumanoidSwitchToCompAnalyser": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Outils à pied",
+      "nom_fr": "Analyseur de profil",
+      "ordre_suggere": "Active Analyseur Profil",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "HumanoidSwitchToSuitTool": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Outils à pied",
+      "nom_fr": "Outil de combinaison (Échantillonneur / Coupeur)",
+      "ordre_suggere": "Prend Outil Combinaison",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "HumanoidToggleToolModeButton": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Outils à pied",
+      "nom_fr": "Changer le mode d'outil",
+      "ordre_suggere": "Change Mode Outil",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "HumanoidItemWheelButton": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Roues & Interface à pied",
+      "nom_fr": "Roue d'inventaire",
+      "ordre_suggere": "Affiche Roue d'inventaire",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "respecter_toggle_on": true,
+      "bascule_on_off": true
+    },
+    "HumanoidEmoteWheelButton": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Roues & Interface à pied",
+      "nom_fr": "Roue d'émoticônes",
+      "ordre_suggere": "Affiche Roue d'émoticomes",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "respecter_toggle_on": true,
+      "bascule_on_off": true
+    },
+    "HumanoidOpenAccessPanelButton": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Roues & Interface à pied",
+      "nom_fr": "Menu Insight (Panneau d'accès)",
+      "ordre_suggere": "Ouvre Menu Insight",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": true
+    },
+    "HumanoidToggleMissionHelpPanelButton": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Roues & Interface à pied",
+      "nom_fr": "Panneau d'aide mission",
+      "ordre_suggere": "Affiche l'aide",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": true
+    },
+    "HumanoidConflictContextualUIButton": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Roues & Interface à pied",
+      "nom_fr": "Statistiques de zone de conflit",
+      "ordre_suggere": "Affiche Statistique Combat",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": true
+    },
+    "FocusCommsPanel_Humanoid": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Roues & Interface à pied",
+      "nom_fr": "Panneau Communication (À pied)",
+      "ordre_suggere": "Affiche Panneau Communication",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": true
+    },
+    "QuickCommsPanel_Humanoid": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Roues & Interface à pied",
+      "nom_fr": "Communication rapide (À pied)",
+      "ordre_suggere": "Affiche Panneau Com Rapide",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": true
+    },
+    "GalaxyMapOpen_Humanoid": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Roues & Interface à pied",
+      "nom_fr": "Carte Galactique (À pied)",
+      "ordre_suggere": "Ouvrir Carte Galactique",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": true
+    },
+    "SystemMapOpen_Humanoid": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Roues & Interface à pied",
+      "nom_fr": "Carte Système (À pied)",
+      "ordre_suggere": "Ouvrir Carte Système",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": true
+    },
+    "HumanoidPing": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Roues & Interface à pied",
+      "nom_fr": "Marqueur / Ping équipe",
+      "ordre_suggere": "Placer un Marqueur",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "HumanoidEmoteSlot1": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Émoticônes",
+      "nom_fr": "Émoticône 1 (Pointer)",
+      "ordre_suggere": "Pointe le doigt",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "HumanoidEmoteSlot2": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Émoticônes",
+      "nom_fr": "Émoticône 2 (Coucou)",
+      "ordre_suggere": "Fais un coucou",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "HumanoidEmoteSlot3": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Émoticônes",
+      "nom_fr": "Émoticône 3 (D'accord)",
+      "ordre_suggere": "Fais un geste d'accord",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "HumanoidEmoteSlot4": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Émoticônes",
+      "nom_fr": "Émoticône 4 (Non)",
+      "ordre_suggere": "Fais un non",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "HumanoidEmoteSlot5": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Émoticônes",
+      "nom_fr": "Émoticône 5 (En avant)",
+      "ordre_suggere": "Fais un en avant",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "HumanoidEmoteSlot6": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Émoticônes",
+      "nom_fr": "Émoticône 6 (Stop)",
+      "ordre_suggere": "Fais un Stop",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "HumanoidEmoteSlot7": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Émoticônes",
+      "nom_fr": "Émoticône 7 (Applaudir)",
+      "ordre_suggere": "Fais un applaudissement",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "HumanoidEmoteSlot8": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Émoticônes",
+      "nom_fr": "Émoticône 8 (Salut)",
+      "ordre_suggere": "Fais un salut",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "HumanoidSprintButton": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Déplacement à pied",
+      "nom_fr": "Courir (Sprint)",
+      "ordre_suggere": "",
+      "pilotable_voix": false,
+      "critique_recommande": false,
+      "bascule_on_off": true
+    },
+    "HumanoidCrouchButton": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Déplacement à pied",
+      "nom_fr": "S'accroupir",
+      "ordre_suggere": "",
+      "pilotable_voix": false,
+      "critique_recommande": false,
+      "bascule_on_off": true
+    },
+    "HumanoidJumpButton": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Déplacement à pied",
+      "nom_fr": "Sauter / Jetpack",
+      "ordre_suggere": "",
+      "pilotable_voix": false,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "HumanoidPrimaryInteractButton": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Déplacement à pied",
+      "nom_fr": "Interagir (Principal)",
+      "ordre_suggere": "",
+      "pilotable_voix": false,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "HumanoidSecondaryInteractButton": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Déplacement à pied",
+      "nom_fr": "Interagir (Secondaire)",
+      "ordre_suggere": "",
+      "pilotable_voix": false,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "HumanoidPrimaryFireButton": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Combat à pied",
+      "nom_fr": "Tirer / Utiliser outil",
+      "ordre_suggere": "",
+      "pilotable_voix": false,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "HumanoidZoomButton": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Combat à pied",
+      "nom_fr": "Viser",
+      "ordre_suggere": "",
+      "pilotable_voix": false,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "HumanoidMeleeButton": {
+      "section_preset": "onfoot",
+      "domaine": "A_pied",
+      "categorie": "Combat à pied",
+      "nom_fr": "Corps à corps",
+      "ordre_suggere": "",
+      "pilotable_voix": false,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "FixCameraRelativeToggle": {
+      "section_preset": "general",
+      "domaine": "General",
+      "categorie": "Caméra",
+      "nom_fr": "Verrouiller caméra sur vaisseau",
+      "ordre_suggere": "Verrouiller Caméra Vaisseau",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": true
+    },
+    "FixCameraWorldToggle": {
+      "section_preset": "general",
+      "domaine": "General",
+      "categorie": "Caméra",
+      "nom_fr": "Verrouiller caméra sur le monde",
+      "ordre_suggere": "Verrouiller Caméra Monde",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": true
+    },
+    "FreeCamZoomIn": {
+      "section_preset": "general",
+      "domaine": "General",
+      "categorie": "Caméra",
+      "nom_fr": "Zoom caméra (+)",
+      "ordre_suggere": "",
+      "pilotable_voix": false,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "FreeCamZoomOut": {
+      "section_preset": "general",
+      "domaine": "General",
+      "categorie": "Caméra",
+      "nom_fr": "Zoom caméra (-)",
+      "ordre_suggere": "",
+      "pilotable_voix": false,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "FreeCamSpeedInc": {
+      "section_preset": "general",
+      "domaine": "General",
+      "categorie": "Caméra",
+      "nom_fr": "Vitesse caméra libre (+)",
+      "ordre_suggere": "",
+      "pilotable_voix": false,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "FreeCamSpeedDec": {
+      "section_preset": "general",
+      "domaine": "General",
+      "categorie": "Caméra",
+      "nom_fr": "Vitesse caméra libre (-)",
+      "ordre_suggere": "",
+      "pilotable_voix": false,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "VanityCameraOne": {
+      "section_preset": "general",
+      "domaine": "General",
+      "categorie": "Caméra",
+      "nom_fr": "Vue caméra 1 (Avant cockpit)",
+      "ordre_suggere": "Vue Caméra 1",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "VanityCameraTwo": {
+      "section_preset": "general",
+      "domaine": "General",
+      "categorie": "Caméra",
+      "nom_fr": "Vue caméra 2 (Pilote)",
+      "ordre_suggere": "Vue Caméra 2",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "VanityCameraThree": {
+      "section_preset": "general",
+      "domaine": "General",
+      "categorie": "Caméra",
+      "nom_fr": "Vue caméra 3 (Copilote 1)",
+      "ordre_suggere": "Vue Caméra 3",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "VanityCameraFour": {
+      "section_preset": "general",
+      "domaine": "General",
+      "categorie": "Caméra",
+      "nom_fr": "Vue caméra 4 (Copilote 2)",
+      "ordre_suggere": "Vue Caméra 4",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "VanityCameraFive": {
+      "section_preset": "general",
+      "domaine": "General",
+      "categorie": "Caméra",
+      "nom_fr": "Vue caméra 5 (Avant vaisseau)",
+      "ordre_suggere": "Vue Caméra 5",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "VanityCameraSix": {
+      "section_preset": "general",
+      "domaine": "General",
+      "categorie": "Caméra",
+      "nom_fr": "Vue caméra 6 (Arrière vaisseau)",
+      "ordre_suggere": "Vue Caméra 6",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "VanityCameraSeven": {
+      "section_preset": "general",
+      "domaine": "General",
+      "categorie": "Caméra",
+      "nom_fr": "Vue caméra 7 (Dessous)",
+      "ordre_suggere": "Vue Caméra 7",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "VanityCameraEight": {
+      "section_preset": "general",
+      "domaine": "General",
+      "categorie": "Caméra",
+      "nom_fr": "Vue caméra 8 (Flanc)",
+      "ordre_suggere": "Vue Caméra 8",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "VanityCameraNine": {
+      "section_preset": "general",
+      "domaine": "General",
+      "categorie": "Caméra",
+      "nom_fr": "Vue caméra 9 (Dessus)",
+      "ordre_suggere": "Vue Caméra 9",
+      "pilotable_voix": true,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    },
+    "PlaceSettlement": {
+      "section_preset": "ship",
+      "domaine": "Vaisseau",
+      "categorie": "Systèmes vaisseau",
+      "nom_fr": "Placer un avant-poste (Colonisation)",
+      "ordre_suggere": "",
+      "pilotable_voix": false,
+      "critique_recommande": false,
+      "bascule_on_off": false
+    }
+  }
+}

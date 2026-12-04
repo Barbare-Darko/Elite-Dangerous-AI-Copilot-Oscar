@@ -1,4 +1,4 @@
-"""Paramétreur graphique Windows pour IA_Elite (v18.0 — 9 onglets, thème sombre Elite Dangerous)."""
+"""Paramétreur graphique Windows pour IA_Elite (v19.0 — Autonome sans VoiceAttack, 9 onglets)."""
 
 import copy
 import glob
@@ -10,16 +10,20 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import colorchooser, filedialog, font as tkfont, messagebox, simpledialog, ttk
 
+from modules.binds_guide import charger_hotas_labels, traduire_bouton_humain
+from modules.binds_manager import BindsManager, charger_actions_ed
 from modules.config_loader import (
     BASE_DIR,
     DATA_ROOT,
+    FICHIER_ACTIONS_ED,
+    FICHIER_CATALOGUE_ED,
     FICHIER_COMMANDES,
     FICHIER_CONFIG,
+    FICHIER_HOTAS_LABELS,
     FICHIER_SECRETS,
     _CONFIG_DEFAUT,
     _SECRETS_DEFAUT,
     ecrire_json_atomique,
-    valider_chemin_voiceattack,
 )
 from modules.gui_helpers import (
     activer_barre_titre_sombre,
@@ -29,8 +33,6 @@ from modules.gui_helpers import (
     detecter_dossier_journaux_ed,
     detecter_gpu_nvidia,
     detecter_infos_journaux_ed,
-    detecter_voiceattack,
-    extraire_commandes_vap,
     nettoyer_queue_technique_prompt,
     normaliser_simple,
     ouvrir_documentation,
@@ -46,10 +48,11 @@ from modules.gui_popups import (
     PALETTE,
     DicteeEpellationPopup,
     DualListPopup,
-    VapComparePopup,
     VisionAdvancedPopup,
     _bouton,
+    dialogue_choix_sombre,
 )
+from modules.hotas_input import HotasListener
 
 
 def _charger_json_complet(chemin: Path, defaut: dict) -> dict:
@@ -70,12 +73,12 @@ def _charger_json_complet(chemin: Path, defaut: dict) -> dict:
 
 
 class ParametreurIAElite(tk.Tk):
-    """Fenêtre principale du paramétreur graphique IA_Elite (v18.0)."""
+    """Fenêtre principale du paramétreur graphique IA_Elite (v19.0)."""
 
     def __init__(self):
         super().__init__()
         self.i18n = charger_i18n_gui()
-        self.title(self.i18n.get("fenetre", {}).get("titre", "IA_Elite — Paramétreur de votre copilote (v18.0)"))
+        self.title("IA_Elite V19 — Paramétreur de votre copilote (Autonome)")
         self.geometry("1160x770")
         self.minsize(1040, 690)
         self.configure(bg=PALETTE["bg"])
@@ -152,6 +155,19 @@ class ParametreurIAElite(tk.Tk):
         style.map("TNotebook.Tab", background=[("selected", PALETTE["accent_dim"])], foreground=[("selected", PALETTE["accent"])])
 
     def _construire_squelette(self):
+        # Barre de pied de page globale packée EN PREMIER (side="bottom") pour rester TOUJOURS visible même sur les onglets hauts !
+        footer = tk.Frame(self, bg=PALETTE["sidebar"], height=56)
+        footer.pack(fill="x", side="bottom")
+        footer.pack_propagate(False)
+        tk.Frame(self, bg=PALETTE["border"], height=1).pack(fill="x", side="bottom")
+
+        _bouton(footer, "Réinitialiser cet onglet", self._reinitialiser_onglet_courant).pack(side="left", padx=16, pady=12)
+        self.lbl_status_global = tk.Label(footer, text="", bg=PALETTE["sidebar"], fg=PALETTE["muted"], font=("Segoe UI", 9))
+        self.lbl_status_global.pack(side="left", padx=12)
+
+        _bouton(footer, "Enregistrer", self._enregistrer_tout, accent=True, width=14).pack(side="right", padx=(6, 16), pady=12)
+        _bouton(footer, "Annuler", self._on_fermer, width=11).pack(side="right", padx=6, pady=12)
+
         # Zone centrale (sidebar + contenu)
         main = tk.Frame(self, bg=PALETTE["bg"])
         main.pack(fill="both", expand=True)
@@ -188,19 +204,6 @@ class ParametreurIAElite(tk.Tk):
         self.content_area = tk.Frame(main, bg=PALETTE["bg"])
         self.content_area.pack(side="left", fill="both", expand=True)
 
-        # Barre de pied de page globale (sans sync_binds, conformément à PARAMETREUR.md)
-        tk.Frame(self, bg=PALETTE["border"], height=1).pack(fill="x", side="bottom")
-        footer = tk.Frame(self, bg=PALETTE["sidebar"], height=56)
-        footer.pack(fill="x", side="bottom")
-        footer.pack_propagate(False)
-
-        _bouton(footer, "Réinitialiser cet onglet", self._reinitialiser_onglet_courant).pack(side="left", padx=16, pady=12)
-        self.lbl_status_global = tk.Label(footer, text="", bg=PALETTE["sidebar"], fg=PALETTE["muted"], font=("Segoe UI", 9))
-        self.lbl_status_global.pack(side="left", padx=12)
-
-        _bouton(footer, "Enregistrer", self._enregistrer_tout, accent=True, width=14).pack(side="right", padx=(6, 16), pady=12)
-        _bouton(footer, "Annuler", self._on_fermer, width=11).pack(side="right", padx=6, pady=12)
-
     def _marquer_modifie(self, tab_idx: int | None = None):
         if self._loading:
             return
@@ -233,6 +236,11 @@ class ParametreurIAElite(tk.Tk):
                 fr.pack(fill="both", expand=True)
             else:
                 fr.pack_forget()
+        if idx == 8:
+            try:
+                self._rafraichir_tab9()
+            except Exception:
+                pass
         self._maj_indicateurs_sidebar()
 
     # ==========================================================================
@@ -333,17 +341,11 @@ class ParametreurIAElite(tk.Tk):
         # Carte 2 : Chemins programmes
         c2 = self._creer_carte(body, "Chemins des programmes et dossiers")
         self.var_path_ed = tk.StringVar()
-        self.var_path_va = tk.StringVar()
         self.var_path_ed.trace_add("write", lambda *_: (self._marquer_modifie(0), self._maj_badges_chemins()))
-        self.var_path_va.trace_add("write", lambda *_: (self._marquer_modifie(0), self._maj_badges_chemins()))
 
         self.lbl_stat_ed = self._ligne_chemin_tab1(
             c2, "Dossier des journaux Elite Dangerous *", self.var_path_ed,
             on_auto=self._auto_path_ed, on_browse=self._browse_path_ed
-        )
-        self.lbl_stat_va = self._ligne_chemin_tab1(
-            c2, "Exécutable VoiceAttack (v18) *", self.var_path_va,
-            on_auto=self._auto_path_va, on_browse=self._browse_path_va
         )
 
         # Encart lecture seule dossier data
@@ -405,12 +407,6 @@ class ParametreurIAElite(tk.Tk):
         else:
             self.lbl_stat_ed.config(text="● Dossier introuvable", fg=PALETTE["danger_fg"])
 
-        p_va = self.var_path_va.get().strip()
-        if valider_chemin_voiceattack(p_va):
-            self.lbl_stat_va.config(text="● Trouvé", fg=PALETTE["success_fg"])
-        else:
-            self.lbl_stat_va.config(text="● Fichier introuvable (VoiceAttack.exe requis)", fg=PALETTE["danger_fg"])
-
     def _tester_openai_async(self):
         cle = self.var_openai.get().strip()
         self.lbl_stat_openai.config(text="Test en cours...", fg=PALETTE["muted"])
@@ -452,22 +448,6 @@ class ParametreurIAElite(tk.Tk):
         if d:
             self.var_path_ed.set(d)
 
-    def _auto_path_va(self):
-        trouve = detecter_voiceattack()
-        if trouve:
-            self.var_path_va.set(trouve)
-        else:
-            messagebox.showinfo("Détection", "VoiceAttack.exe introuvable automatiquement.", parent=self)
-
-    def _browse_path_va(self):
-        f = filedialog.askopenfilename(
-            title="Sélectionnez VoiceAttack.exe",
-            filetypes=[("VoiceAttack", "VoiceAttack.exe"), ("Exécutables", "*.exe")],
-            parent=self,
-        )
-        if f:
-            self.var_path_va.set(f)
-
     # ==========================================================================
     # ONGLET 2 — IDENTITÉ, PERSONNALITÉ ET VOIX
     # ==========================================================================
@@ -501,8 +481,8 @@ class ParametreurIAElite(tk.Tk):
 
         tk.Label(
             c1,
-            text="(i) Rappel VoiceAttack (v18) : si vous changez le nom d'appel, pensez aussi à le modifier dans VoiceAttack (commandes Oscar et Terminé).",
-            bg=PALETTE["card"], fg=PALETTE["warn_fg"], font=("Segoe UI", 8)
+            text="(i) Le nom d'appel sert aussi de mot d'éveil si vous activez le mode Mains libres (onglet PTT).",
+            bg=PALETTE["card"], fg=PALETTE["muted"], font=("Segoe UI", 8)
         ).pack(anchor="w", pady=(2, 6))
 
         hdr_p = tk.Frame(c1, bg=PALETTE["card"])
@@ -526,7 +506,7 @@ class ParametreurIAElite(tk.Tk):
 
         # Carte 2 : Voix francophone Edge-TTS
         c2 = self._creer_carte(body, "Voix de synthèse francophone (Microsoft Edge-TTS)")
-        tk.Label(c2, text="Voix neurale (FR / CA / BE / CH uniquement en v18)", bg=PALETTE["card"], fg=PALETTE["text"], font=("Segoe UI", 9, "bold")).pack(anchor="w")
+        tk.Label(c2, text="Voix neurale francophone (FR / CA / BE / CH)", bg=PALETTE["card"], fg=PALETTE["text"], font=("Segoe UI", 9, "bold")).pack(anchor="w")
         v_row = tk.Frame(c2, bg=PALETTE["card"])
         v_row.pack(fill="x", pady=(2, 10))
         self._voix_map = self.i18n.get("voix_fr", [["fr-FR-HenriNeural", "fr-FR-HenriNeural (Homme — France)"]])
@@ -648,15 +628,62 @@ class ParametreurIAElite(tk.Tk):
         tester_voix_edge_tts(voix, vitesse, nom_ia, on_done=_fin)
 
     # ==========================================================================
-    # ONGLET 3 — PUSHTOTALK ET RACCOURCI CLAVIER
+    # ONGLET 3 — PUSHTOTALK HOTAS NATIF (V19), CLAVIER SECOURS & MAINS LIBRES
     # ==========================================================================
     def _build_tab3_ptt_clavier(self):
         body = self._creer_page("tab3")
 
-        c1 = self._creer_carte(body, "Raccourci Push-To-Talk (PTT)")
-        tk.Label(c1, text="Combinaison clavier PTT (pont VoiceAttack v18)", bg=PALETTE["card"], fg=PALETTE["text"], font=("Segoe UI", 9, "bold")).pack(anchor="w")
+        c1 = self._creer_carte(body, "Déclenchement micro (Push-To-Talk HOTAS)")
+
+        # 1. Bouton HOTAS natif (DirectInput 8)
+        self.var_ptt_hotas_actif = tk.BooleanVar(value=True)
+        self.var_ptt_hotas_dev = tk.StringVar()
+        self.var_ptt_hotas_key = tk.StringVar()
+        self.var_ptt_hotas_mod_dev = tk.StringVar()
+        self.var_ptt_hotas_mod_key = tk.StringVar()
+        self.var_ptt_mode = tk.StringVar(value="hold")
+        self.var_ptt_ml_actif = tk.BooleanVar(value=False)
+
+        for v in (self.var_ptt_hotas_actif, self.var_ptt_hotas_dev, self.var_ptt_hotas_key,
+                  self.var_ptt_hotas_mod_dev, self.var_ptt_hotas_mod_key, self.var_ptt_mode, self.var_ptt_ml_actif):
+            v.trace_add("write", lambda *_: self._marquer_modifie(2))
+
+        tk.Checkbutton(
+            c1, text="Activer le bouton Push-To-Talk natif sur mon HOTAS / Joystick / Manette (recommandé)",
+            variable=self.var_ptt_hotas_actif, bg=PALETTE["card"], fg=PALETTE["text"],
+            selectcolor=PALETTE["input"], activebackground=PALETTE["card"], font=("Segoe UI", 9, "bold"),
+        ).pack(anchor="w", pady=(0, 6))
+
+        r_hotas = tk.Frame(c1, bg=PALETTE["card"])
+        r_hotas.pack(fill="x", pady=(0, 6))
+        self.lbl_ptt_hotas = tk.Label(
+            r_hotas, text="Aucun bouton HOTAS configuré", bg="#0F1319", fg="#7EC8FF",
+            font=("Consolas", 10, "bold"), padx=12, pady=6, anchor="w", width=38,
+        )
+        self.lbl_ptt_hotas.pack(side="left", padx=(0, 8))
+        self.btn_cap_hotas = _bouton(r_hotas, "● Capturer bouton HOTAS...", self._capturer_ptt_hotas, accent=True)
+        self.btn_cap_hotas.pack(side="left", padx=(0, 6))
+        _bouton(r_hotas, "Effacer", self._effacer_ptt_hotas, danger=True).pack(side="left")
+
+        # 2. Mode Maintien vs Bascule (Toggle)
+        r_mode = tk.Frame(c1, bg=PALETTE["card"])
+        r_mode.pack(fill="x", pady=(4, 8))
+        tk.Label(r_mode, text="Mode d'appui :", bg=PALETTE["card"], fg=PALETTE["muted"], font=("Segoe UI", 9, "bold")).pack(side="left", padx=(0, 8))
+        tk.Radiobutton(
+            r_mode, text="Maintenir pour parler (recommandé en escadrille Discord)", value="hold", variable=self.var_ptt_mode,
+            bg=PALETTE["card"], fg=PALETTE["text"], selectcolor=PALETTE["input"], activebackground=PALETTE["card"], font=("Segoe UI", 9),
+        ).pack(side="left", padx=(0, 14))
+        tk.Radiobutton(
+            r_mode, text="Bascule (1 appui ON / 1 appui OFF)", value="toggle", variable=self.var_ptt_mode,
+            bg=PALETTE["card"], fg=PALETTE["text"], selectcolor=PALETTE["input"], activebackground=PALETTE["card"], font=("Segoe UI", 9),
+        ).pack(side="left")
+
+        tk.Frame(c1, bg=PALETTE["border"], height=1).pack(fill="x", pady=(2, 8))
+
+        # 3. Raccourci clavier de secours
+        tk.Label(c1, text="Raccourci clavier de secours (fonctionne en parallèle du HOTAS)", bg=PALETTE["card"], fg=PALETTE["text"], font=("Segoe UI", 9, "bold")).pack(anchor="w")
         row = tk.Frame(c1, bg=PALETTE["card"])
-        row.pack(fill="x", pady=(4, 6))
+        row.pack(fill="x", pady=(4, 8))
         self.var_ptt = tk.StringVar()
         self.var_ptt.trace_add("write", lambda *_: self._marquer_modifie(2))
         self._entry(row, self.var_ptt, width=28).pack(side="left", ipady=5, padx=(0, 8))
@@ -664,12 +691,18 @@ class ParametreurIAElite(tk.Tk):
         self.btn_capture_ptt.pack(side="left", padx=(0, 8))
         _bouton(row, "Défaut (Ctrl+Maj+F9)", lambda: self.var_ptt.set("ctrl+shift+f9")).pack(side="left")
 
+        # 4. Mode Mains libres optionnel (mode double : "Oscar" seul -> réponse -> ordre, ou "Oscar, <ordre>")
+        tk.Checkbutton(
+            c1, text='Activer le mode Mains libres (dites "Oscar" puis attendez sa réponse, ou "Oscar, <ordre>")',
+            variable=self.var_ptt_ml_actif, bg=PALETTE["card"], fg=PALETTE["text"],
+            selectcolor=PALETTE["input"], activebackground=PALETTE["card"], font=("Segoe UI", 9, "bold"),
+        ).pack(anchor="w", pady=(2, 2))
         tk.Label(
             c1,
-            text="(i) La configuration du bouton physique PTT (joystick/HOTAS ou clavier) doit être faite dans VoiceAttack\n"
-                 "(commandes COM_IA_ON / COM_IA_OFF, Oscar et Terminé). Ce raccourci doit être identique dans VoiceAttack.",
-            bg=PALETTE["card"], fg=PALETTE["warn_fg"], font=("Segoe UI", 8), justify="left"
-        ).pack(anchor="w", pady=(2, 0))
+            text="(i) Conseil escadrille : laissez le mode Mains libres décoché si vous êtes souvent en discussion tierce en jeu "
+                 "(Discord par exemple) pour éviter un déclenchement intempestif de l'IA sur reconnaissance du mot d'activation.",
+            bg=PALETTE["card"], fg=PALETTE["muted"], font=("Segoe UI", 8), wraplength=820, justify="left",
+        ).pack(anchor="w")
 
         # Carte 2 : Délais clavier DirectX en millisecondes
         c2 = self._creer_carte(body, "Délais d'injection clavier DirectX (avancé)")
@@ -691,7 +724,7 @@ class ParametreurIAElite(tk.Tk):
         ]
         for cle, titre, desc, mn, mx in specs:
             rf = tk.Frame(c2, bg=PALETTE["card"])
-            rf.pack(fill="x", pady=4)
+            rf.pack(fill="x", pady=2)
             lf = tk.Frame(rf, bg=PALETTE["card"])
             lf.pack(side="left", fill="x", expand=True)
             tk.Label(lf, text=titre, bg=PALETTE["card"], fg=PALETTE["text"], font=("Segoe UI", 9, "bold")).pack(anchor="w")
@@ -718,6 +751,123 @@ class ParametreurIAElite(tk.Tk):
             )
             sp.pack(side="right", padx=(6, 0))
             lbl_s.pack(side="right", padx=(8, 0))
+
+    def _maj_label_ptt_hotas(self):
+        dev = self.var_ptt_hotas_dev.get().strip()
+        key = self.var_ptt_hotas_key.get().strip()
+        if not key:
+            self.lbl_ptt_hotas.config(text="Aucun bouton HOTAS configuré", fg=PALETTE["muted"])
+            return
+        labels = charger_hotas_labels(FICHIER_HOTAS_LABELS)
+        hum = traduire_bouton_humain(dev or "HOTAS", key, labels)
+        mod_k = self.var_ptt_hotas_mod_key.get().strip()
+        if mod_k:
+            mod_d = self.var_ptt_hotas_mod_dev.get().strip() or dev
+            hum = f"{traduire_bouton_humain(mod_d, mod_k, labels)} + {hum}"
+        self.lbl_ptt_hotas.config(text=f"{hum}  ({dev}:{key})", fg="#4CE08A")
+
+    def _capturer_ptt_hotas(self):
+        self.btn_cap_hotas.config(text="⏳ Appuyez sur votre bouton HOTAS (10s)...", state="disabled")
+        def _tache():
+            hl = HotasListener()
+            hl.demarrer()
+            ev = hl.capturer_prochain_bouton(timeout_s=10.0)
+            hl.arreter()
+            def _fin():
+                self.btn_cap_hotas.config(text="● Capturer bouton HOTAS...", state="normal")
+                if ev is None:
+                    messagebox.showinfo("Capture HOTAS", "Aucun appui détecté dans le délai imparti.", parent=self)
+                    return
+
+                # Vérifier immédiatement si ce bouton est déjà utilisé dans les .binds actifs d'Elite !
+                bm = BindsManager(chemin_catalogue=FICHIER_CATALOGUE_ED)
+                labels = charger_hotas_labels(FICHIER_HOTAS_LABELS)
+                nom_btn = traduire_bouton_humain(ev.device_ed, ev.key_ed, labels)
+                usages = bm.lister_usages_bouton_hotas(ev.device_ed, ev.key_ed, ev.device_ids)
+                usages_directs = [u for u in usages if u.get("direct")]
+                usages_mods = [u for u in usages if u.get("role") == "Modificateur (SHIFT)"]
+                noms_dom = {"General": "Général", "Vaisseau": "Vaisseau", "VRS": "VRS", "A_pied": "À pied"}
+
+                if usages_mods:
+                    dialogue_choix_sombre(
+                        self,
+                        titre="Bouton utilisé comme SHIFT",
+                        entete=f"⚠ {nom_btn} ({ev.device_ed}:{ev.key_ed}) sert de modificateur SHIFT",
+                        message=(
+                            f"Ce bouton est actuellement utilisé comme touche SHIFT sur {len(usages_mods)} commande(s) "
+                            f"de votre configuration Elite Dangerous.\n\n"
+                            f"Il est fortement déconseillé de l'affecter au Push-To-Talk — veuillez choisir un autre bouton."
+                        ),
+                        boutons=[("ok", "Choisir un autre bouton", "accent")],
+                        couleur_entete=PALETTE["danger_fg"],
+                        largeur=560,
+                    )
+                    return
+
+                if usages_directs:
+                    liste_u = "\n".join(
+                        f"  • {u['nom_fr']}  ({noms_dom.get(u['domaine'], u['domaine'])})"
+                        for u in usages_directs[:10]
+                    )
+                    if len(usages_directs) > 10:
+                        liste_u += f"\n  ... (+{len(usages_directs) - 10} autres)"
+                    choix = dialogue_choix_sombre(
+                        self,
+                        titre="Bouton déjà utilisé dans Elite Dangerous",
+                        entete=f"⚠ Conflit détecté sur {nom_btn} ({ev.device_ed}:{ev.key_ed})",
+                        message=(
+                            f"Ce bouton est déjà assigné dans votre configuration Elite active :\n\n"
+                            f"{liste_u}\n\n"
+                            f"• Libérer dans les .binds : valide ce bouton pour le micro Oscar et supprime "
+                            f"la commande initiale dans vos .binds (copie sécurisée _IA_Elite ou sauvegarde .bak).\n"
+                            f"• Garder tel quel : utilise ce bouton pour le micro sans toucher aux .binds "
+                            f"(les commandes concernées seront marquées « ⚠ PTT » dans l'Atelier Commandes).\n"
+                            f"• Annuler : choisissez un autre bouton."
+                        ),
+                        boutons=[
+                            ("liberer", "Libérer dans les .binds", "danger"),
+                            ("garder", "Garder tel quel", "accent"),
+                            (None, "Annuler", "normal"),
+                        ],
+                        couleur_entete="#FFC857",
+                        largeur=620,
+                    )
+                    if choix is None:
+                        return
+                    if choix == "liberer":
+                        from modules.binds_manager import InputSlot
+                        modifs_p = {u["tag"]: InputSlot() for u in usages_directs}
+                        rap = bm.appliquer_modifications_completes(modifs_primary=modifs_p)
+                        details_f = "\n".join(
+                            f"  • {Path(fm['destination']).name} ({'copie créée' if fm['mode'] == 'copie_creee' else 'mis à jour + .bak'})"
+                            for fm in rap.get("fichiers_modifies", [])
+                        )
+                        if details_f:
+                            dialogue_choix_sombre(
+                                self,
+                                titre="Commande initiale libérée",
+                                entete="✓ Bouton libéré dans vos configurations Elite",
+                                message=f"{len(modifs_p)} commande(s) libérée(s) :\n\n{details_f}",
+                                boutons=[("ok", "OK", "accent")],
+                                couleur_entete=PALETTE["success_fg"],
+                                largeur=540,
+                            )
+
+                self.var_ptt_hotas_actif.set(True)
+                self.var_ptt_hotas_dev.set(ev.device_ed)
+                self.var_ptt_hotas_key.set(ev.key_ed)
+                self.var_ptt_hotas_mod_dev.set("")
+                self.var_ptt_hotas_mod_key.set("")
+                self._maj_label_ptt_hotas()
+            self.after(0, _fin)
+        threading.Thread(target=_tache, daemon=True).start()
+
+    def _effacer_ptt_hotas(self):
+        self.var_ptt_hotas_dev.set("")
+        self.var_ptt_hotas_key.set("")
+        self.var_ptt_hotas_mod_dev.set("")
+        self.var_ptt_hotas_mod_key.set("")
+        self._maj_label_ptt_hotas()
 
     def _capturer_ptt(self):
         self.btn_capture_ptt.config(text="Appuyez sur vos touches...", fg=PALETTE["accent"])
@@ -1320,7 +1470,7 @@ class ParametreurIAElite(tk.Tk):
             titre_droite='Commandes Mode Photo ("Prends une photo")',
             liste_droite=vis.get("commandes_photo", def_v["commandes_photo"]),
             defaut_droite=def_v["commandes_photo"],
-            avertissement="(i) Évitez toute formulation déjà utilisée par une commande vaisseau (ex : commandes_vaisseau.txt).",
+            avertissement="(i) Évitez toute formulation déjà utilisée par un ordre vocal vaisseau (Atelier Commandes).",
             commandes_vaisseau=self.commandes_mem,
             on_validate=_valider,
         )
@@ -1686,175 +1836,149 @@ class ParametreurIAElite(tk.Tk):
         )
 
     # ==========================================================================
-    # ONGLET 9 — COMMANDES VAISSEAUX (SANS SYNC_BINDS)
+    # ONGLET 9 — COMMANDES VAISSEAUX & HOTAS (ATELIER DÉDIÉ)
     # ==========================================================================
     def _build_tab9_commandes(self):
         body = self._creer_page("tab9")
 
-        c1 = self._creer_carte(body, "Commandes autorisées (commandes_vaisseau.txt)")
-        top = tk.Frame(c1, bg=PALETTE["card"])
-        top.pack(fill="x", pady=(0, 8))
-        self.var_search_cmd = tk.StringVar()
-        self.var_search_cmd.trace_add("write", lambda *_: self._rafraichir_tab9())
-        self._entry(top, self.var_search_cmd, width=36).pack(side="left", ipady=4, padx=(0, 10))
-        self.var_only_crit = tk.BooleanVar(value=False)
-        tk.Checkbutton(
-            top, text="Afficher uniquement les critiques", variable=self.var_only_crit,
-            command=self._rafraichir_tab9, bg=PALETTE["card"], fg=PALETTE["text"],
-            selectcolor=PALETTE["input"], activebackground=PALETTE["card"], activeforeground=PALETTE["text"], font=("Segoe UI", 9)
-        ).pack(side="left")
-        self.lbl_count_cmds = tk.Label(top, text="", bg=PALETTE["card"], fg=PALETTE["muted"], font=("Segoe UI", 8))
-        self.lbl_count_cmds.pack(side="right")
-
-        tw = tk.Frame(c1, bg=PALETTE["card"])
-        tw.pack(fill="both", expand=True)
-        sb = tk.Scrollbar(tw)
-        sb.pack(side="right", fill="y")
-        self.tree_cmds = ttk.Treeview(tw, columns=("nom", "secu"), show="headings", height=9, yscrollcommand=sb.set)
-        self.tree_cmds.heading("nom", text="Nom exact de la commande (identique à VoiceAttack)")
-        self.tree_cmds.heading("secu", text="Niveau de sécurité / État")
-        self.tree_cmds.column("nom", width=480)
-        self.tree_cmds.column("secu", width=230)
-        self.tree_cmds.tag_configure("crit", foreground=PALETTE["danger_fg"])
-        self.tree_cmds.tag_configure("absent", foreground="#FF5C5C")
-        self.tree_cmds.pack(side="left", fill="both", expand=True)
-        self.tree_cmds.bind("<<TreeviewSelect>>", self._on_select_cmd)
-        sb.config(command=self.tree_cmds.yview)
-
-        ed = tk.Frame(c1, bg=PALETTE["card"])
-        ed.pack(fill="x", pady=(8, 4))
-        self.var_cmd_edit = tk.StringVar()
-        self.var_cmd_crit = tk.BooleanVar(value=False)
-        self._entry(ed, self.var_cmd_edit, width=36).pack(side="left", ipady=4, padx=(0, 10))
-        tk.Checkbutton(
-            ed, text="Critique (verrou strict)", variable=self.var_cmd_crit,
-            bg=PALETTE["card"], fg=PALETTE["danger_fg"], selectcolor=PALETTE["input"],
-            activebackground=PALETTE["card"], activeforeground=PALETTE["danger_fg"], font=("Segoe UI", 9)
-        ).pack(side="left", padx=(0, 10))
-        _bouton(ed, "+ Ajouter / MAJ", self._ajouter_maj_cmd, accent=True).pack(side="left", padx=(0, 6))
-        _bouton(ed, "Supprimer", self._supprimer_cmd, danger=True).pack(side="right")
-
+        c1 = self._creer_carte(body, "Atelier Commandes & Binds Elite Dangerous")
         tk.Label(
-            c1, text='(i) Une commande "Critique" exige une formulation explicite pour éviter tout déclenchement accidentel.',
-            bg=PALETTE["card"], fg=PALETTE["muted"], font=("Segoe UI", 8)
-        ).pack(anchor="w")
+            c1,
+            text=(
+                "• IA_Elite lit directement vos configurations de touches et joystick actives dans Elite Dangerous "
+                "et envoie les commandes directement associées à vos ordres vocaux.\n"
+                "• L'interface accessible via « Ouvrir l'Atelier Commandes » permet également de modifier vos commandes "
+                "<Primary> sans être obligé de passer par le menu Commandes du jeu.\n"
+                "• Pour rappel, les commandes vocales associées à des raccourcis clavier (totalement configurables) "
+                "sont TOUJOURS sauvegardées dans le champ <Secondary> (seconde colonne) des configurations Elite Dangerous.\n"
+                "• Vous pouvez aussi donner des noms personnalisés à vos boutons HOTAS pour bénéficier d'une aide vocale "
+                "et HUD en jeu si vous ne vous souvenez plus de leur emplacement (bouton « Nommer mes périphériques & boutons HOTAS »)."
+            ),
+            bg=PALETTE["card"], fg=PALETTE["muted"], font=("Segoe UI", 8), justify="left", wraplength=830,
+        ).pack(anchor="w", pady=(0, 10))
 
-        # Carte 2 : Contrôle lecture seule .vap (sans sync_binds)
-        c2 = self._creer_carte(body, "Vérification VoiceAttack (v18 — lecture seule)")
+        self.lbl_resume_binds_v19 = tk.Label(
+            c1, text="", bg="#131822", fg=PALETTE["text"], font=("Segoe UI", 9),
+            justify="left", anchor="w", padx=12, pady=10,
+            highlightbackground=PALETTE["border"], highlightthickness=1,
+        )
+        self.lbl_resume_binds_v19.pack(fill="x", pady=(0, 12))
+
+        row_btn = tk.Frame(c1, bg=PALETTE["card"])
+        row_btn.pack(fill="x", pady=(0, 4))
+        _bouton(row_btn, "⌨  Ouvrir l'Atelier Commandes", self._ouvrir_editeur_binds_v19, accent=True).pack(side="left", padx=(0, 8), ipady=6)
+        _bouton(row_btn, "🎮 Nommer mes périphériques & boutons HOTAS", self._ouvrir_nommage_hotas_v19).pack(side="left", padx=(0, 8), ipady=6)
+        _bouton(row_btn, "🖼️ Générer mes fiches mémo", self._generer_fiches_memo_v19).pack(side="left", ipady=6)
+
+        c2 = self._creer_carte(body, "Sécurité & Sauvegarde de vos configurations")
         tk.Label(
             c2,
-            text="Chaque commande ci-dessus doit porter le même nom exact que dans votre profil VoiceAttack.\n"
-                 "Le contrôle .vap lit votre profil sans jamais le modifier et signale toute commande manquante ou nouvelle.",
-            bg=PALETTE["card"], fg=PALETTE["muted"], font=("Segoe UI", 8), justify="left"
-        ).pack(anchor="w", pady=(0, 8))
-        _bouton(c2, "Vérifier / Importer depuis un .vap...", self._verifier_vap).pack(anchor="w")
+            text=(
+                "• Votre configuration originale (binds actifs) est TOUJOURS sauvegardée et peut être rechargée si nécessaire dans Elite Dangerous.\n"
+                "• Si vous n'avez pas encore configuré de commandes IA_Elite sur la configuration en place, un nouveau fichier "
+                "(comportant vos commandes initiales + les commandes IA_Elite) est créé avec le suffixe _IA_Elite. "
+                "Vous devrez l'appliquer à vos différents modes de commande (menu Options → Commandes d'Elite Dangerous).\n"
+                "• Si la configuration active comporte déjà des commandes IA_Elite, une sauvegarde .bak horodatée est d'abord créée puis le fichier actif est mis à jour."
+            ),
+            bg=PALETTE["card"], fg=PALETTE["success_fg"], font=("Segoe UI", 8), justify="left", wraplength=830,
+        ).pack(anchor="w")
 
     def _rafraichir_tab9(self, select_cmd: str | None = None):
-        flt = normaliser_simple(self.var_search_cmd.get())
-        only_c = self.var_only_crit.get()
-        crits_norm = {normaliser_simple(c) for c in self.config_mem.get("commandes_critiques", [])}
-        abs_norm = {normaliser_simple(c) for c in self.commandes_absentes_vap}
-        self.tree_cmds.delete(*self.tree_cmds.get_children())
-        nb = 0
-        cible_item = None
-        sel_norm = normaliser_simple(select_cmd) if select_cmd else None
-        for cmd in self.commandes_mem:
-            cn = normaliser_simple(cmd)
-            is_c = cn in crits_norm
-            is_abs = cn in abs_norm
-            if only_c and not is_c:
+        bm = BindsManager(chemin_catalogue=FICHIER_CATALOGUE_ED)
+        acts = charger_actions_ed(FICHIER_ACTIONS_ED)
+        labels = charger_hotas_labels(FICHIER_HOTAS_LABELS)
+        nb_actifs = sum(1 for a in acts if a.get("actif", True))
+        tags_sec_lies = set()
+        for a in acts:
+            if not a.get("actif", True):
                 continue
-            if flt and flt not in cn:
-                continue
-            tags = []
-            if is_abs:
-                secu = "Introuvable dans .vap !"
-                tags.append("absent")
-            elif is_c:
-                secu = "Critique (verrou strict)"
-                tags.append("crit")
-            else:
-                secu = "Standard"
-            item = self.tree_cmds.insert("", "end", values=(cmd, secu), tags=tuple(tags))
-            if sel_norm and cn == sel_norm:
-                cible_item = item
-            nb += 1
-        self.lbl_count_cmds.config(text=f"{nb} / {len(self.commandes_mem)} commandes")
-        if cible_item:
-            self.tree_cmds.selection_set(cible_item)
-            self.tree_cmds.focus(cible_item)
-            self.tree_cmds.see(cible_item)
-
-    def _on_select_cmd(self, _evt=None):
-        sel = self.tree_cmds.selection()
-        if not sel:
-            return
-        nom, _ = self.tree_cmds.item(sel[0], "values")
-        self.var_cmd_edit.set(nom)
-        crits_norm = {normaliser_simple(c) for c in self.config_mem.get("commandes_critiques", [])}
-        self.var_cmd_crit.set(normaliser_simple(nom) in crits_norm)
-
-    def _ajouter_maj_cmd(self):
-        nom = self.var_cmd_edit.get().strip()
-        if not nom:
-            return
-        cn = normaliser_simple(nom)
-        if not any(normaliser_simple(c) == cn for c in self.commandes_mem):
-            self.commandes_mem.append(nom)
-        crits = self.config_mem.setdefault("commandes_critiques", [])
-        crits[:] = [c for c in crits if normaliser_simple(c) != cn]
-        if self.var_cmd_crit.get():
-            crits.append(nom)
-        self.commandes_absentes_vap.discard(nom)
-        self.var_search_cmd.set("")
-        self._marquer_modifie(8)
-        self._rafraichir_tab9(select_cmd=nom)
-
-    def _supprimer_cmd(self):
-        nom = self.var_cmd_edit.get().strip()
-        if not nom:
-            return
-        cn = normaliser_simple(nom)
-        self.commandes_mem[:] = [c for c in self.commandes_mem if normaliser_simple(c) != cn]
-        crits = self.config_mem.setdefault("commandes_critiques", [])
-        crits[:] = [c for c in crits if normaliser_simple(c) != cn]
-        self.var_cmd_edit.set("")
-        self.var_cmd_crit.set(False)
-        self._marquer_modifie(8)
-        self._rafraichir_tab9()
-
-    def _verifier_vap(self):
-        f = filedialog.askopenfilename(
-            title="Sélectionnez un profil VoiceAttack (.vap) — lecture seule",
-            filetypes=[("Profil VoiceAttack", "*.vap"), ("Tous les fichiers", "*.*")],
-            parent=self,
+            for _dom, t in (a.get("tags") or {}).items():
+                entry = bm.obtenir_entry(t)
+                if entry and entry.secondary.est_clavier:
+                    tags_sec_lies.add(t)
+        nb_sec = len(tags_sec_lies)
+        nb_nommes = sum(len((d or {}).get("boutons", {})) for d in (labels.get("devices") or {}).values())
+        presets = bm.resume_presets_actifs()
+        txt_presets = (
+            "\n".join(f"  • {p['nom_fichier']} ({', '.join(p['domaines'])}) — {'Géré IA_Elite ✓' if p['gere_ia_elite'] else 'Original Elite'}" for p in presets)
+            if presets else "  • Aucun fichier de configuration actif détecté"
         )
-        if not f:
-            return
-        ok, cmds_vap, msg = extraire_commandes_vap(f)
-        if not ok:
-            messagebox.showwarning("Lecture .vap", msg, parent=self)
-            return
-        vap_norm = {normaliser_simple(c): c for c in cmds_vap}
-        txt_norm = {normaliser_simple(c): c for c in self.commandes_mem}
-        absentes = [c for k, c in txt_norm.items() if k not in vap_norm]
-        nouvelles = [c for k, c in vap_norm.items() if k not in txt_norm]
+        self.lbl_resume_binds_v19.config(
+            text=(
+                f"Actuellement vous utilisez le(s) fichier(s) de configuration suivant(s) :\n{txt_presets}\n\n"
+                f"Vous avez {nb_actifs} ordre(s) vocal(aux) associé(s) à {nb_sec} raccourci(s) clavier (<Secondary>).\n"
+                f"Vous avez personnalisé {nb_nommes} bouton(s) de votre HOTAS."
+            )
+        )
 
-        def _appliquer(a_suppr, a_signaler, a_ajouter):
-            suppr_norm = {normaliser_simple(c) for c in a_suppr}
-            if suppr_norm:
-                self.commandes_mem[:] = [c for c in self.commandes_mem if normaliser_simple(c) not in suppr_norm]
-            self.commandes_absentes_vap = set(a_signaler)
-            exist_norm = {normaliser_simple(c) for c in self.commandes_mem}
-            for n in a_ajouter:
-                if normaliser_simple(n) not in exist_norm:
-                    self.commandes_mem.append(n)
-                    exist_norm.add(normaliser_simple(n))
-            if a_suppr or a_ajouter:
-                self._marquer_modifie(8)
-            self._rafraichir_tab9()
+    def _ouvrir_editeur_binds_v19(self):
+        from binds_editor_gui import BindsEditorWindow
+        win = BindsEditorWindow(parent=self)
+        self.wait_window(win)
+        self._rafraichir_tab9()
+        self._maj_label_ptt_hotas()
 
-        VapComparePopup(self, Path(f).name, absentes, nouvelles, on_apply=_appliquer)
+    def _ouvrir_nommage_hotas_v19(self):
+        from binds_editor_gui import HotasNamingDialog
+        bm = BindsManager(chemin_catalogue=FICHIER_CATALOGUE_ED)
+        labels = charger_hotas_labels(FICHIER_HOTAS_LABELS)
+        hl = HotasListener()
+        hl.demarrer()
+        dlg = HotasNamingDialog(self, bm, labels, hl, on_saved=lambda: (self._rafraichir_tab9(), self._maj_label_ptt_hotas()))
+        self.wait_window(dlg)
+        hl.arreter()
+
+    def _generer_fiches_memo_v19(self):
+        from modules.binds_cards import generer_toutes_les_fiches
+        ptt_cfg = {
+            "hotas_actif": bool(self.var_ptt_hotas_actif.get()),
+            "hotas_device": self.var_ptt_hotas_dev.get().strip(),
+            "hotas_key": self.var_ptt_hotas_key.get().strip(),
+            "hotas_modifier_device": self.var_ptt_hotas_mod_dev.get().strip(),
+            "hotas_modifier_key": self.var_ptt_hotas_mod_key.get().strip(),
+            "mode": self.var_ptt_mode.get().strip() or "hold",
+            "clavier_secours": self.var_ptt.get().strip() or "ctrl+shift+f9",
+        }
+        try:
+            res = generer_toutes_les_fiches(ptt_config=ptt_cfg)
+        except Exception as e:
+            dialogue_choix_sombre(
+                self,
+                titre="Erreur fiches mémo",
+                entete="⛔ Impossible de générer les fiches mémo",
+                message=str(e),
+                boutons=[("ok", "Fermer", "danger")],
+                couleur_entete=PALETTE["danger_fg"],
+                largeur=540,
+            )
+            return
+
+        nb_png = len(res.get("pngs") or {})
+        choix = dialogue_choix_sombre(
+            self,
+            titre="Fiches mémo générées",
+            entete=f"✓ {nb_png} fiches PNG + 1 page HTML imprimable générées",
+            message=(
+                f"Vos fiches mémo (Vaisseau, VRS, À pied, Général et Caméra — {res['nb_entrees']} commandes au total) "
+                f"ont été enregistrées dans :\n\n  {res['dossier']}\n\n"
+                f"• Page HTML : onglets interactifs, recherche rapide et bouton « Imprimer / PDF (A4) ».\n"
+                f"• Images PNG : prêtes à afficher sur un second écran, une tablette ou un téléphone."
+            ),
+            boutons=[
+                ("html", "Ouvrir la page HTML", "accent"),
+                ("dossier", "Ouvrir le dossier (PNG)", "normal"),
+                (None, "Fermer", "normal"),
+            ],
+            couleur_entete=PALETTE["success_fg"],
+            largeur=620,
+        )
+        try:
+            if choix == "html":
+                os.startfile(str(res["html"]))
+            elif choix == "dossier":
+                os.startfile(str(res["dossier"]))
+        except Exception:
+            pass
 
     # ==========================================================================
     # CHARGEMENT / LECTURE / RÉINITIALISATION / ENREGISTREMENT GLOBAL
@@ -1866,7 +1990,6 @@ class ParametreurIAElite(tk.Tk):
         self.var_cmdr.set(self.secrets_mem.get("cmdr_name", ""))
         ch = self.secrets_mem.get("chemins", {})
         self.var_path_ed.set(ch.get("dossier_journaux_ed", ""))
-        self.var_path_va.set(ch.get("chemin_voiceattack", ""))
         self._maj_badges_chemins()
 
         # Tab 2
@@ -1885,8 +2008,17 @@ class ParametreurIAElite(tk.Tk):
         self.var_vitesse_num.set(max(-30, min(40, vit)))
         self.lbl_vitesse_val.config(text=f"{self.var_vitesse_num.get():+d} %")
 
-        # Tab 3
-        self.var_ptt.set(self.config_mem.get("raccourci_ptt", "ctrl+shift+f9"))
+        # Tab 3 (PTT HOTAS natif + clavier secours + mains libres + délais)
+        ptt = {**_CONFIG_DEFAUT["ptt"], **(self.config_mem.get("ptt") or {})}
+        self.var_ptt_hotas_actif.set(bool(ptt.get("hotas_actif", True)))
+        self.var_ptt_hotas_dev.set(str(ptt.get("hotas_device", "")))
+        self.var_ptt_hotas_key.set(str(ptt.get("hotas_key", "")))
+        self.var_ptt_hotas_mod_dev.set(str(ptt.get("hotas_modifier_device", "")))
+        self.var_ptt_hotas_mod_key.set(str(ptt.get("hotas_modifier_key", "")))
+        self.var_ptt_mode.set(str(ptt.get("mode", "hold")))
+        self.var_ptt_ml_actif.set(bool(ptt.get("mains_libres_actif", False)))
+        self.var_ptt.set(str(ptt.get("clavier_secours") or self.config_mem.get("raccourci_ptt", "ctrl+shift+f9")))
+        self._maj_label_ptt_hotas()
         dc = self.config_mem.get("delais_clavier", _CONFIG_DEFAUT["delais_clavier"])
         for cle, var_ms in self.vars_delais_ms.items():
             ms = int(round(float(dc.get(cle, _CONFIG_DEFAUT["delais_clavier"][cle])) * 1000))
@@ -1959,11 +2091,6 @@ class ParametreurIAElite(tk.Tk):
             if trouve:
                 self.var_path_ed.set(trouve)
 
-        if not valider_chemin_voiceattack(self.var_path_va.get().strip()):
-            trouve_va = detecter_voiceattack()
-            if trouve_va:
-                self.var_path_va.set(trouve_va)
-
         cmdr = self.var_cmdr.get().strip()
         if not cmdr or cmdr in ("Commandant", "VotreNomCommandant"):
             infos = detecter_infos_journaux_ed(self.var_path_ed.get().strip())
@@ -1980,7 +2107,6 @@ class ParametreurIAElite(tk.Tk):
         self.secrets_mem["cmdr_name"] = self.var_cmdr.get().strip() or "Commandant"
         self.secrets_mem["chemins"] = {
             "dossier_journaux_ed": self.var_path_ed.get().strip(),
-            "chemin_voiceattack": self.var_path_va.get().strip(),
         }
 
         # Identité & Voix
@@ -1991,8 +2117,21 @@ class ParametreurIAElite(tk.Tk):
             "vitesse": f"{self.var_vitesse_num.get():+d}%",
         }
 
-        # PTT & Délais
-        self.config_mem["raccourci_ptt"] = self.var_ptt.get().strip() or "ctrl+shift+f9"
+        # PTT & Délais (V19 HOTAS natif + clavier secours + mains libres)
+        rac_clav = self.var_ptt.get().strip() or "ctrl+shift+f9"
+        self.config_mem["raccourci_ptt"] = rac_clav
+        ptt_mem = {**_CONFIG_DEFAUT["ptt"], **(self.config_mem.get("ptt") or {})}
+        ptt_mem.update({
+            "mode": self.var_ptt_mode.get() or "hold",
+            "hotas_actif": bool(self.var_ptt_hotas_actif.get()),
+            "hotas_device": self.var_ptt_hotas_dev.get().strip(),
+            "hotas_key": self.var_ptt_hotas_key.get().strip(),
+            "hotas_modifier_device": self.var_ptt_hotas_mod_dev.get().strip(),
+            "hotas_modifier_key": self.var_ptt_hotas_mod_key.get().strip(),
+            "clavier_secours": rac_clav,
+            "mains_libres_actif": bool(self.var_ptt_ml_actif.get()),
+        })
+        self.config_mem["ptt"] = ptt_mem
         self.config_mem["delais_clavier"] = {
             cle: round(int(var_ms.get()) / 1000.0, 4) for cle, var_ms in self.vars_delais_ms.items()
         }
@@ -2108,55 +2247,81 @@ class ParametreurIAElite(tk.Tk):
             problemes.append("• Dossier des journaux Elite Dangerous introuvable.")
         elif not (glob.glob(os.path.join(d_ed, "Journal.*.log")) or os.path.isfile(os.path.join(d_ed, "Status.json"))):
             problemes.append("• Aucun fichier Journal.*.log ni Status.json trouvé dans le dossier Elite Dangerous.")
-        if not valider_chemin_voiceattack(self.var_path_va.get().strip()):
-            problemes.append("• Exécutable VoiceAttack.exe introuvable ou invalide.")
         return problemes
 
-    def _enregistrer_tout(self) -> bool:
+    def _enregistrer_tout(self, fermer_apres: bool = True) -> bool:
         problemes = self._verifier_avant_enregistrement()
         if problemes:
             msg = (
-                "Attention : certains paramètres indispensables sont manquants ou invalides :\n\n"
+                "Certains paramètres indispensables sont manquants ou invalides :\n\n"
                 + "\n".join(problemes)
                 + "\n\nIA_Elite ne pourra pas fonctionner correctement en l'état.\n"
                 "Voulez-vous enregistrer quand même ?"
             )
-            if not messagebox.askyesno("Configuration incomplète", msg, icon="warning", parent=self):
+            rep = dialogue_choix_sombre(
+                self,
+                titre="Configuration incomplète",
+                entete="⚠ Paramètres incomplets détectés",
+                message=msg,
+                boutons=[("oui", "Enregistrer quand même", "accent"), (None, "Corriger", "normal")],
+                couleur_entete="#FFC857",
+                largeur=560,
+            )
+            if rep != "oui":
                 return False
 
         try:
             self._collecter_ui_vers_memoire()
-            ecrire_json_atomique(FICHIER_SECRETS, self.secrets_mem, backup=True)
+            ecrire_json_atomique(FICHIER_SECRETS, self.secrets_mem, backup=False)
             ecrire_json_atomique(FICHIER_CONFIG, self.config_mem, backup=True)
-            if 8 in self._dirty_tabs or not FICHIER_COMMANDES.exists():
-                sauvegarder_commandes_vaisseau(self.commandes_mem)
         except Exception as e:
-            messagebox.showerror("Erreur d'enregistrement", f"Impossible d'enregistrer la configuration :\n{e}", parent=self)
+            dialogue_choix_sombre(
+                self,
+                titre="Erreur d'enregistrement",
+                entete="⛔ Impossible d'enregistrer la configuration",
+                message=str(e),
+                boutons=[("ok", "Fermer", "danger")],
+                couleur_entete=PALETTE["danger_fg"],
+                largeur=540,
+            )
             return False
 
         self._dirty_tabs.clear()
         self._maj_indicateurs_sidebar()
         self.lbl_status_global.config(text="● Configuration enregistrée", fg=PALETTE["success_fg"])
-        messagebox.showinfo(
-            "Configuration enregistrée",
-            "Votre configuration IA_Elite a été enregistrée avec succès (sauvegardes .bak créées).",
-            parent=self,
+        dialogue_choix_sombre(
+            self,
+            titre="Configuration enregistrée",
+            entete="✓ Configuration IA_Elite enregistrée",
+            message="Vos réglages ont été enregistrés avec succès (sauvegardes .bak créées).",
+            boutons=[("ok", "OK", "accent")],
+            couleur_entete=PALETTE["success_fg"],
+            largeur=500,
         )
+        if fermer_apres and self.winfo_exists():
+            self.destroy()
         return True
 
     def _on_fermer(self):
         if not self._dirty_tabs:
             self.destroy()
             return
-        rep = messagebox.askyesnocancel(
-            "Modifications non enregistrées",
-            "Vous avez des modifications non enregistrées.\nVoulez-vous les enregistrer avant de quitter ?",
-            parent=self,
+        rep = dialogue_choix_sombre(
+            self,
+            titre="Modifications non enregistrées",
+            entete="⚠ Vous avez des modifications non enregistrées",
+            message="Voulez-vous enregistrer vos réglages avant de quitter le Paramétreur ?",
+            boutons=[
+                ("save", "Enregistrer et quitter", "accent"),
+                ("quit", "Quitter sans enregistrer", "danger"),
+                (None, "Annuler", "normal"),
+            ],
+            couleur_entete="#FFC857",
+            largeur=560,
         )
-        if rep is True:
-            if self._enregistrer_tout():
-                self.destroy()
-        elif rep is False:
+        if rep == "save":
+            self._enregistrer_tout(fermer_apres=True)
+        elif rep == "quit":
             self.destroy()
 
 

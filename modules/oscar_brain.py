@@ -36,12 +36,25 @@ from modules.telemetry_ed import (
 
 _client_openai = None
 
+_MSG_SANS_CLE_OPENAI = (
+    "Cette fonction nécessite une clé API OpenAI. "
+    "Ajoutez-la dans le Paramétreur, onglet 1, ou utilisez les fonctions locales gratuites."
+)
 
-def get_openai_client() -> OpenAI:
-    """Initialise et retourne le client OpenAI."""
+
+def cle_openai_configuree() -> bool:
+    """Retourne True si une clé API OpenAI exploitable est renseignée."""
+    cle = str(CLE_API_OPENAI or "").strip()
+    return bool(cle and "VOTRE_CLE" not in cle)
+
+
+def get_openai_client() -> OpenAI | None:
+    """Initialise et retourne le client OpenAI, ou None si aucune clé n'est configurée (mode local 0 €)."""
     global _client_openai
+    if not cle_openai_configuree():
+        return None
     if _client_openai is None:
-        _client_openai = OpenAI(api_key=CLE_API_OPENAI)
+        _client_openai = OpenAI(api_key=CLE_API_OPENAI.strip())
     return _client_openai
 
 
@@ -307,8 +320,11 @@ def charger_journal_de_bord() -> str:
 
 
 def generer_accueil_initial(memoire_long_terme: str) -> str:
-    """Génère la première phrase d'accueil sarcastique au lancement."""
+    """Génère la première phrase d'accueil sarcastique au lancement (ou message local si sans clé OpenAI)."""
     client = get_openai_client()
+    if client is None:
+        print("[IA] Mode local autonome (sans clé API OpenAI) : Antisèche, HUD, Mode Photo, Alertes, Navigation proactive et Dictée/Épellation actifs.")
+        return f"{NOM_IA} en ligne en mode local, Commandant. Les fonctions sans clé API sont actives."
     try:
         etat_initial = analyser_journaux_locaux()
         v_init = etat_initial.get("vaisseau_actif", {})
@@ -757,6 +773,8 @@ def executer_echange_openai(
 ) -> str:
     """Interroge OpenAI avec Function Calling et résout les éventuels appels d'outils."""
     client = get_openai_client()
+    if client is None:
+        return _MSG_SANS_CLE_OPENAI
     systeme_actuel = lire_systeme_actuel_rapide()
     instructions = construire_instructions_systeme(
         memoire_long_terme,
@@ -888,6 +906,9 @@ def executer_echange_vision_openai(
 ) -> str:
     """Transmet uniquement le texte de l'analyse visuelle locale (Ollama) à Oscar (0 token image)."""
     client = get_openai_client()
+    if client is None:
+        # En mode 100 % local avec Ollama Vision (sans clé OpenAI), restitue directement la description Ollama
+        return (analyse_visuelle or "Analyse visuelle locale terminée.").strip()
     instructions_vision = _construire_instructions_vision_ed(memoire_long_terme, vision_directe=False)
 
     contexte_txt = bloc_contexte_scientifique or (
@@ -929,6 +950,11 @@ def executer_echange_vision_directe_openai(
     Retourne (reponse_vocale_propre, resume_hud).
     """
     client = get_openai_client()
+    if client is None:
+        return (
+            "La Vision OpenAI nécessite une clé API OpenAI dans le Paramétreur, ou basculez sur Ollama local dans l'onglet 5.",
+            "",
+        )
     modele_oa = str(VISION_CONFIG.get("modele_openai", "gpt-4o-mini")).strip() or "gpt-4o-mini"
     detail_oa = str(VISION_CONFIG.get("detail_openai", "high")).strip().lower()
     if detail_oa not in ("low", "high", "auto"):
@@ -981,6 +1007,8 @@ def executer_echange_vision_directe_openai(
 
 def sauvegarder_journal_async(ech_pilote: str, ech_ia: str, memoire_actuelle: str, on_maj_memoire_func=None):
     """Met à jour le journal de bord de manière asynchrone via un résumé condensé."""
+    if not cle_openai_configuree():
+        return
     def _tache():
         try:
             client = get_openai_client()

@@ -6,6 +6,19 @@
     "vitesse": "+8%"
   },
   "raccourci_ptt": "ctrl+shift+f9",
+  "ptt": {
+    "mode": "hold",
+    "hotas_actif": true,
+    "hotas_device": "T16000M",
+    "hotas_key": "Joy_3",
+    "hotas_modifier_device": "",
+    "hotas_modifier_key": "",
+    "clavier_secours": "ctrl+shift+f9",
+    "mains_libres_actif": true,
+    "mains_libres_seuil_rms": 0.018,
+    "mains_libres_silence_fin_s": 1.1,
+    "toggle_timeout_max_s": 25.0
+  },
   "delais_clavier": {
     "delai_apres_ptt_relachement": 0.06,
     "delai_frappe_down": 0.025,
@@ -446,7 +459,6 @@
     "autoriser_plein_ecran": false,
     "autoriser_ollama_distant": false,
     "verifier_ath_photo": true,
-    "commande_va_masquer_ath": "Désactiver ATH",
     "delai_apres_masquage_ath": 3.5,
     "reactiver_ath_apres_photo": true,
     "delai_masquage_hud_oscar": 0.15,

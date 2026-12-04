@@ -1,14 +1,19 @@
-﻿# Script post-installation IA_Elite (v18.0) — Mode non-administrateur
+﻿# Script post-installation IA_Elite (v19.0) — Mode non-administrateur (100 % autonome)
 param(
-    [Parameter(Mandatory=$true)][string]$AppDir,
-    [string]$VoiceAttackPath = ""
+    [Parameter(Mandatory=$true)][string]$AppDir
 )
 
 $ErrorActionPreference = "Stop"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
+function Wait-IfInteractive {
+    if ([Environment]::UserInteractive -and -not [Console]::IsInputRedirected) {
+        try { Read-Host "Appuyez sur Entrée pour fermer" | Out-Null } catch {}
+    }
+}
+
 Write-Host "=================================================================" -ForegroundColor DarkYellow
-Write-Host "   IA_Elite v18.0 — Préparation de l'environnement Python" -ForegroundColor Yellow
+Write-Host "   IA_Elite v19.0 — Préparation de l'environnement Python" -ForegroundColor Yellow
 Write-Host "=================================================================" -ForegroundColor DarkYellow
 Write-Host ""
 
@@ -43,18 +48,27 @@ if (-not $pythonExe) {
     Write-Host "[1/5] Python 3.10+ introuvable. Téléchargement de Python 3.11.9 (mode utilisateur)..." -ForegroundColor Cyan
     $pyInstaller = Join-Path $env:TEMP "python-3.11.9-amd64.exe"
     Invoke-WebRequest -Uri "https://www.python.org/ftp/python/3.11.9/python-3.11.9-amd64.exe" -OutFile $pyInstaller -UseBasicParsing
+    # Vérification de la signature numérique Authenticode officielle Python Software Foundation (Audit M1)
+    $sig = Get-AuthenticodeSignature -FilePath $pyInstaller
+    if ($sig.Status -ne "Valid" -or ($sig.SignerCertificate.Subject -notlike "*Python Software Foundation*")) {
+        Remove-Item $pyInstaller -Force -ErrorAction SilentlyContinue
+        Write-Host "[ERREUR] Signature numérique de l'installeur Python invalide ou non officielle ($($sig.Status)). Installation annulée." -ForegroundColor Red
+        Wait-IfInteractive
+        exit 1
+    }
+    Write-Host "      Signature Authenticode Python Software Foundation validée." -ForegroundColor Green
     Write-Host "      Installation silencieuse de Python 3.11.9 (sans droits admin)..." -ForegroundColor Cyan
     $proc = Start-Process -FilePath $pyInstaller -ArgumentList "/quiet InstallAllUsers=0 PrependPath=1 Include_test=0 Include_tcltk=1 SimpleInstall=1" -Wait -PassThru
     Remove-Item $pyInstaller -Force -ErrorAction SilentlyContinue
     if ($proc.ExitCode -ne 0) {
         Write-Host "[ERREUR] L'installation de Python a échoué (code $($proc.ExitCode))." -ForegroundColor Red
-        Read-Host "Appuyez sur Entrée pour fermer"
+        Wait-IfInteractive
         exit 1
     }
     $pythonExe = Find-Python310Plus
     if (-not $pythonExe) {
         Write-Host "[ERREUR] Python installé mais introuvable dans le PATH." -ForegroundColor Red
-        Read-Host "Appuyez sur Entrée pour fermer"
+        Wait-IfInteractive
         exit 1
     }
 }
@@ -96,7 +110,7 @@ $code1 = $LASTEXITCODE
 Remove-Item $reqPass1 -Force -ErrorAction SilentlyContinue
 if ($code1 -ne 0) {
     Write-Host "[ERREUR] Échec de l'installation des dépendances principales (code $code1)." -ForegroundColor Red
-    Read-Host "Appuyez sur Entrée pour fermer"
+    Wait-IfInteractive
     exit $code1
 }
 
@@ -104,18 +118,18 @@ Write-Host "[4/5] Installation de faster-whisper (mode compatible Python 3.10-3.
 & $venvPy -m pip install --no-deps "faster-whisper>=1.0.0"
 if ($LASTEXITCODE -ne 0) {
     Write-Host "[ERREUR] Échec de l'installation de faster-whisper." -ForegroundColor Red
-    Read-Host "Appuyez sur Entrée pour fermer"
+    Wait-IfInteractive
     exit 1
 }
 
 # Dépendance optionnelle onnxruntime (non bloquante si pas de wheel pour Python 3.15)
 & $venvPy -m pip install --only-binary=:all: onnxruntime --quiet 2>$null | Out-Null
 
-# Vérification finale des imports critiques
+# Vérification finale des imports critiques (incluant Pillow pour les fiches mémo PNG et Vision)
 & $venvPy -c "import requests, PIL, openai, edge_tts, sounddevice, keyboard, win32clipboard; print('[OK] Imports critiques validés.')"
 if ($LASTEXITCODE -ne 0) {
     Write-Host "[ERREUR] Certains modules Python critiques sont manquants après installation." -ForegroundColor Red
-    Read-Host "Appuyez sur Entrée pour fermer"
+    Wait-IfInteractive
     exit 1
 }
 
@@ -125,7 +139,7 @@ New-Item -ItemType Directory -Force -Path $dataDir | Out-Null
 
 $copiesInitiales = @(
     @((Join-Path $AppDir "defaults\config_oscar.json"), (Join-Path $dataDir "config_oscar.json")),
-    @((Join-Path $AppDir "data\commandes_vaisseau.txt"), (Join-Path $dataDir "commandes_vaisseau.txt")),
+    @((Join-Path $AppDir "data\actions_ed.json"), (Join-Path $dataDir "actions_ed.json")),
     @((Join-Path $AppDir "data\personnalites.json"), (Join-Path $dataDir "personnalites.json")),
     @((Join-Path $AppDir "data\codex_ed.json"), (Join-Path $dataDir "codex_ed.json"))
 )
@@ -135,5 +149,5 @@ foreach ($pair in $copiesInitiales) {
     }
 }
 
-Write-Host "[5/5] Environnement IA_Elite prêt !" -ForegroundColor Green
+Write-Host "[5/5] Environnement IA_Elite v19.0 prêt !" -ForegroundColor Green
 exit 0

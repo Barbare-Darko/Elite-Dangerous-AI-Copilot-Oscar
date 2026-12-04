@@ -50,7 +50,6 @@ from modules.codex_ed import (
     construire_dossier_codex_vision
 )
 from modules.config_loader import (
-    CHEMIN_VOICEATTACK,
     CLE_API_OPENAI,
     DOSSIER_JOURNAUX_ED,
     DOSSIER_PHOTOS_ED,
@@ -1145,35 +1144,39 @@ def _generer_chemin_photo(dossier_photos: str) -> str:
     return candidat
 
 
-def _declencher_commande_va_ath(nom_commande: str) -> bool:
-    """Envoie la commande VoiceAttack pour masquer/afficher l'ATH (ex: 'Désactiver ATH')."""
-    if not nom_commande or not os.path.exists(CHEMIN_VOICEATTACK):
-        print(f"[Vision/Photo] VoiceAttack introuvable ou commande vide ({nom_commande}).")
-        return False
+def _declencher_bascule_ath_natif(executeur_ed=None, libelle: str = "Désactiver ATH") -> bool:
+    """Envoie la touche DirectInput native FreeCamToggleHUD (sans VoiceAttack) pour masquer/rétablir l'ATH caméra."""
     try:
-        print(f"[Vision/Photo] Exécution VoiceAttack : {nom_commande}")
-        subprocess.Popen([CHEMIN_VOICEATTACK, "-command", nom_commande])
-        return True
+        ex = executeur_ed
+        if ex is None:
+            from modules.ed_executor import EdExecutor
+            ex = EdExecutor()
+        res = ex.executer_tag("FreeCamToggleHUD", ordre_affiche=libelle)
+        if res.succes:
+            print(f"[Vision/Photo] Bascule ATH native ({libelle}) -> {res.touche_lisible}")
+            return True
+        print(f"[Vision/Photo] Impossible de basculer l'ATH ({libelle}) : {res.erreur}")
+        return False
     except Exception as e:
-        print(f"[Vision/Photo] Erreur lancement VoiceAttack ({nom_commande}) : {e}")
+        print(f"[Vision/Photo] Erreur bascule ATH native ({libelle}) : {e}")
         return False
 
 
-def prendre_photo_jeu(hud=None) -> dict:
+def prendre_photo_jeu(hud=None, executeur_ed=None) -> dict:
     """Capture et enregistre une photo pleine résolution dans le dossier Photos ED (0 jeton OpenAI).
 
-    - Masque temporairement le HUD d'Oscar s'il était affiché.
-    - Détecte via Ollama si les commandes ATH (mode caméra) sont visibles ;
-      si oui, désactive l'ATH via VoiceAttack et reprend la photo en résolution native.
+    - Masque temporairement le HUD d'Oscar (et l'antisèche Mode B) s'ils étaient affichés.
+    - Détecte via Vision si les commandes ATH (mode caméra) sont visibles ;
+      si oui, bascule l'ATH directement via DirectInput (FreeCamToggleHUD) sans VoiceAttack.
     - Enregistre le PNG en résolution initiale, réaffiche le HUD d'Oscar si besoin,
       puis libère immédiatement la mémoire RAM et VRAM.
     """
     t0 = time.time()
     hud_etait_visible = bool(hud and hasattr(hud, "est_visible") and hud.est_visible())
+    antiseche_etait_visible = bool(hud and hasattr(hud, "est_antiseche_visible") and hud.est_antiseche_visible())
     delai_hud = max(0.05, float(VISION_CONFIG.get("delai_masquage_hud_oscar", 0.15)))
-    # La détection IA des commandes ATH n'est exécutée que si la vision Ollama est activée
+    # La détection IA des commandes ATH n'est exécutée que si la vision est activée
     verifier_ath = bool(VISION_CONFIG.get("actif", False)) and bool(VISION_CONFIG.get("verifier_ath_photo", True))
-    cmd_masquer_ath = str(VISION_CONFIG.get("commande_va_masquer_ath", "Désactiver ATH")).strip()
     delai_ath = max(0.2, float(VISION_CONFIG.get("delai_apres_masquage_ath", 3.5)))
     reactiver_ath = bool(VISION_CONFIG.get("reactiver_ath_apres_photo", True))
 
@@ -1183,7 +1186,7 @@ def prendre_photo_jeu(hud=None) -> dict:
 
     try:
         # 1. Masquage temporaire du HUD Oscar pour ne pas apparaître sur la photo
-        if hud_etait_visible:
+        if hud_etait_visible or antiseche_etait_visible:
             hud.masquer()
             time.sleep(delai_hud)
 
@@ -1197,18 +1200,18 @@ def prendre_photo_jeu(hud=None) -> dict:
                 avertissement_ollama = info_ath
                 print(f"[Vision/Photo] Vérification ATH ignorée ({info_ath}).")
             elif ath_present is True:
-                print(f"[Vision/Photo] Commandes ATH détectées ({info_ath}) -> masquage ATH et nouvelle capture...")
+                print(f"[Vision/Photo] Commandes ATH détectées ({info_ath}) -> masquage ATH natif et nouvelle capture...")
                 liberer_memoire_vision(img_native)
                 img_native = None
 
-                if _declencher_commande_va_ath(cmd_masquer_ath):
+                if _declencher_bascule_ath_natif(executeur_ed=executeur_ed, libelle="Désactiver ATH"):
                     ath_masque = True
                     print(f"[Vision/Photo] Attente {delai_ath}s pour disparition complète du rappel IU...")
                     time.sleep(delai_ath)
                 img_native, meta = capturer_ecran_jeu()
 
                 if ath_masque and reactiver_ath:
-                    _declencher_commande_va_ath("Activer ATH")
+                    _declencher_bascule_ath_natif(executeur_ed=executeur_ed, libelle="Activer ATH")
 
         # 4. Sauvegarde en résolution native initiale (PNG sans perte)
         chemin_photo = _generer_chemin_photo(DOSSIER_PHOTOS_ED)

@@ -1,4 +1,4 @@
-"""Lanceur global graphique IA_Elite (v18.0) — Point d'entrée unique Menu Démarrer / Bureau."""
+"""Lanceur global graphique IA_Elite (v19.0) — Point d'entrée unique Menu Démarrer / Bureau."""
 
 import os
 import subprocess
@@ -9,11 +9,9 @@ from tkinter import messagebox
 
 from modules.config_loader import (
     BASE_DIR,
-    CHEMIN_VOICEATTACK,
     CMDR_NAME,
     DATA_ROOT,
     NOM_IA,
-    valider_chemin_voiceattack,
 )
 from modules.gui_helpers import (
     activer_barre_titre_sombre,
@@ -42,7 +40,7 @@ class LanceurIAElite(tk.Tk):
 
     def __init__(self):
         super().__init__()
-        self.title("IA_Elite — Lanceur (v18.0)")
+        self.title("IA_Elite — Lanceur (v19.0)")
         self.geometry("560x440")
         self.resizable(False, False)
         self.configure(bg=PALETTE["bg"])
@@ -75,7 +73,7 @@ class LanceurIAElite(tk.Tk):
         self._gros_bouton(
             body,
             titre=">  Lancer IA_Elite",
-            sous_titre="Démarre votre copilote vocal et VoiceAttack (mode non-administrateur)",
+            sous_titre="Démarre votre copilote vocal 100 % autonome (DirectInput natif)",
             command=self._lancer_copilote,
             primaire=True,
         )
@@ -87,9 +85,9 @@ class LanceurIAElite(tk.Tk):
         )
         self._gros_bouton(
             body,
-            titre="⌨  Synchroniser les touches (sync_binds)",
-            sous_titre="Crée ou met à jour votre profil Elite _IA_Elite sans modifier vos touches",
-            command=self._lancer_sync_binds,
+            titre="⌨  Atelier Commandes & Binds (HOTAS / Voix)",
+            sous_titre="Configure vos touches Primary/Secondary par domaine, noms de boutons HOTAS et profils _IA_Elite",
+            command=self._lancer_atelier_binds,
         )
 
         # Pied de fenêtre
@@ -106,7 +104,7 @@ class LanceurIAElite(tk.Tk):
         lnk_data.pack(side="left", padx=6, pady=12)
         lnk_data.bind("<Button-1>", lambda _e: ouvrir_dossier_explorateur(str(DATA_ROOT)))
 
-        tk.Label(footer, text="v18.0 — FR", bg=PALETTE["sidebar"], fg=PALETTE["muted"], font=("Segoe UI", 9)).pack(side="right", padx=20, pady=12)
+        tk.Label(footer, text="v19.0 — FR (Autonome)", bg=PALETTE["sidebar"], fg=PALETTE["muted"], font=("Segoe UI", 9)).pack(side="right", padx=20, pady=12)
 
     def _gros_bouton(self, parent, titre: str, sous_titre: str, command, primaire: bool = False):
         bg = PALETTE["accent"] if primaire else PALETTE["card"]
@@ -134,7 +132,7 @@ class LanceurIAElite(tk.Tk):
             w.bind("<Button-1>", lambda _e: command())
 
     def _lancer_copilote(self):
-        """Ouvre la Console de bord IA_Elite (qui pilote IA_Elite.py et VoiceAttack proprement)."""
+        """Ouvre la Console de bord IA_Elite (mode autonome v19)."""
         pyw = _python_exec(gui=True)
         script = BASE_DIR / "console_gui.py"
         if not script.is_file():
@@ -157,9 +155,9 @@ class LanceurIAElite(tk.Tk):
         pyw = _python_exec(gui=True)
         subprocess.Popen([pyw, str(BASE_DIR / "config_gui.py")], cwd=str(BASE_DIR))
 
-    def _lancer_sync_binds(self):
-        from sync_binds_gui import SyncBindsWindow
-        SyncBindsWindow(parent=self)
+    def _lancer_atelier_binds(self):
+        from binds_editor_gui import BindsEditorWindow
+        BindsEditorWindow(parent=self)
 
     def _ouvrir_doc(self):
         ok, msg = ouvrir_documentation()

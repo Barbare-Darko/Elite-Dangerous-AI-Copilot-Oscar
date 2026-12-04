@@ -1,4 +1,4 @@
-"""Assistant de première configuration IA_Elite (v18.0 — 3 étapes guidées post-installation)."""
+"""Assistant de première configuration IA_Elite (v19.0 — 3 étapes guidées, 100 % sans VoiceAttack)."""
 
 import copy
 import json
@@ -10,32 +10,32 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import messagebox
 
+from binds_editor_gui import BindsEditorWindow
 from modules.config_loader import (
     BASE_DIR,
+    FICHIER_CONFIG,
     FICHIER_SECRETS,
+    _CONFIG_DEFAUT,
     _SECRETS_DEFAUT,
     ecrire_json_atomique,
-    valider_chemin_voiceattack,
 )
 from modules.gui_helpers import (
     activer_barre_titre_sombre,
     detecter_dossier_journaux_ed,
     detecter_gpu_nvidia,
     detecter_infos_journaux_ed,
-    detecter_voiceattack,
     ouvrir_documentation,
-    ouvrir_dossier_explorateur,
     tester_cle_openai,
 )
 from modules.gui_popups import PALETTE, _bouton
-from sync_binds_gui import SyncBindsWindow
+from modules.hotas_input import HotasListener, lister_peripheriques_hotas
 
 
-def _charger_secrets() -> dict:
-    res = copy.deepcopy(_SECRETS_DEFAUT)
-    if FICHIER_SECRETS.exists():
+def _charger_json_local(chemin: Path, defaut: dict) -> dict:
+    res = copy.deepcopy(defaut)
+    if chemin.exists():
         try:
-            lu = json.loads(FICHIER_SECRETS.read_text(encoding="utf-8"))
+            lu = json.loads(chemin.read_text(encoding="utf-8"))
             if isinstance(lu, dict):
                 res.update(lu)
         except Exception:
@@ -44,28 +44,29 @@ def _charger_secrets() -> dict:
 
 
 class SetupWizardIAElite(tk.Tk):
-    """Assistant de première configuration en 3 étapes (Clé API -> sync_binds -> VoiceAttack & Fin)."""
+    """Assistant de première configuration en 3 étapes (Clé API -> Commandes & Binds -> Bouton PTT HOTAS & Fin)."""
 
-    def __init__(self, va_path_override: str = ""):
+    def __init__(self):
         super().__init__()
-        self.title("IA_Elite — Assistant de première configuration (v18.0)")
-        self.geometry("760x570")
+        self.title("IA_Elite — Assistant de première configuration (v19.0 Autonome)")
+        self.geometry("760x580")
         self.resizable(False, False)
         self.configure(bg=PALETTE["bg"])
         activer_barre_titre_sombre(self)
 
-        self.secrets = _charger_secrets()
+        self.secrets = _charger_json_local(FICHIER_SECRETS, _SECRETS_DEFAUT)
+        self.config_mem = _charger_json_local(FICHIER_CONFIG, _CONFIG_DEFAUT)
         self._step = 0
-        self._exit_code = 1  # 1 = annulé/fermé en cours de route, 0 = terminé proprement
+        self._exit_code = 1
         self._frames: list[tk.Frame] = []
         self._pills: list[tk.Label] = []
 
         # Détections automatiques préalables
         self.path_ed = detecter_dossier_journaux_ed() or self.secrets.get("chemins", {}).get("dossier_journaux_ed", "")
-        self.path_va = va_path_override or detecter_voiceattack() or self.secrets.get("chemins", {}).get("chemin_voiceattack", "")
         infos_ed = detecter_infos_journaux_ed(self.path_ed)
         self.cmdr_nom = infos_ed.get("cmdr") or self.secrets.get("cmdr_name") or "Commandant"
         self.has_nvidia, self.gpu_label = detecter_gpu_nvidia()
+        self.hotas_detectes = lister_peripheriques_hotas()
 
         self._construire_squelette()
         self._build_step1()
@@ -74,14 +75,13 @@ class SetupWizardIAElite(tk.Tk):
         self._afficher_step(0)
 
     def _construire_squelette(self):
-        # En-tête pleine largeur + stepper 3 étapes
         hdr = tk.Frame(self, bg=PALETTE["sidebar"])
         hdr.pack(fill="x")
-        tk.Label(hdr, text="Bienvenue dans IA_Elite !", bg=PALETTE["sidebar"], fg=PALETTE["text"], font=("Segoe UI", 16, "bold")).pack(anchor="w", padx=22, pady=(12, 8))
+        tk.Label(hdr, text="Bienvenue dans IA_Elite v19 (100 % autonome) !", bg=PALETTE["sidebar"], fg=PALETTE["text"], font=("Segoe UI", 16, "bold")).pack(anchor="w", padx=22, pady=(12, 8))
 
         stepper = tk.Frame(hdr, bg=PALETTE["sidebar"])
         stepper.pack(fill="x", padx=22, pady=(0, 12))
-        noms = ["1. Clé API & Chemins", "2. Touches Elite (sync_binds)", "3. VoiceAttack & Fin"]
+        noms = ["1. Clé API & Chemins", "2. Commandes & Binds", "3. Bouton PTT HOTAS & Fin"]
         for nom in noms:
             lbl = tk.Label(stepper, text=f"  {nom}  ", bg=PALETTE["card"], fg=PALETTE["muted"], font=("Segoe UI", 9), padx=10, pady=5)
             lbl.pack(side="left", padx=(0, 12))
@@ -107,7 +107,7 @@ class SetupWizardIAElite(tk.Tk):
         self._frames.append(f)
 
         tk.Label(f, text="Étape 1 — L'essentiel pour démarrer", bg=PALETTE["card"], fg=PALETTE["accent"], font=("Segoe UI", 12, "bold")).pack(anchor="w", padx=18, pady=(14, 2))
-        tk.Label(f, text="Renseignez votre clé API OpenAI (les chemins ont déjà été détectés automatiquement).", bg=PALETTE["card"], fg=PALETTE["muted"], font=("Segoe UI", 9)).pack(anchor="w", padx=18, pady=(0, 12))
+        tk.Label(f, text="Renseignez votre clé API OpenAI. Plus besoin de VoiceAttack : IA_Elite v19 est 100 % autonome !", bg=PALETTE["card"], fg=PALETTE["muted"], font=("Segoe UI", 9)).pack(anchor="w", padx=18, pady=(0, 12))
 
         hdr_k = tk.Frame(f, bg=PALETTE["card"])
         hdr_k.pack(fill="x", padx=18)
@@ -136,10 +136,13 @@ class SetupWizardIAElite(tk.Tk):
         tk.Label(f, text="Détections automatiques :", bg=PALETTE["card"], fg=PALETTE["muted"], font=("Segoe UI", 9, "bold")).pack(anchor="w", padx=18, pady=(0, 6))
 
         ed_ok = bool(self.path_ed and os.path.isdir(os.path.expandvars(self.path_ed)))
-        va_ok = valider_chemin_voiceattack(self.path_va)
+        hotas_txt = (
+            ", ".join(f"{d.product_name} ({d.num_buttons} btns)" for d in self.hotas_detectes)
+            if self.hotas_detectes else "Aucun HOTAS branché (clavier de secours actif)"
+        )
         recap = [
             ("Dossier journaux Elite Dangerous", self.path_ed or "Non détecté (configurable dans le Paramétreur)", ed_ok),
-            ("Exécutable VoiceAttack", self.path_va or "Non détecté", va_ok),
+            ("Contrôleurs HOTAS / Joysticks (DirectInput 8)", hotas_txt, bool(self.hotas_detectes)),
             ("Commandant & Matériel", f"CMDR {self.cmdr_nom}   |   {self.gpu_label}", True),
         ]
         for titre, val, ok in recap:
@@ -148,15 +151,15 @@ class SetupWizardIAElite(tk.Tk):
             top = tk.Frame(box, bg="#131822")
             top.pack(fill="x", padx=12, pady=(6, 0))
             tk.Label(top, text=titre, bg="#131822", fg=PALETTE["text"], font=("Segoe UI", 9, "bold")).pack(side="left")
-            tk.Label(top, text="● Trouvé" if ok else "● À vérifier", bg="#131822", fg=PALETTE["success_fg"] if ok else PALETTE["warn_fg"], font=("Segoe UI", 8)).pack(side="right")
+            tk.Label(top, text="● Détecté" if ok else "● Optionnel / À vérifier", bg="#131822", fg=PALETTE["success_fg"] if ok else PALETTE["warn_fg"], font=("Segoe UI", 8)).pack(side="right")
             tk.Label(box, text=val, bg="#131822", fg=PALETTE["muted"], font=("Segoe UI", 8), anchor="w").pack(fill="x", padx=12, pady=(2, 6))
 
     def _build_step2(self):
         f = tk.Frame(self.body, bg=PALETTE["card"], highlightbackground=PALETTE["border"], highlightthickness=1)
         self._frames.append(f)
 
-        tk.Label(f, text="Étape 2 — Synchroniser vos touches Elite Dangerous", bg=PALETTE["card"], fg=PALETTE["accent"], font=("Segoe UI", 12, "bold")).pack(anchor="w", padx=18, pady=(14, 4))
-        tk.Label(f, text="Pour qu'IA_Elite puisse piloter votre vaisseau à la voix, il doit connaître vos raccourcis clavier.", bg=PALETTE["card"], fg=PALETTE["muted"], font=("Segoe UI", 9)).pack(anchor="w", padx=18, pady=(0, 12))
+        tk.Label(f, text="Étape 2 — Configurer vos Commandes & Binds Elite Dangerous", bg=PALETTE["card"], fg=PALETTE["accent"], font=("Segoe UI", 12, "bold")).pack(anchor="w", padx=18, pady=(14, 4))
+        tk.Label(f, text="IA_Elite lit automatiquement vos 1 à 4 fichiers .binds actifs et remplit les raccourcis <Secondary> manquants.", bg=PALETTE["card"], fg=PALETTE["muted"], font=("Segoe UI", 9)).pack(anchor="w", padx=18, pady=(0, 12))
 
         safe = tk.Frame(f, bg="#13261E", highlightbackground="#2E6B47", highlightthickness=1)
         safe.pack(fill="x", padx=18, pady=(0, 18))
@@ -164,50 +167,77 @@ class SetupWizardIAElite(tk.Tk):
         tk.Label(
             safe,
             text='• Votre fichier .binds original n\'est JAMAIS modifié (une copie dédiée "_IA_Elite" est créée).\n'
-                 "• Seules les cases secondaires libres sont complétées, avec détection automatique des conflits.",
+                 "• Vous pouvez aussi renommer vos boutons HOTAS à la volée pour l'antisèche vocale et le HUD !",
             bg="#13261E", fg="#C6F6D5", font=("Segoe UI", 8), justify="left"
         ).pack(anchor="w", padx=12, pady=(0, 8))
 
-        _bouton(f, ">  Ouvrir l'assistant sync_binds", self._ouvrir_sync_binds, accent=True).pack(pady=10, ipadx=18, ipady=6)
+        _bouton(f, "⌨  Ouvrir l'Atelier Commandes & Binds", self._ouvrir_editeur_binds, accent=True).pack(pady=10, ipadx=18, ipady=6)
 
         st_box = tk.Frame(f, bg="#131822", highlightbackground=PALETTE["border"], highlightthickness=1)
         st_box.pack(fill="x", padx=18, pady=(16, 12))
         self.lbl_sync_stat = tk.Label(
-            st_box, text="Statut : En attente (vous pourrez aussi faire cette étape plus tard depuis le Lanceur IA_Elite).",
+            st_box, text="Statut : Optionnel (vous pourrez aussi ouvrir cet atelier à tout moment depuis le Lanceur).",
             bg="#131822", fg=PALETTE["muted"], font=("Segoe UI", 8)
         )
-        self.lbl_sync_stat.pack(anchor="w", padx=12, pady=(8, 2))
-        tk.Label(
-            st_box, text="Rappel : si vous utilisez plusieurs profils (Général, Vaisseau, VRS, À pied), pensez à tous les synchroniser.",
-            bg="#131822", fg=PALETTE["warn_fg"], font=("Segoe UI", 8)
-        ).pack(anchor="w", padx=12, pady=(0, 8))
+        self.lbl_sync_stat.pack(anchor="w", padx=12, pady=10)
 
     def _build_step3(self):
         f = tk.Frame(self.body, bg=PALETTE["card"], highlightbackground=PALETTE["border"], highlightthickness=1)
         self._frames.append(f)
 
-        tk.Label(f, text="Étape 3 — Derniers réglages dans VoiceAttack (2 minutes)", bg=PALETTE["card"], fg=PALETTE["accent"], font=("Segoe UI", 12, "bold")).pack(anchor="w", padx=18, pady=(14, 4))
-        tk.Label(f, text="IA_Elite est prêt ! Il ne reste que 2 réglages rapides à faire dans VoiceAttack :", bg=PALETTE["card"], fg=PALETTE["muted"], font=("Segoe UI", 9)).pack(anchor="w", padx=18, pady=(0, 12))
+        tk.Label(f, text="Étape 3 — Choisir votre bouton Push-To-Talk (HOTAS) & Terminer", bg=PALETTE["card"], fg=PALETTE["accent"], font=("Segoe UI", 12, "bold")).pack(anchor="w", padx=18, pady=(14, 4))
+        tk.Label(f, text="Choisissez le bouton de votre HOTAS qui servira à parler à votre copilote (comme une radio de bord).", bg=PALETTE["card"], fg=PALETTE["muted"], font=("Segoe UI", 9)).pack(anchor="w", padx=18, pady=(0, 12))
 
-        b1 = tk.Frame(f, bg="#131822", highlightbackground=PALETTE["border"], highlightthickness=1)
-        b1.pack(fill="x", padx=18, pady=4)
-        b1_l = tk.Frame(b1, bg="#131822")
-        b1_l.pack(side="left", fill="x", expand=True, padx=12, pady=8)
-        tk.Label(b1_l, text="1. Importer le profil IA_Elite (.vap) dans VoiceAttack", bg="#131822", fg=PALETTE["text"], font=("Segoe UI", 9, "bold")).pack(anchor="w")
-        tk.Label(b1_l, text="Dans VoiceAttack : cliquez sur l'icône Profil -> Importer un profil -> sélectionnez le .vap.", bg="#131822", fg=PALETTE["muted"], font=("Segoe UI", 8), wraplength=440, justify="left").pack(anchor="w")
-        _bouton(b1, "Ouvrir dossier .vap", lambda: ouvrir_dossier_explorateur(str(BASE_DIR / "data"))).pack(side="right", padx=12, pady=10)
+        ptt_cfg = {**_CONFIG_DEFAUT["ptt"], **(self.config_mem.get("ptt") or {})}
+        self._ptt_dev = str(ptt_cfg.get("hotas_device", "T16000M"))
+        self._ptt_key = str(ptt_cfg.get("hotas_key", "Joy_3"))
 
-        b2 = tk.Frame(f, bg="#131822", highlightbackground=PALETTE["border"], highlightthickness=1)
-        b2.pack(fill="x", padx=18, pady=6)
-        tk.Label(b2, text="2. Affecter votre bouton Push-To-Talk (HOTAS / clavier)", bg="#131822", fg=PALETTE["text"], font=("Segoe UI", 9, "bold")).pack(anchor="w", padx=12, pady=(8, 2))
-        tk.Label(b2, text="Dans VoiceAttack, éditez COM_IA_ON et COM_IA_OFF pour choisir votre bouton de micro.", bg="#131822", fg=PALETTE["muted"], font=("Segoe UI", 8)).pack(anchor="w", padx=12)
-        tk.Label(b2, text="(Rappel : lancez toujours VoiceAttack en mode normal, jamais en Administrateur.)", bg="#131822", fg=PALETTE["warn_fg"], font=("Segoe UI", 8)).pack(anchor="w", padx=12, pady=(2, 8))
+        b1 = tk.Frame(f, bg="#131822", highlightbackground=PALETTE["accent"], highlightthickness=1)
+        b1.pack(fill="x", padx=18, pady=6)
+        tk.Label(b1, text="Bouton Push-To-Talk (COM IA) :", bg="#131822", fg=PALETTE["text"], font=("Segoe UI", 9, "bold")).pack(anchor="w", padx=12, pady=(10, 4))
+        row_p = tk.Frame(b1, bg="#131822")
+        row_p.pack(fill="x", padx=12, pady=(0, 10))
+        self.lbl_ptt_wiz = tk.Label(
+            row_p, text=f"{self._ptt_dev} : {self._ptt_key}" if self._ptt_key else "Non configuré (clavier Ctrl+Maj+F9)",
+            bg="#0D1015", fg="#4CE08A", font=("Consolas", 10, "bold"), padx=12, pady=6, width=32, anchor="w",
+        )
+        self.lbl_ptt_wiz.pack(side="left", padx=(0, 10))
+        self.btn_cap_wiz = _bouton(row_p, "● Capturer mon bouton HOTAS...", self._capturer_ptt_wiz, accent=True)
+        self.btn_cap_wiz.pack(side="left")
 
-        tk.Label(f, text="Aller plus loin (personnaliser la voix, le HUD, la Vision ou consulter le guide) :", bg=PALETTE["card"], fg=PALETTE["muted"], font=("Segoe UI", 8)).pack(anchor="w", padx=18, pady=(12, 6))
+        tk.Label(
+            f, text="Rappel : raccourci clavier de secours toujours actif sur Ctrl + Maj + F9 (modifiable dans le Paramétreur).",
+            bg=PALETTE["card"], fg=PALETTE["muted"], font=("Segoe UI", 8),
+        ).pack(anchor="w", padx=18, pady=(6, 14))
+
         row_b = tk.Frame(f, bg=PALETTE["card"])
-        row_b.pack(fill="x", padx=18)
+        row_b.pack(fill="x", padx=18, pady=(6, 0))
         _bouton(row_b, "Ouvrir la documentation (PDF)", lambda: ouvrir_documentation()).pack(side="left", fill="x", expand=True, padx=(0, 8), ipady=4)
         _bouton(row_b, "Ouvrir le Paramétreur complet", self._ouvrir_parametreur).pack(side="right", fill="x", expand=True, padx=(8, 0), ipady=4)
+
+    def _capturer_ptt_wiz(self):
+        self.btn_cap_wiz.config(text="⏳ Appuyez sur votre bouton HOTAS (10s)...", state="disabled")
+        def _tache():
+            hl = HotasListener()
+            hl.demarrer()
+            ev = hl.capturer_prochain_bouton(timeout_s=10.0)
+            hl.arreter()
+            def _fin():
+                self.btn_cap_wiz.config(text="● Capturer mon bouton HOTAS...", state="normal")
+                if ev is not None:
+                    self._ptt_dev = ev.device_ed
+                    self._ptt_key = ev.key_ed
+                    self.lbl_ptt_wiz.config(text=f"{ev.product_name} ({ev.device_ed}) : {ev.key_ed}", fg="#4CE08A")
+                    ptt_cfg = {**_CONFIG_DEFAUT["ptt"], **(self.config_mem.get("ptt") or {})}
+                    ptt_cfg["hotas_actif"] = True
+                    ptt_cfg["hotas_device"] = ev.device_ed
+                    ptt_cfg["hotas_key"] = ev.key_ed
+                    self.config_mem["ptt"] = ptt_cfg
+                    ecrire_json_atomique(FICHIER_CONFIG, self.config_mem, backup=True)
+                else:
+                    messagebox.showinfo("Capture HOTAS", "Aucun bouton détecté dans les 10 secondes.", parent=self)
+            self.after(0, _fin)
+        threading.Thread(target=_tache, daemon=True).start()
 
     def _afficher_step(self, idx: int):
         self._step = idx
@@ -247,19 +277,13 @@ class SetupWizardIAElite(tk.Tk):
     def _sauver_etape1(self):
         self.secrets["openai_api_key"] = self.var_oa.get().strip()
         self.secrets["cmdr_name"] = self.cmdr_nom
-        self.secrets["chemins"] = {
-            "dossier_journaux_ed": self.path_ed,
-            "chemin_voiceattack": self.path_va,
-        }
-        ecrire_json_atomique(FICHIER_SECRETS, self.secrets, backup=True)
+        self.secrets["chemins"] = {"dossier_journaux_ed": self.path_ed}
+        ecrire_json_atomique(FICHIER_SECRETS, self.secrets, backup=False)
 
-    def _ouvrir_sync_binds(self):
-        def _done(dest_nom, n_sync, n_conf):
-            self.lbl_sync_stat.config(
-                text=f"● Synchronisé : {dest_nom} ({n_sync} ajoutée(s), {n_conf} conflit(s))",
-                fg=PALETTE["success_fg"] if n_conf == 0 else PALETTE["warn_fg"],
-            )
-        SyncBindsWindow(parent=self, on_sync_done=_done)
+    def _ouvrir_editeur_binds(self):
+        win = BindsEditorWindow(parent=self)
+        self.wait_window(win)
+        self.lbl_sync_stat.config(text="● Atelier Commandes & Binds consulté.", fg=PALETTE["success_fg"])
 
     def _ouvrir_parametreur(self):
         pyw = BASE_DIR / ".venv" / "Scripts" / "pythonw.exe"
@@ -296,8 +320,7 @@ class SetupWizardIAElite(tk.Tk):
 
 
 def main():
-    va_arg = sys.argv[1] if len(sys.argv) > 1 else ""
-    app = SetupWizardIAElite(va_path_override=va_arg)
+    app = SetupWizardIAElite()
     app.mainloop()
     sys.exit(app._exit_code)
 
