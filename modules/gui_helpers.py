@@ -27,28 +27,29 @@ from modules.config_loader import (
     ecrire_json_atomique,
 )
 
-# Numéros de pages exacts dans DOCUMENTATION_FR.pdf (v19.0 — 45 pages)
+# Numéros de pages exacts dans DOCUMENTATION_FR.pdf (v19.1 — 48 pages)
 PAGES_DOC_FR = {
-    "Sec. 1.2": 6,
-    "Sec. 2.1": 13,
-    "Sec. 3": 21,
-    "Sec. 4.1": 30,
-    "Sec. 4.2": 32,
-    "Sec. 4.3": 33,
-    "Sec. 4.4": 35,
-    "Sec. 4.5": 37,
-    "Sec. 4.6": 38,
-    "Sec. 4.7": 39,
-    "Sec. 4.8": 40,
+    "Sec. 1.2": 7,
+    "Sec. 2.1": 14,
+    "Sec. 3": 22,
+    "Sec. 4.1": 31,
+    "Sec. 4.2": 33,
+    "Sec. 4.3": 34,
+    "Sec. 4.4": 36,
+    "Sec. 4.5": 38,
+    "Sec. 4.6": 39,
+    "Sec. 4.7": 40,
+    "Sec. 4.8": 41,
+    "Sec. 4.9": 42,
     # Rétrocompatibilité si un ancien libellé Sec. 3.x est appelé
-    "Sec. 3.1": 30,
-    "Sec. 3.2": 32,
-    "Sec. 3.3": 33,
-    "Sec. 3.4": 35,
-    "Sec. 3.5": 37,
-    "Sec. 3.6": 38,
-    "Sec. 3.7": 39,
-    "Sec. 3.8": 40,
+    "Sec. 3.1": 31,
+    "Sec. 3.2": 33,
+    "Sec. 3.3": 34,
+    "Sec. 3.4": 36,
+    "Sec. 3.5": 38,
+    "Sec. 3.6": 39,
+    "Sec. 3.7": 40,
+    "Sec. 3.8": 41,
 }
 
 

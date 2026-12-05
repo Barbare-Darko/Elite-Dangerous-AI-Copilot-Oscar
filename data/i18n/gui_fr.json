@@ -19,29 +19,32 @@
     "6. Navigation proactive",
     "7. Synonymes",
     "8. Gestion vaisseau",
-    "9. Commandes vaisseaux"
+    "9. Commandes vaisseaux",
+    "10. IA évoluée"
   ],
   "titres": {
     "tab1": ["1. Clés API et chemins programmes", "Identifiants personnels (stockés dans secrets.json) et emplacements des logiciels."],
-    "tab2": ["2. Identité, personnalité et voix", "Donnez un nom, un caractère (profils sauvegardés dans personnalites.json) et une voix FR."],
+    "tab2": ["2. Identité, personnalité et voix", "Donnez un nom, un caractère (profils sauvegardés dans personnalites.json), un modèle LLM standard et une voix FR."],
     "tab3": ["3. PushToTalk et raccourci clavier", "Raccourci d'écoute vocale (PTT) et temporisations d'injection clavier DirectX."],
     "tab4": ["4. HUD Overlay", "Apparence, lisibilité, effet cockpit et positions mémorisées du HUD transparent."],
     "tab5": ["5. Vision et mode photo", "Analyse visuelle hybride (OpenAI / Ollama local) et capture photo automatisée sans ATH."],
     "tab6": ["6. Navigation proactive", "Annonces vocales autonomes en voyage (0 jeton OpenAI, basées sur les journaux locaux)."],
     "tab7": ["7. Synonymes et langage naturel", "Adaptez le vocabulaire compris par votre copilote (verbes équivalents, objets et modes texte)."],
     "tab8": ["8. Gestion des vaisseaux", "Correspondance entre les codes internes d'Elite Dangerous et les noms prononcés par votre copilote."],
-    "tab9": ["9. Commandes vaisseaux", "Gestion des commandes vocales, des raccourcis clavier et de vos contrôles HOTAS."]
+    "tab9": ["9. Commandes vaisseaux", "Gestion des commandes vocales, des raccourcis clavier et de vos contrôles HOTAS."],
+    "tab10": ["10. IA évoluée (Mode Scientifique & Conseiller)", "Choisissez un second modèle LLM et un prompt dédié pour les explications approfondies, conseils tactiques et discussions libres."]
   },
   "aide": {
     "tab1": ["Aide : Comment obtenir une clé OpenAI / EDSM et localiser vos dossiers Elite Dangerous.", "Sec. 1.2"],
-    "tab2": ["Aide : Exemples de personnalités et liste des voix francophones Microsoft Edge-TTS.", "Sec. 4.1"],
+    "tab2": ["Aide : Exemples de personnalités, modèle LLM standard et liste des voix francophones Edge-TTS.", "Sec. 4.1"],
     "tab3": ["Aide : Comment lier votre bouton HOTAS au raccourci PTT et régler les délais clavier.", "Sec. 4.2"],
     "tab4": ["Aide : Personnalisation du HUD, déplacement en jeu ('Débloque le HUD') et séparation HUD / ATH.", "Sec. 4.3"],
     "tab5": ["Aide : Comparatif des modèles OpenAI / Ollama local et configuration du Mode Photo.", "Sec. 4.4"],
     "tab6": ["Aide : Fonctionnement des annonces de saut, du détecteur de découverte (Honk) et du système maison.", "Sec. 4.5"],
     "tab7": ["Aide : Comment enrichir les synonymes sans créer de conflit avec vos commandes de vaisseau.", "Sec. 4.6"],
     "tab8": ["Aide : Quand et comment ajouter un nouveau vaisseau sorti par Frontier (3 méthodes).", "Sec. 4.7"],
-    "tab9": ["Aide : Tableau de bord Commandes, Atelier Commandes & Binds et Fiches Mémo.", "Sec. 4.8"]
+    "tab9": ["Aide : Tableau de bord Commandes, Atelier Commandes & Binds et Fiches Mémo.", "Sec. 4.8"],
+    "tab10": ["Aide : Bascule vocale vers le Mode Scientifique / Conseiller et comparatif des modèles LLM OpenAI.", "Sec. 4.9"]
   },
   "voix_fr": [
     ["fr-FR-HenriNeural", "fr-FR-HenriNeural  (Homme — France, défaut)"],
@@ -56,8 +59,16 @@
     ["fr-CH-FabriceNeural", "fr-CH-FabriceNeural  (Homme — Suisse)"],
     ["fr-CH-ArianeNeural", "fr-CH-ArianeNeural  (Femme — Suisse)"]
   ],
+  "modeles_openai_cerveau": [
+    ["gpt-4o-mini", "gpt-4o-mini  (ultra-économe, rapide — ~80-100 h / 1 €)"],
+    ["gpt-4.1-mini", "gpt-4.1-mini  (recommandé — malin & rapide — ~30-40 h / 1 €)"],
+    ["gpt-5-mini", "gpt-5-mini  (raisonnement avancé — ~45-60 h / 1 €)"],
+    ["gpt-4.1", "gpt-4.1  (expert tactique & science — ~6-10 h / 1 €)"],
+    ["gpt-5", "gpt-5  (raisonnement maximal — ~8-12 h / 1 €)"]
+  ],
   "modeles_openai_vision": [
     ["gpt-4o-mini", "gpt-4o-mini (rapide, économe)"],
+    ["gpt-4.1-mini", "gpt-4.1-mini (équilibré, précis)"],
     ["gpt-4o", "gpt-4o (précision maximale)"]
   ],
   "modeles_ollama_vision": [

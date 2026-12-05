@@ -63,8 +63,10 @@ class PttEngine:
         self._toggle_dernier_front = 0.0
         self._clavier_etait_presse = False
 
-        # File d'audio capturé en mode Mains libres (audio_np_float32)
+        # File d'audio capturé en mode Mains libres (audio_np_float32) + tampon pré-roll PTT (0,30 s)
         self._queue_mains_libres: queue.Queue[np.ndarray] = queue.Queue(maxsize=4)
+        self._preroll_chunks: list[np.ndarray] = []
+        self._preroll_ts: float = 0.0
         self._thread_ml: threading.Thread | None = None
         self._stop_ml = threading.Event()
         self._ptt_en_cours = threading.Event()
@@ -259,14 +261,15 @@ class PttEngine:
     def _boucle_mains_libres(self) -> None:
         """Capture des segments vocaux courts quand la voix dépasse le seuil RMS et s'arrête."""
         freq = 16000
-        bloc_s = 0.1
+        bloc_s = 0.05
         bloc_samples = int(freq * bloc_s)
-        pre_buffer_max = 5  # Conserve 0,5 s avant le déclenchement pour ne pas couper 'Oscar'
+        pre_buffer_max = 10  # Conserve 0,5 s avant le déclenchement pour ne pas couper 'Oscar'
+        preroll_ptt_max = 6  # Conserve 0,3 s de pré-roll pour le PTT (évite la 1re syllabe coupée)
 
         while not self._stop_ml.is_set():
             # Ne pas garder le micro ouvert pendant un PTT actif ou pendant que le TTS parle
             if self._ptt_en_cours.is_set() or self._est_tts_en_cours():
-                time.sleep(0.15)
+                time.sleep(0.10)
                 continue
 
             pre_buffer: list[np.ndarray] = []
@@ -282,10 +285,16 @@ class PttEngine:
                             break
                         data, _overflow = stream.read(bloc_samples)
                         chunk = data.copy().flatten()
+                        now = time.time()
+                        # Alimente en continu le tampon pré-roll PTT (0,30 s) tant que le micro tourne
+                        with self._lock:
+                            self._preroll_chunks.append(chunk)
+                            if len(self._preroll_chunks) > preroll_ptt_max:
+                                self._preroll_chunks.pop(0)
+                            self._preroll_ts = now
                         rms = float(np.sqrt(np.mean(chunk * chunk)))
                         seuil = float(self.config.get("mains_libres_seuil_rms", 0.018))
                         silence_fin = float(self.config.get("mains_libres_silence_fin_s", 1.1))
-                        now = time.time()
 
                         if not en_parole:
                             pre_buffer.append(chunk)
@@ -315,6 +324,16 @@ class PttEngine:
             except Exception as e:
                 print(f"[MainsLibres] Pause micro temporaire : {e}")
                 time.sleep(1.0)
+
+    def consommer_preroll_ptt(self, max_age_s: float = 0.6) -> np.ndarray | None:
+        """Retourne les 0,30 s d'audio captés juste avant l'appui PTT (si récents) pour ne jamais manger la 1re syllabe."""
+        with self._lock:
+            if not self._preroll_chunks or (time.time() - self._preroll_ts) > max_age_s:
+                self._preroll_chunks.clear()
+                return None
+            audio = np.concatenate(self._preroll_chunks, axis=0)
+            self._preroll_chunks.clear()
+            return audio
 
     def lire_segment_mains_libres(self) -> np.ndarray | None:
         """Retourne sans bloquer le prochain segment audio capté en mode mains libres (ou None)."""

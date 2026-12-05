@@ -71,7 +71,7 @@ def test_3_integrite_installateur_v19():
     iss_path = V19_DIR / "installer" / "IA_Elite.iss"
     iss_txt = iss_path.read_text(encoding="utf-8")
 
-    assert '#define MyAppVersion "19.0"' in iss_txt
+    assert '#define MyAppVersion "19.1"' in iss_txt
     assert "PrivilegesRequired=lowest" in iss_txt
     assert "binds_editor_gui.py" in iss_txt
     assert "catalogue_ed.json" in iss_txt
@@ -104,10 +104,10 @@ def test_3_integrite_installateur_v19():
     assert "PIL" in ps1_txt
     assert "v19.0" in ps1_txt
 
-    exe_path = V19_DIR / "dist" / "Install_IA_Elite_v19.0.exe"
+    exe_path = V19_DIR / "dist" / "Install_IA_Elite_v19.1.exe"
     assert exe_path.is_file() and exe_path.stat().st_size > 500_000, f"Installateur compilé manquant ou invalide : {exe_path}"
 
-    print(f"[PASS] Test 3 : installateur Inno Setup v19.0 intègre ({exe_path.stat().st_size // 1024} Ko)")
+    print(f"[PASS] Test 3 : installateur Inno Setup v19.1 intègre ({exe_path.stat().st_size // 1024} Ko)")
 
 
 def test_4_dual_mode_data_et_ordres():

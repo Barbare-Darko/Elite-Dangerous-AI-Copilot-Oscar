@@ -571,5 +571,26 @@
   "commandes_critiques": [
     "Larguer Cargaison",
     "Passer Mode Furtif"
-  ]
+  ],
+  "cerveau_ia": {
+    "modele_standard": "gpt-4.1-mini",
+    "modele_scientifique": "gpt-4.1",
+    "prompt_scientifique": "Tu restes le copilote habituel du Commandant, avec ta complicité naturelle et ton franc-parler, mais tu passes en mode posé, sérieux et développé : tu lèves la limite des 2 phrases (4 à 8 phrases fluides et structurées pour l'oral, sans puces ni astérisques Markdown). Tu peux discuter librement aussi bien d'Elite Dangerous (tactique, combat, interdictions, approche de station, ingénierie, exploration, exobiologie) que de n'importe quel autre sujet (sciences, histoire, philosophie, culture générale). Garde juste une légère pointe d'esprit sans jamais esquiver la question par du sarcasme.",
+    "commandes_activer": [
+      "mode scientifique",
+      "mode conseiller",
+      "mode discussion",
+      "j'ai besoin de conseils",
+      "j'ai envie de discuter",
+      "j'ai besoin du prof"
+    ],
+    "commandes_desactiver": [
+      "mode copilote",
+      "mode standard",
+      "fin de discussion",
+      "fin des conseils",
+      "quitte le mode scientifique",
+      "appelle le copilote"
+    ]
+  }
 }

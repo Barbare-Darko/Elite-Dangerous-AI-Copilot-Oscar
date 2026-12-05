@@ -229,6 +229,46 @@ secrets_data = _charger_json(FICHIER_SECRETS, _SECRETS_DEFAUT)
 # Paramètres généraux de l'IA
 NOM_IA: str = config_data.get("nom_ia", "Oscar")
 PERSONNALITE_IA: str = config_data.get("personnalite_ia", "")
+PROMPT_SCIENTIFIQUE_DEFAUT: str = (
+    "Tu restes le copilote habituel du Commandant, avec ta complicité naturelle et ton franc-parler, "
+    "mais tu passes en mode posé, sérieux et développé : tu lèves la limite des 2 phrases (4 à 8 phrases fluides "
+    "et structurées pour l'oral, sans puces ni astérisques Markdown). Tu peux discuter librement aussi bien "
+    "d'Elite Dangerous (tactique, combat, interdictions, approche de station, ingénierie, exploration, exobiologie) "
+    "que de n'importe quel autre sujet (sciences, histoire, philosophie, culture générale). "
+    "Garde juste une légère pointe d'esprit sans jamais esquiver la question par du sarcasme."
+)
+COMMANDES_SCI_ACTIVER_DEFAUT: list[str] = [
+    "mode scientifique",
+    "mode conseiller",
+    "mode discussion",
+    "j'ai besoin de conseils",
+    "j'ai envie de discuter",
+]
+COMMANDES_SCI_DESACTIVER_DEFAUT: list[str] = [
+    "mode copilote",
+    "mode standard",
+    "fin de discussion",
+    "fin des conseils",
+    "quitte le mode scientifique",
+]
+_cerveau_defaut = {
+    "modele_standard": "gpt-4o-mini",
+    "modele_scientifique": "gpt-4.1-mini",
+    "prompt_scientifique": PROMPT_SCIENTIFIQUE_DEFAUT,
+    "commandes_activer": list(COMMANDES_SCI_ACTIVER_DEFAUT),
+    "commandes_desactiver": list(COMMANDES_SCI_DESACTIVER_DEFAUT),
+}
+_cerveau_raw = config_data.get("cerveau_ia", {}) if isinstance(config_data.get("cerveau_ia"), dict) else {}
+CERVEAU_IA_CONFIG: dict = {**_cerveau_defaut, **_cerveau_raw}
+MODELE_IA_STANDARD: str = str(CERVEAU_IA_CONFIG.get("modele_standard") or "gpt-4o-mini").strip()
+MODELE_IA_SCIENTIFIQUE: str = str(CERVEAU_IA_CONFIG.get("modele_scientifique") or "gpt-4.1-mini").strip()
+PROMPT_IA_SCIENTIFIQUE: str = str(CERVEAU_IA_CONFIG.get("prompt_scientifique") or PROMPT_SCIENTIFIQUE_DEFAUT).strip()
+COMMANDES_SCI_ACTIVER: list[str] = [
+    str(x).strip() for x in (CERVEAU_IA_CONFIG.get("commandes_activer") or COMMANDES_SCI_ACTIVER_DEFAUT) if str(x).strip()
+]
+COMMANDES_SCI_DESACTIVER: list[str] = [
+    str(x).strip() for x in (CERVEAU_IA_CONFIG.get("commandes_desactiver") or COMMANDES_SCI_DESACTIVER_DEFAUT) if str(x).strip()
+]
 
 # Synthèse vocale TTS
 TTS_CONFIG = config_data.get("tts", {})

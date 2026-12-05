@@ -15,13 +15,16 @@ _modele_whisper = None
 
 PROMPTS_WHISPER = {
     "NORMAL": (
-        "Glossaire français Elite Dangerous : Oscar, ACS, FSS, DSS, ATH, HUD, VRS, FSD, "
+        "Ordres vocaux français Elite Dangerous : Oscar, active, désactive, quitte, ouvre, ferme, "
+        "affiche, masque, efface, analyse système, ACS, FSS, DSS, ATH, HUD, VRS, FSD, "
+        "com rapide, panneau des rôles, panneau de navigation, panneau d'inventaire, "
         "carte système, carte galactique, orbites, train d'atterrissage, phares, torche, "
         "cargaison, larguer la cargaison, mode furtif, caméra, antisèche, confirme, annule, "
         "outil de la combinaison, échantillonneur génétique, énergiseur, analyseur de profil, "
         "rengaine, ranger l'outil, arme principale, arme secondaire, recharger l'arme, "
         "roue d'inventaire, roue d'émoticônes, Menu Insight, cellule d'énergie, "
-        "portefeuille d'exploration, exobiologie, bactérium, stratum, fonticulua, fungoida."
+        "portefeuille d'exploration, exobiologie, bactérium, stratum, fonticulua, fungoida, tussock, osseus, electricae, "
+        "mode scientifique, mode conseiller, mode copilote."
     ),
     "DICTEE": "Envoi, envoyer le message, poster le message, valider le message, expédier, paragraphe suivant, à la ligne, nouvelle ligne, corriger, effacer, stop.",
     "EPELLATION": "Alpha, Bravo, Charlie, Delta, Echo, Foxtrot, Golf, Hotel, India, Juliett, Kilo, Lima, Mike, November, Olivier, Papa, Quebec, Romeo, Sierra, Tango, Uniform, Victor, Whiskey, X-ray, Yankee, Zulu. Point, tiret, trait d'union, underscore, envoi, valider, corriger, effacer, stop."
@@ -39,7 +42,8 @@ def _est_hallucination_whisper(texte: str, prompt_initial: str = "") -> bool:
     hallucinations = (
         "sous-titrage", "sous-titres", "amara.org",
         "merci d'avoir regardé", "merci d'avoir visionné",
-        "glossaire français elite dangerous"
+        "glossaire français elite dangerous",
+        "ordres vocaux français elite dangerous",
     )
     if any(h in t_low for h in hallucinations):
         return True
@@ -85,6 +89,13 @@ def _corriger_termes_ed(texte: str) -> str:
         texte,
         flags=re.IGNORECASE
     )
+    # Confusions phonétiques anglaises sur le verbe "Quitte ..." en début d'ordre cockpit ("Hit/Quit/Kit/Keep ...")
+    texte = re.sub(
+        r"^\s*(?:hit|quit|kit|keep)\s+(l['’]\s*(?:analyse\w*\s+(?:du\s+)?syst[èe]me?|acs|ass)|le\s+(?:fss|dss|mode\s+acs|mode\s+fss)|la\s+cam[ée]ra)\b",
+        r"Quitte \1",
+        texte,
+        flags=re.IGNORECASE,
+    )
     return texte
 
 
@@ -109,29 +120,41 @@ def transcrire_audio_buffer(
     mode_actuel: str = "NORMAL",
     exiger_mot_eveil: bool = False,
 ) -> str:
-    """Transcrit un buffer audio float32 16 kHz avec filtrage hallucinations, confiance et mot d'éveil optionnel."""
-    if audio_complet is None or len(audio_complet) < FREQUENCE_AUDIO * 0.4:
+    """Transcrit un buffer audio float32 16 kHz avec AGC doux, filtrage hallucinations, confiance et mot d'éveil optionnel."""
+    if audio_complet is None or len(audio_complet) < FREQUENCE_AUDIO * 0.35:
         return ""
+
+    # Pré-traitement audio : retrait composante continue + normalisation douce du gain (AGC)
+    # Permet de parler à voix naturelle sans s'approcher ni crier dans le micro.
+    audio_prep = np.asarray(audio_complet, dtype=np.float32).flatten()
+    audio_prep = audio_prep - float(np.mean(audio_prep))
+    peak = float(np.max(np.abs(audio_prep)))
+    if 0.006 < peak < 0.78:
+        gain = min(10.0, 0.82 / peak)
+        audio_prep = np.clip(audio_prep * gain, -1.0, 1.0)
+    # Marge silence 120 ms début/fin pour que Whisper & Silero VAD ne coupent jamais la 1re consonne
+    pad_sil = np.zeros(int(FREQUENCE_AUDIO * 0.12), dtype=np.float32)
+    audio_prep = np.concatenate([pad_sil, audio_prep, pad_sil])
 
     modele = initialiser_whisper()
     initial_prompt = PROMPTS_WHISPER.get(mode_actuel, None)
 
     try:
         segments_iter, _ = modele.transcribe(
-            audio_complet,
+            audio_prep,
             language="fr",
             task="transcribe",
             beam_size=5,
             initial_prompt=initial_prompt,
             condition_on_previous_text=False,
             vad_filter=True,
-            vad_parameters={"min_silence_duration_ms": 350},
+            vad_parameters={"min_silence_duration_ms": 400, "threshold": 0.30, "speech_pad_ms": 300},
             no_speech_threshold=0.6
         )
         segments = list(segments_iter)
     except Exception:
         segments_iter, _ = modele.transcribe(
-            audio_complet,
+            audio_prep,
             language="fr",
             task="transcribe",
             beam_size=5,
@@ -221,6 +244,7 @@ def enregistrer_et_transcrire(
     on_debut_ecoute=None,
     on_fin_ecoute=None,
     est_touche_maintenue_func=None,
+    pre_roll_audio: np.ndarray | None = None,
 ) -> str:
     """Enregistre le son tant que le déclencheur PTT (HOTAS, clavier ou toggle) est actif, puis transcrit."""
     initialiser_whisper()
@@ -238,9 +262,15 @@ def enregistrer_et_transcrire(
             pass
 
     try:
-        with sd.InputStream(samplerate=FREQUENCE_AUDIO, channels=1, dtype='float32', callback=callback_audio):
+        with sd.InputStream(
+            samplerate=FREQUENCE_AUDIO,
+            channels=1,
+            dtype='float32',
+            blocksize=400,
+            callback=callback_audio,
+        ):
             while verifier_maintien():
-                time.sleep(0.04)
+                time.sleep(0.03)
             # Petite marge après relâchement du PTT pour ne jamais tronquer la dernière syllabe
             time.sleep(MARGE_FIN_PTT_S)
     finally:
@@ -259,6 +289,8 @@ def enregistrer_et_transcrire(
         return ""
 
     audio_complet = np.concatenate(blocs_audio, axis=0).flatten()
+    if pre_roll_audio is not None and len(pre_roll_audio) > 0:
+        audio_complet = np.concatenate([np.asarray(pre_roll_audio, dtype=np.float32).flatten(), audio_complet])
     return transcrire_audio_buffer(
         audio_complet,
         nom_ia=nom_ia,

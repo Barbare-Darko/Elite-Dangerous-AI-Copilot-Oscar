@@ -83,6 +83,71 @@ def _tronquer_largeur_px(draw: "ImageDraw.ImageDraw", texte: str, font, max_px: 
         return s[:max(4, max_px // 8)]
 
 
+def _decouper_lignes_px(
+    draw,
+    texte: str,
+    font,
+    max_px: int,
+    max_lignes: int = 2,
+    sep_prioritaire: str | None = None,
+) -> list[str]:
+    """Découpe un texte en 1 à max_lignes lignes tenant dans max_px (coupure propre sur sep_prioritaire ou mots)."""
+    s = str(texte or "").strip()
+    if not s:
+        return [""]
+    try:
+        if draw.textlength(s, font=font) <= max_px:
+            return [s]
+    except Exception:
+        return [s]
+
+    if max_lignes <= 1:
+        return [_tronquer_largeur_px(draw, s, font, max_px)]
+
+    # 1. Coupure naturelle privilégiée (ex. ' + ' pour combo SHIFT, ' / ' pour couple vocal ON/OFF)
+    if sep_prioritaire and sep_prioritaire in s:
+        morceaux = s.split(sep_prioritaire)
+        # Chercher le meilleur point de coupure équilibré pour 2 lignes
+        meilleur = None
+        for idx in range(len(morceaux) - 1, 0, -1):
+            l1 = sep_prioritaire.join(morceaux[:idx]).rstrip() + sep_prioritaire.rstrip()
+            l2 = sep_prioritaire.join(morceaux[idx:]).lstrip()
+            try:
+                w1 = draw.textlength(l1, font=font)
+            except Exception:
+                w1 = max_px + 1
+            if w1 <= max_px:
+                meilleur = (l1, l2)
+                break
+        if meilleur is not None:
+            l1, l2 = meilleur
+            return [l1, _tronquer_largeur_px(draw, l2, font, max_px)]
+
+    # 2. Retour à la ligne par mots (greedy)
+    mots = s.split(" ")
+    lignes: list[str] = []
+    courante = ""
+    for i, mot in enumerate(mots):
+        candidat = f"{courante} {mot}".strip() if courante else mot
+        try:
+            w_cand = draw.textlength(candidat, font=font)
+        except Exception:
+            w_cand = max_px + 1
+        if w_cand <= max_px or not courante:
+            courante = candidat
+        else:
+            lignes.append(_tronquer_largeur_px(draw, courante, font, max_px))
+            reste = " ".join(mots[i:])
+            if len(lignes) >= max_lignes - 1:
+                lignes.append(_tronquer_largeur_px(draw, reste, font, max_px))
+                courante = ""
+                break
+            courante = mot
+    if courante:
+        lignes.append(_tronquer_largeur_px(draw, courante, font, max_px))
+    return lignes[:max_lignes] or [_tronquer_largeur_px(draw, s, font, max_px)]
+
+
 def _controle_affiche(entree: dict) -> tuple[str, tuple[int, int, int]]:
     """Retourne (texte_controle, couleur_rgb) selon le code couleur cockpit IA_Elite."""
     hotas = str(entree.get("hotas", "") or "").strip()
@@ -142,8 +207,39 @@ def generer_png_fiche(fiche: dict, chemin_sortie: Path, info_profil: str = "") -
     FOOT_H = 44
     CAT_HDR_H = 38
     TH_H = 28
-    ROW_H = 32
+    ROW_H_1 = 30
+    ROW_H_2 = 48
+    LINE_STEP = 19
     CARD_GAP = 20
+
+    # Largeurs internes des 3 colonnes dans chaque carte (total = COL_W - 24 = ~886 px)
+    c1_x = 12
+    c1_w = 264   # Commande Elite
+    c2_x = c1_x + c1_w + 10
+    c2_w = 284   # Contrôle HOTAS (large + 2 lignes propres sur ' + ')
+    c3_x = c2_x + c2_w + 10
+    c3_w = COL_W - c3_x - 10  # Ordre vocal (~330 px + 2 lignes propres sur ' / ')
+
+    f_titre = _charger_font("segoeuib.ttf", 30)
+    f_sub = _charger_font("segoeui.ttf", 15)
+    f_leg = _charger_font("segoeuib.ttf", 15)
+    f_cat = _charger_font("segoeuib.ttf", 17)
+    f_th = _charger_font("segoeuib.ttf", 13)
+    f_cell = _charger_font("segoeui.ttf", 15)
+    f_cell_b = _charger_font("segoeuib.ttf", 15)
+    f_foot = _charger_font("segoeui.ttf", 13)
+
+    # Palette sombre Elite Dangerous
+    BG = (13, 16, 23)
+    HEADER_BG = (21, 27, 38)
+    CARD_BG = (22, 27, 38)
+    ROW_ALT = (18, 22, 31)
+    BORDER = (43, 50, 64)
+    ACCENT = (255, 113, 0)
+    TEXT = (234, 236, 239)
+    MUTED = (148, 160, 178)
+    VOICE_OK = (76, 224, 138)
+    VOICE_CRIT = (255, 110, 110)
 
     # Si très peu de catégories dont une très longue (ex: VRS), découper la grande en 2 pour équilibrer les 2 colonnes
     cats_equilibrees: list[dict] = []
@@ -159,20 +255,52 @@ def generer_png_fiche(fiche: dict, chemin_sortie: Path, info_profil: str = "") -
     else:
         cats_equilibrees = list(categories)
 
-    # Répartition équilibrée des cartes entre colonne gauche et colonne droite (greedy par hauteur)
+    # Pré-calcul des découpages 1 ou 2 lignes et de la hauteur exacte de chaque carte
+    draw_mesure = ImageDraw.Draw(Image.new("RGB", (10, 10), BG))
+    cartes_preparees: list[dict] = []
+    for cat in cats_equilibrees:
+        lignes_prep: list[dict] = []
+        h_rows = 0
+        for ent in (cat.get("entrees") or []):
+            nom_cmd = str(ent.get("nom_fr", ""))
+            if ent.get("critique"):
+                nom_cmd = f"[!] {nom_cmd}"
+            txt_ctrl, col_ctrl = _controle_affiche(ent)
+            ordre_v = str(ent.get("ordre_vocal", "") or "").strip() or "—"
+            col_voix = VOICE_CRIT if (ent.get("critique") and ordre_v != "—") else (
+                (255, 160, 120) if ent.get("special") == "COM_IA" else (VOICE_OK if ordre_v != "—" else (105, 115, 130))
+            )
+
+            l1 = _decouper_lignes_px(draw_mesure, nom_cmd, f_cell, c1_w - 6, max_lignes=2)
+            l2 = _decouper_lignes_px(draw_mesure, txt_ctrl, f_cell_b, c2_w - 6, max_lignes=2, sep_prioritaire=" + ")
+            l3 = _decouper_lignes_px(draw_mesure, ordre_v, f_cell, c3_w - 4, max_lignes=2, sep_prioritaire=" / ")
+            nb_l = max(len(l1), len(l2), len(l3))
+            rh = ROW_H_2 if nb_l >= 2 else ROW_H_1
+            h_rows += rh
+            lignes_prep.append({
+                "l1": l1,
+                "l2": l2,
+                "l3": l3,
+                "col_cmd": (255, 130, 130) if ent.get("critique") else TEXT,
+                "col_ctrl": col_ctrl,
+                "col_voix": col_voix,
+                "h": rh,
+            })
+        h_card = CAT_HDR_H + TH_H + max(ROW_H_1, h_rows) + 10
+        cartes_preparees.append({"nom": cat.get("nom", ""), "lignes": lignes_prep, "h_card": h_card})
+
+    # Répartition équilibrée des cartes entre colonne gauche et colonne droite (greedy par hauteur réelle)
     col_gauche: list[dict] = []
     col_droite: list[dict] = []
     h_g = 0
     h_d = 0
-    for cat in cats_equilibrees:
-        n_rows = max(1, len(cat.get("entrees") or []))
-        h_card = CAT_HDR_H + TH_H + n_rows * ROW_H + 14 + CARD_GAP
+    for cp in cartes_preparees:
         if h_g <= h_d:
-            col_gauche.append(cat)
-            h_g += h_card
+            col_gauche.append(cp)
+            h_g += cp["h_card"] + CARD_GAP
         else:
-            col_droite.append(cat)
-            h_d += h_card
+            col_droite.append(cp)
+            h_d += cp["h_card"] + CARD_GAP
 
     if not categories:
         h_body = 160
@@ -181,29 +309,8 @@ def generer_png_fiche(fiche: dict, chemin_sortie: Path, info_profil: str = "") -
 
     H = max(560, HDR_H + 24 + h_body + FOOT_H + 16)
 
-    # Palette sombre Elite Dangerous
-    BG = (13, 16, 23)
-    HEADER_BG = (21, 27, 38)
-    CARD_BG = (22, 27, 38)
-    ROW_ALT = (18, 22, 31)
-    BORDER = (43, 50, 64)
-    ACCENT = (255, 113, 0)
-    TEXT = (234, 236, 239)
-    MUTED = (148, 160, 178)
-    VOICE_OK = (76, 224, 138)
-    VOICE_CRIT = (255, 110, 110)
-
     img = Image.new("RGB", (W, H), BG)
     draw = ImageDraw.Draw(img)
-
-    f_titre = _charger_font("segoeuib.ttf", 30)
-    f_sub = _charger_font("segoeui.ttf", 15)
-    f_leg = _charger_font("segoeuib.ttf", 15)
-    f_cat = _charger_font("segoeuib.ttf", 17)
-    f_th = _charger_font("segoeuib.ttf", 13)
-    f_cell = _charger_font("segoeui.ttf", 15)
-    f_cell_b = _charger_font("segoeuib.ttf", 15)
-    f_foot = _charger_font("segoeui.ttf", 13)
 
     # En-tête
     mods_mode = fiche.get("modificateurs") or []
@@ -230,26 +337,17 @@ def generer_png_fiche(fiche: dict, chemin_sortie: Path, info_profil: str = "") -
         draw.text((lx, 42), txt_l, font=f_leg, fill=col_l)
         lx -= 24
 
-    # Largeurs internes des 3 colonnes dans chaque carte (total = COL_W - 24 = ~886 px)
-    c1_x = 12
-    c1_w = 270   # Commande Elite
-    c2_x = c1_x + c1_w + 10
-    c2_w = 258   # Contrôle HOTAS
-    c3_x = c2_x + c2_w + 10
-    c3_w = COL_W - c3_x - 10  # Ordre vocal (~350 px pour afficher les couples ON/OFF au complet)
-
     def _dessiner_colonne(liste_cats: list[dict], x0: int):
         y = HDR_H + 24
-        for cat in liste_cats:
-            entrees = cat.get("entrees") or []
-            h_card = CAT_HDR_H + TH_H + max(1, len(entrees)) * ROW_H + 10
+        for cp in liste_cats:
+            h_card = cp["h_card"]
             # Fond & cadre carte
             draw.rounded_rectangle([x0, y, x0 + COL_W, y + h_card], radius=8, fill=CARD_BG, outline=BORDER, width=1)
             # Bandeau titre catégorie
             draw.rounded_rectangle([x0 + 1, y + 1, x0 + COL_W - 1, y + CAT_HDR_H], radius=7, fill=(28, 35, 50))
             draw.rectangle([x0 + 1, y + CAT_HDR_H - 8, x0 + COL_W - 1, y + CAT_HDR_H], fill=(28, 35, 50))
             draw.rectangle([x0 + 1, y + 1, x0 + 5, y + CAT_HDR_H], fill=ACCENT)
-            draw.text((x0 + 16, y + 8), str(cat.get("nom", "")).upper(), font=f_cat, fill=ACCENT)
+            draw.text((x0 + 16, y + 8), str(cp.get("nom", "")).upper(), font=f_cat, fill=ACCENT)
 
             # En-têtes des 3 colonnes
             y_th = y + CAT_HDR_H
@@ -259,29 +357,20 @@ def generer_png_fiche(fiche: dict, chemin_sortie: Path, info_profil: str = "") -
             draw.text((x0 + c3_x, y_th + 6), "ORDRE VOCAL", font=f_th, fill=MUTED)
             draw.line([x0 + 1, y_th + TH_H, x0 + COL_W - 1, y_th + TH_H], fill=BORDER, width=1)
 
-            # Lignes d'entrées
+            # Lignes d'entrées (hauteur dynamique 1 ou 2 lignes)
             y_row = y_th + TH_H + 2
-            for idx_r, ent in enumerate(entrees):
+            for idx_r, row in enumerate(cp["lignes"]):
+                rh = row["h"]
                 if idx_r % 2 == 1:
-                    draw.rectangle([x0 + 2, y_row, x0 + COL_W - 2, y_row + ROW_H], fill=ROW_ALT)
+                    draw.rectangle([x0 + 2, y_row, x0 + COL_W - 2, y_row + rh], fill=ROW_ALT)
 
-                nom_cmd = str(ent.get("nom_fr", ""))
-                if ent.get("critique"):
-                    nom_cmd = f"[!] {nom_cmd}"
-                txt_ctrl, col_ctrl = _controle_affiche(ent)
-                ordre_v = str(ent.get("ordre_vocal", "") or "").strip() or "—"
-                col_voix = VOICE_CRIT if (ent.get("critique") and ordre_v != "—") else (
-                    (255, 160, 120) if ent.get("special") == "COM_IA" else (VOICE_OK if ordre_v != "—" else (105, 115, 130))
-                )
-
-                t1 = _tronquer_largeur_px(draw, nom_cmd, f_cell, c1_w - 6)
-                t2 = _tronquer_largeur_px(draw, txt_ctrl, f_cell_b, c2_w - 6)
-                t3 = _tronquer_largeur_px(draw, ordre_v, f_cell, c3_w - 4)
-
-                draw.text((x0 + c1_x, y_row + 6), t1, font=f_cell, fill=(255, 130, 130) if ent.get("critique") else TEXT)
-                draw.text((x0 + c2_x, y_row + 6), t2, font=f_cell_b, fill=col_ctrl)
-                draw.text((x0 + c3_x, y_row + 6), t3, font=f_cell, fill=col_voix)
-                y_row += ROW_H
+                for li, txt_l in enumerate(row["l1"]):
+                    draw.text((x0 + c1_x, y_row + 5 + li * LINE_STEP), txt_l, font=f_cell, fill=row["col_cmd"])
+                for li, txt_l in enumerate(row["l2"]):
+                    draw.text((x0 + c2_x, y_row + 5 + li * LINE_STEP), txt_l, font=f_cell_b, fill=row["col_ctrl"])
+                for li, txt_l in enumerate(row["l3"]):
+                    draw.text((x0 + c3_x, y_row + 5 + li * LINE_STEP), txt_l, font=f_cell, fill=row["col_voix"])
+                y_row += rh
 
             y += h_card + CARD_GAP
 

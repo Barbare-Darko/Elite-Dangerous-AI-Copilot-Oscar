@@ -583,6 +583,8 @@ def indexer_codex_commandant(forcer_complet: bool = False) -> dict:
         )
         indexes = data.setdefault("fichiers_indexes", {})
         modifie = False
+        nb_maj = 0
+        etait_vide = not bool(indexes)
 
         for chemin in fichiers:
             nom_f = os.path.basename(chemin)
@@ -653,6 +655,7 @@ def indexer_codex_commandant(forcer_complet: bool = False) -> dict:
 
             indexes[nom_f] = taille
             modifie = True
+            nb_maj += 1
 
         if modifie or not FICHIER_CODEX_CMDR.exists():
             data["derniere_maj"] = int(time.time())
@@ -661,11 +664,12 @@ def indexer_codex_commandant(forcer_complet: bool = False) -> dict:
             except Exception as e:
                 print(f"[Codex] Erreur sauvegarde {FICHIER_CODEX_CMDR.name} : {e}")
             _codex_cmdr_cache = data
-            print(
-                f"[Codex] Historique CMDR synchronisé ({len(indexes)} journaux : "
-                f"{len(data['systemes_visites'])} systèmes, {len(data['biologie_vue'])} bio, "
-                f"{len(data['geologie_vue'])} géo, {len(data['astronomie_vue'])} astro)."
-            )
+            if etait_vide or nb_maj > 1:
+                print(
+                    f"[Codex] Historique CMDR synchronisé ({len(indexes)} journaux : "
+                    f"{len(data['systemes_visites'])} systèmes, {len(data['biologie_vue'])} bio, "
+                    f"{len(data['geologie_vue'])} géo, {len(data['astronomie_vue'])} astro)."
+                )
 
         return data
 
@@ -1263,7 +1267,8 @@ def analyser_systeme_fss(filtre_objectif: str = "tout", filtre_materiau: str = "
     if not systeme_actuel:
         return {"erreur": "Système actuel introuvable dans les journaux récents."}
 
-    # 2. Collecter tous les scans FSS/DSS du système actuel (sur les 5 derniers journaux, résiste aux redémarrages)
+    # 2. Collecter tous les scans FSS/DSS du système actuel sur les journaux récents (40 derniers d'abord,
+    # puis historique complet en repli si aucun scan trouvé). Pré-filtre binaire ultra-rapide (< 30 ms).
     scans = {}
     scans_etoiles = {}
     fss_signaux = {}
@@ -1271,12 +1276,20 @@ def analyser_systeme_fss(filtre_objectif: str = "tout", filtre_materiau: str = "
     saa_hotspots = {}
     corps_mappes_cmdr = set()
     corps_total_systeme = 0
+    sys_low = systeme_actuel.lower()
+    sys_bytes_low = sys_low.encode("utf-8", errors="ignore")
 
-    for chemin in fichiers[-5:]:
-        sys_courant = ""
-        try:
-            with open(chemin, "r", encoding="utf-8", errors="ignore") as f:
-                for ligne in f:
+    def _collecter_depuis_journaux(liste_chemins: list[str]):
+        nonlocal corps_total_systeme
+        for chemin in liste_chemins:
+            sys_courant = ""
+            try:
+                with open(chemin, "rb") as fb:
+                    brut = fb.read()
+                if sys_bytes_low not in brut.lower():
+                    continue
+                contenu = brut.decode("utf-8", errors="ignore")
+                for ligne in contenu.splitlines():
                     if not ligne or "{" not in ligne:
                         continue
                     if not any(k in ligne for k in (
@@ -1297,8 +1310,8 @@ def analyser_systeme_fss(filtre_objectif: str = "tout", filtre_materiau: str = "
                     sys_ev = str(ev.get("StarSystem") or sys_courant)
                     bname = str(ev.get("BodyName") or "").strip()
                     meme_systeme = (
-                        sys_ev.lower() == systeme_actuel.lower()
-                        or (bname and bname.lower().startswith(systeme_actuel.lower()))
+                        sys_ev.lower() == sys_low
+                        or (bname and bname.lower().startswith(sys_low))
                     )
                     if not meme_systeme:
                         continue
@@ -1348,8 +1361,12 @@ def analyser_systeme_fss(filtre_objectif: str = "tout", filtre_materiau: str = "
                         if genres:
                             saa_genres[bname] = genres
                             corps_mappes_cmdr.add(bname.lower())
-        except Exception:
-            continue
+            except Exception:
+                continue
+
+    _collecter_depuis_journaux(fichiers[-40:])
+    if not scans and len(fichiers) > 40:
+        _collecter_depuis_journaux(fichiers[:-40])
 
     if not scans:
         return {
@@ -1802,6 +1819,102 @@ def calculer_portefeuille_exploration(nb_journaux: int = 20) -> dict:
         "total_general_credits": total_general,
         "total_general_texte": _formater_credits_courts(total_general),
         "total_general_vocal": _formater_credits_vocaux(total_general)
+    }
+
+
+def consulter_codex_exobiologie(requete: str = "") -> dict:
+    """Consulte le Codex local d'exobiologie & géologie (distances de prélèvement, biomes, valeurs Vista Genomics).
+
+    Répond instantanément (0 appel réseau) à des questions comme :
+    - 'Quelle est la distance de scan des Fonticulua ?' -> 500 mètres
+    - 'Combien vaut un Stratum Tectonicas ?' -> 19 010 800 Cr (95 054 000 Cr en 1re empreinte)
+    - 'Où trouver du Tussock ?' -> habitat, apparence, distance minimale et espèces
+    """
+    ref = charger_codex_ed()
+    exo = ref.get("exobiologie") or EXOBIOLOGIE_DEFAUT
+    geo = ref.get("geologie") or GEOLOGIE_DEFAUT
+    cmdr = indexer_codex_commandant()
+    genres_vus = {k.lower() for k in (cmdr.get("genres_bio_vus") or {}).keys()}
+    especes_vues = {k.lower() for k in (cmdr.get("biologie_vue") or {}).keys()}
+
+    q = _norm(requete or "")
+    if not q:
+        return {
+            "genres_disponibles": sorted(exo.keys()),
+            "info": "Précise un genre (ex: Fonticulua, Bacterium, Stratum, Tussock, Osseus, Electricae) ou une espèce."
+        }
+
+    # 1. Recherche directe par espèce exacte ou partielle (ex: "Stratum Tectonicas")
+    mots_q = [m for m in q.split() if len(m) >= 3]
+    for genre, info in exo.items():
+        especes = info.get("especes") or {}
+        for nom_esp, val in especes.items():
+            ne = _norm(nom_esp)
+            if ne == q or ne in q or (len(mots_q) >= 2 and all(m in ne for m in mots_q)):
+                dist_m = int(info.get("distance_m", 0) or 0)
+                return {
+                    "type": "espece_exobiologie",
+                    "genre": genre,
+                    "espece": nom_esp,
+                    "distance_minimale_prelevement_m": dist_m,
+                    "distance_vocale": f"{dist_m} mètres",
+                    "apparence": info.get("apparence", ""),
+                    "habitat": info.get("habitat", ""),
+                    "valeur_base_credits": int(val),
+                    "valeur_base_vocale": _formater_credits_vocaux(int(val)),
+                    "valeur_premiere_empreinte_x5_credits": int(val) * 5,
+                    "valeur_premiere_empreinte_vocale": _formater_credits_vocaux(int(val) * 5),
+                    "deja_vue_par_cmdr": ne in especes_vues,
+                }
+
+    # 2. Recherche par genre (nom officiel, alias FR, ou tolérance pluriel / faute légère)
+    genre_trouve = None
+    for alias_k, g_canon in ALIAS_GENRES_FR.items():
+        if alias_k in q or q.rstrip("s") == alias_k:
+            genre_trouve = g_canon
+            break
+    if not genre_trouve:
+        for genre in exo.keys():
+            gn = _norm(genre)
+            if gn in q or q.rstrip("s") == gn or any(m.rstrip("s") == gn or (len(m) >= 5 and gn.startswith(m[:5])) for m in mots_q):
+                genre_trouve = genre
+                break
+
+    if genre_trouve and genre_trouve in exo:
+        info = exo[genre_trouve]
+        especes = info.get("especes") or {}
+        vals = [int(v) for v in especes.values() if isinstance(v, (int, float))]
+        v_min = min(vals) if vals else 0
+        v_max = max(vals) if vals else 0
+        dist_m = int(info.get("distance_m", 0) or 0)
+        return {
+            "type": "genre_exobiologie",
+            "genre": genre_trouve,
+            "distance_minimale_prelevement_m": dist_m,
+            "distance_vocale": f"{dist_m} mètres",
+            "apparence": info.get("apparence", ""),
+            "habitat": info.get("habitat", ""),
+            "nb_especes": len(especes),
+            "valeur_min_vocale": _formater_credits_vocaux(v_min),
+            "valeur_max_vocale": _formater_credits_vocaux(v_max),
+            "valeur_max_premiere_empreinte_vocale": _formater_credits_vocaux(v_max * 5),
+            "especes": {k: _formater_credits_vocaux(int(v)) for k, v in sorted(especes.items(), key=lambda kv: -kv[1])},
+            "deja_vu_par_cmdr": genre_trouve.lower() in genres_vus,
+        }
+
+    # 3. Recherche géologie
+    for nom_g, info_g in geo.items():
+        ng = _norm(nom_g)
+        if ng in q or any(m in ng for m in mots_q):
+            return {
+                "type": "geologie",
+                "nom": nom_g,
+                "details": info_g,
+            }
+
+    return {
+        "erreur": f"Aucune entrée trouvée dans le Codex local pour '{requete}'.",
+        "genres_disponibles": sorted(exo.keys()),
     }
 
 

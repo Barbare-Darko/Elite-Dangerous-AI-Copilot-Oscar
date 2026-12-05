@@ -919,6 +919,19 @@ class BindsManager:
 
         return index
 
+    SOUS_MODES_EXCLUSIFS = frozenset({"ui", "roue", "camera", "acs", "dss", "cartes_ui"})
+
+    @classmethod
+    def _contextes_en_conflit(cls, ctx1: str, dom1: str, ctx2: str, dom2: str) -> bool:
+        """Détermine si deux commandes peuvent réellement entrer en conflit en jeu.
+
+        Les sous-modes modaux exclusifs (ACS, DSS, Caméra libre, UI, roues, cartes)
+        ne peuvent entrer en conflit qu'avec des commandes du même sous-mode.
+        """
+        if ctx1 in cls.SOUS_MODES_EXCLUSIFS or ctx2 in cls.SOUS_MODES_EXCLUSIFS:
+            return ctx1 == ctx2
+        return dom1 == dom2 or dom1 == "General" or dom2 == "General"
+
     def verifier_conflit_clavier(
         self,
         tag_cible: str,
@@ -926,19 +939,22 @@ class BindsManager:
         modifiers: list[str] | None = None,
         modifications_virtuelles: dict[str, tuple[str, list[str]] | None] | None = None,
     ) -> list[dict]:
-        """Vérifie si (key, modifiers) crée un conflit avec Primary ou Secondary dans le même domaine ou Général."""
+        """Vérifie si (key, modifiers) crée un vrai conflit avec Primary ou Secondary (hors sous-modes exclusifs)."""
         k_norm = normaliser_key_ed(key)
         m_norm = tuple(sorted(normaliser_key_ed(m) for m in (modifiers or []) if m))
         sec_cible = deduire_section_preset_tag(tag_cible, self.catalogue)
         dom_cible = SECTION_VERS_DOMAINE[sec_cible]
+        ctx_cible = self._sous_mode_tag(tag_cible, self.catalogue.get(tag_cible, {}), dom_cible)
 
         index = self.indexer_clavier(modifications_virtuelles)
         conflits = []
         for autre_tag, slot, autre_dom in index.get((k_norm, m_norm), []):
             if autre_tag == tag_cible:
                 continue
-            if autre_dom == dom_cible or autre_dom == "General" or dom_cible == "General":
-                nom_autre = self.catalogue.get(autre_tag, {}).get("nom_fr", autre_tag)
+            meta_a = self.catalogue.get(autre_tag, {})
+            ctx_a = self._sous_mode_tag(autre_tag, meta_a, autre_dom)
+            if self._contextes_en_conflit(ctx_cible, dom_cible, ctx_a, autre_dom):
+                nom_autre = meta_a.get("nom_fr", autre_tag)
                 conflits.append({
                     "tag": autre_tag,
                     "nom_fr": nom_autre,
@@ -961,7 +977,7 @@ class BindsManager:
         return (dev, key, mods)
 
     @staticmethod
-    def _sous_mode_tag(tag: str, meta: dict) -> str:
+    def _sous_mode_tag(tag: str, meta: dict, domaine_defaut: str = "Vaisseau") -> str:
         """Regroupe les sous-modes exclusifs d'Elite (UI, Roues, ACS, DSS, Caméra, GalNet) pour éviter les faux conflits."""
         t = str(tag or "")
         cat = str(meta.get("categorie", ""))
@@ -969,7 +985,9 @@ class BindsManager:
             return "ui"
         if "_XLeft" in t or "_XRight" in t or "_YUp" in t or "_YDown" in t or "WheelButton_" in t:
             return "roue"
-        if cat == "Caméra" or any(k in t for k in ("Camera", "FreeCam", "VanityCamera", "PhotoCamera", "PlacementCam")):
+        if not t.startswith("PhotoCameraToggle") and (
+            cat == "Caméra" or any(k in t for k in ("Camera", "FreeCam", "VanityCamera", "PhotoCamera", "PlacementCam"))
+        ):
             return "camera"
         if "ACS" in cat or "DSS" in cat or t.startswith("ExplorationFSS") or t.startswith("ExplorationSAA") or t.startswith("SAAThirdPerson"):
             if "SAA" in t or "DSS" in meta.get("nom_fr", ""):
@@ -979,7 +997,7 @@ class BindsManager:
             return "galnet"
         if t.startswith("Store") or t.startswith("GalaxyMap") or t.startswith("SystemMap") or t.startswith("Cam"):
             return "cartes_ui"
-        return meta.get("domaine", "Vaisseau")
+        return meta.get("domaine", domaine_defaut)
 
     def verifier_conflit_primary(
         self,

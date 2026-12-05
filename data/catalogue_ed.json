@@ -795,7 +795,7 @@
       "ordre_suggere": "Activer Mode ACS",
       "pilotable_voix": true,
       "critique_recommande": false,
-      "bascule_on_off": true
+      "bascule_on_off": false
     },
     "HMDReset": {
       "section_preset": "general",

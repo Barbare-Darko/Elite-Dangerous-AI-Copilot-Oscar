@@ -2018,10 +2018,10 @@ class HudOverlay:
 
         scr_w = self._root.winfo_screenwidth()
         scr_h = self._root.winfo_screenheight()
-        largeur_voulue = 1520 if nb_cols == 3 else 1220
+        largeur_voulue = 1760 if nb_cols == 3 else 1360
         modificateurs = fiche.get("modificateurs") or []
         h_mods = 26 if modificateurs else 0
-        largeur = min(scr_w - 60, largeur_voulue)
+        largeur = min(scr_w - 40, largeur_voulue)
         hauteur = min(scr_h - 80, 90 + h_mods + nb_lignes_affichees * 22 + 34)
         pos_x = max(20, (scr_w - largeur) // 2)
         pos_y = max(20, (scr_h - hauteur) // 2)
@@ -2059,14 +2059,22 @@ class HudOverlay:
                 bg="#261E14", fg="#FFC857", font=("Consolas", 9, "bold"), anchor="w",
             ).pack(fill="x", padx=12, pady=4)
 
-        # Corps 2 ou 3 colonnes
+        # Pied de fenêtre empaqueté AVANT body (expand=True) pour rester toujours visible
+        pied_txt = f"Dites 'Ferme l'antisèche' pour masquer  |  Fermeture auto : {int(duree_auto_s)} s" if duree_auto_s > 0 else "Dites 'Ferme l'antisèche' pour masquer"
+        tk.Label(
+            outer, text=pied_txt, bg="#151B26", fg="#8A96A8", font=("Consolas", 8)
+        ).pack(fill="x", side="bottom", pady=(2, 0))
+
+        # Corps 2 ou 3 colonnes (largeur utile calculée dynamiquement selon la résolution écran)
         body = tk.Frame(outer, bg=fond)
         body.pack(fill="both", expand=True, padx=10, pady=6)
         for c_i in range(nb_cols):
             body.columnconfigure(c_i, weight=1, uniform="col")
 
-        max_lib = 25 if nb_cols == 3 else 34
-        max_touche = 30 if nb_cols == 3 else 40
+        col_px = max(320, (largeur - 28 - (nb_cols - 1) * 16) // nb_cols)
+        max_lib = 27 if nb_cols == 3 else 36
+        lib_px = max_lib * 7 + 10
+        touche_px = max(180, col_px - lib_px - 10)
 
         def _remplir_colonne(parent, col_idx: int, liste_items):
             frame_c = tk.Frame(parent, bg=fond)
@@ -2084,21 +2092,30 @@ class HudOverlay:
                     row.pack(fill="x", pady=0)
                     tk.Label(
                         row, text=_tronquer(lib, max_lib), bg=fond, fg="#E8EEF5",
-                        font=("Consolas", 9), anchor="w", width=max_lib
-                    ).pack(side="left")
+                        font=("Consolas", 9), anchor="nw", width=max_lib
+                    ).pack(side="left", anchor="n")
+                    # Si la touche dépasse la largeur utile, retour à la ligne propre (sans jamais tronquer)
+                    touche_aff = touche
+                    if len(touche) * 7 > touche_px and " + " in touche:
+                        p1, p2 = touche.split(" + ", 1)
+                        touche_aff = f"{p1} +\n{p2}"
                     tk.Label(
-                        row, text=_tronquer(touche, max_touche), bg=fond, fg=col_hex,
-                        font=("Consolas", 9, "bold"), anchor="w"
-                    ).pack(side="left", padx=(6, 0))
+                        row, text=touche_aff, bg=fond, fg=col_hex,
+                        font=("Consolas", 9, "bold"), anchor="nw", justify="left",
+                        wraplength=touche_px,
+                    ).pack(side="left", fill="x", expand=True, padx=(6, 0))
 
         for c_i, col_data in enumerate(colonnes):
             _remplir_colonne(body, c_i, col_data)
 
-        # Pied de fenêtre discret
-        pied_txt = f"Dites 'Ferme l'antisèche' pour masquer  |  Fermeture auto : {int(duree_auto_s)} s" if duree_auto_s > 0 else "Dites 'Ferme l'antisèche' pour masquer"
-        tk.Label(
-            outer, text=pied_txt, bg="#151B26", fg="#8A96A8", font=("Consolas", 8)
-        ).pack(fill="x", side="bottom", pady=(2, 0))
+        # Ajuster automatiquement la hauteur finale si certaines lignes ont basculé sur 2 lignes
+        try:
+            win.update_idletasks()
+            h_reelle = min(scr_h - 60, max(hauteur, win.winfo_reqheight() + 8))
+            pos_y = max(20, (scr_h - h_reelle) // 2)
+            win.geometry(f"{largeur}x{h_reelle}+{pos_x}+{pos_y}")
+        except Exception:
+            pass
 
         # Styles Win32 + affichage sans activation (SW_SHOWNOACTIVATE=4) : ZÉRO perte de focus Elite !
         try:

@@ -1,4 +1,4 @@
-"""Paramétreur graphique Windows pour IA_Elite (v19.0 — Autonome sans VoiceAttack, 9 onglets)."""
+"""Paramétreur graphique Windows pour IA_Elite (v19.0 — Autonome sans VoiceAttack, 10 onglets)."""
 
 import copy
 import glob
@@ -14,6 +14,8 @@ from modules.binds_guide import charger_hotas_labels, traduire_bouton_humain
 from modules.binds_manager import BindsManager, charger_actions_ed
 from modules.config_loader import (
     BASE_DIR,
+    COMMANDES_SCI_ACTIVER_DEFAUT,
+    COMMANDES_SCI_DESACTIVER_DEFAUT,
     DATA_ROOT,
     FICHIER_ACTIONS_ED,
     FICHIER_CATALOGUE_ED,
@@ -21,6 +23,7 @@ from modules.config_loader import (
     FICHIER_CONFIG,
     FICHIER_HOTAS_LABELS,
     FICHIER_SECRETS,
+    PROMPT_SCIENTIFIQUE_DEFAUT,
     _CONFIG_DEFAUT,
     _SECRETS_DEFAUT,
     ecrire_json_atomique,
@@ -172,7 +175,7 @@ class ParametreurIAElite(tk.Tk):
         main = tk.Frame(self, bg=PALETTE["bg"])
         main.pack(fill="both", expand=True)
 
-        # Sidebar 9 onglets
+        # Sidebar 10 onglets
         self.sidebar = tk.Frame(main, bg=PALETTE["sidebar"], width=245)
         self.sidebar.pack(side="left", fill="y")
         self.sidebar.pack_propagate(False)
@@ -187,7 +190,7 @@ class ParametreurIAElite(tk.Tk):
         noms_onglets = self.i18n.get("onglets", [
             "1. Clés API & Chemins", "2. Identité, Perso & Voix", "3. PushToTalk & Clavier",
             "4. HUD Overlay", "5. Vision & Mode Photo", "6. Navigation proactive",
-            "7. Synonymes", "8. Gestion vaisseau", "9. Commandes vaisseaux"
+            "7. Synonymes", "8. Gestion vaisseau", "9. Commandes vaisseaux", "10. IA évoluée"
         ])
         for idx, nom in enumerate(noms_onglets):
             btn = tk.Button(
@@ -213,7 +216,7 @@ class ParametreurIAElite(tk.Tk):
         self.lbl_status_global.config(text="• Modifications non enregistrées", fg=PALETTE["accent"])
 
     def _maj_indicateurs_sidebar(self):
-        noms = self.i18n.get("onglets", [f"Onglet {i+1}" for i in range(9)])
+        noms = self.i18n.get("onglets", [f"Onglet {i+1}" for i in range(10)])
         for idx, btn in enumerate(self._sidebar_btns):
             suffix = "  •" if idx in self._dirty_tabs else ""
             if idx == self._active_tab:
@@ -310,6 +313,7 @@ class ParametreurIAElite(tk.Tk):
         self._build_tab7_synonymes()
         self._build_tab8_vaisseaux()
         self._build_tab9_commandes()
+        self._build_tab10_ia_evoluee()
 
     # ==========================================================================
     # ONGLET 1 — CLÉS API ET CHEMINS PROGRAMMES
@@ -491,16 +495,39 @@ class ParametreurIAElite(tk.Tk):
         _bouton(hdr_p, "Restaurer texte par défaut", self._restaurer_prompt_defaut).pack(side="right")
 
         self.txt_perso = tk.Text(
-            c1, height=6, wrap="word", bg=PALETTE["input"], fg=PALETTE["text"],
+            c1, height=4, wrap="word", bg=PALETTE["input"], fg=PALETTE["text"],
             insertbackground=PALETTE["text"], relief="flat", highlightthickness=1,
             highlightbackground=PALETTE["border"], font=("Segoe UI", 9)
         )
-        self.txt_perso.pack(fill="x", pady=(4, 4))
+        self.txt_perso.pack(fill="x", pady=(4, 6))
         self.txt_perso.bind("<KeyRelease>", lambda _e: self._marquer_modifie(1))
+
+        # Modèle LLM Copilote standard (vol quotidien)
+        self._llm_map = self.i18n.get("modeles_openai_cerveau", [
+            ["gpt-4o-mini", "gpt-4o-mini  (ultra-économe, rapide — ~0,15 $/1M)"],
+            ["gpt-4.1-mini", "gpt-4.1-mini  (recommandé — malin & rapide — ~0,40 $/1M)"],
+            ["gpt-4.1", "gpt-4.1  (expert tactique & science — ~2,00 $/1M)"],
+            ["gpt-5-mini", "gpt-5-mini  (raisonnement avancé — ~0,25 $/1M)"],
+            ["gpt-5", "gpt-5  (raisonnement maximal — ~1,25 $/1M)"],
+        ])
+        llm_std_row = tk.Frame(c1, bg=PALETTE["card"])
+        llm_std_row.pack(fill="x", pady=(0, 4))
+        tk.Label(
+            llm_std_row, text="Modèle LLM (Copilote standard)",
+            bg=PALETTE["card"], fg=PALETTE["text"], font=("Segoe UI", 9, "bold"),
+        ).pack(side="left", padx=(0, 10))
+        self.var_llm_std_label = tk.StringVar()
+        cb_std = ttk.Combobox(
+            llm_std_row, textvariable=self.var_llm_std_label,
+            values=[lbl for _, lbl in self._llm_map], style="Dark.TCombobox",
+        )
+        cb_std.pack(side="left", fill="x", expand=True, ipady=2)
+        cb_std.bind("<<ComboboxSelected>>", lambda _e: self._marquer_modifie(1))
+        self.var_llm_std_label.trace_add("write", lambda *_: self._marquer_modifie(1))
 
         tk.Label(
             c1,
-            text="(i) Les consignes techniques (modes Dictée/Épellation, format vocal sans puces) sont injectées automatiquement par IA_Elite.",
+            text="(i) Les ordres cockpit directs sont exécutés localement (0 jeton). Pour un second modèle plus évolué + prompt dédié, voir l'onglet 10 « IA évoluée ».",
             bg=PALETTE["card"], fg=PALETTE["muted"], font=("Segoe UI", 8)
         ).pack(anchor="w")
 
@@ -1981,6 +2008,88 @@ class ParametreurIAElite(tk.Tk):
             pass
 
     # ==========================================================================
+    # ONGLET 10 — IA ÉVOLUÉE (MODE SCIENTIFIQUE & CONSEILLER)
+    # ==========================================================================
+    def _build_tab10_ia_evoluee(self):
+        body = self._creer_page("tab10")
+
+        # Carte 1 : Modèle LLM Scientifique / Conseiller
+        c1 = self._creer_carte(body, "Modèle LLM — Copilote scientifique / conseiller")
+        tk.Label(
+            c1,
+            text="Modèle OpenAI utilisé uniquement lorsque vous activez le Mode Scientifique / Conseiller à la voix",
+            bg=PALETTE["card"], fg=PALETTE["text"], font=("Segoe UI", 9, "bold"),
+        ).pack(anchor="w")
+        self.var_llm_sci_label = tk.StringVar()
+        cb_sci = ttk.Combobox(
+            c1, textvariable=self.var_llm_sci_label,
+            values=[lbl for _, lbl in self._llm_map], style="Dark.TCombobox",
+        )
+        cb_sci.pack(fill="x", pady=(4, 6), ipady=3)
+        cb_sci.bind("<<ComboboxSelected>>", lambda _e: self._marquer_modifie(9))
+        self.var_llm_sci_label.trace_add("write", lambda *_: self._marquer_modifie(9))
+        tk.Label(
+            c1,
+            text=(
+                "(i) Astuce budget : gardez gpt-4o-mini sur l'onglet 2 pour le vol quotidien, et choisissez gpt-4.1-mini ou gpt-4.1 ici — "
+                "vous ne payez le modèle évolué QUE lorsque vous demandez des conseils approfondis !"
+            ),
+            bg=PALETTE["card"], fg=PALETTE["muted"], font=("Segoe UI", 8), justify="left", wraplength=820,
+        ).pack(anchor="w")
+
+        # Carte 2 : Prompt spécifique du Mode Scientifique
+        c2 = self._creer_carte(body, "Consignes & personnalité spécifiques du Mode Scientifique")
+        hdr_ps = tk.Frame(c2, bg=PALETTE["card"])
+        hdr_ps.pack(fill="x")
+        tk.Label(
+            hdr_ps, text="Prompt système spécifique (remplace la limite des 2 phrases lorsque ce mode est actif)",
+            bg=PALETTE["card"], fg=PALETTE["text"], font=("Segoe UI", 9, "bold"),
+        ).pack(side="left")
+        _bouton(hdr_ps, "Restaurer texte par défaut", self._restaurer_prompt_sci_defaut).pack(side="right")
+
+        self.txt_prompt_sci = tk.Text(
+            c2, height=4, wrap="word", bg=PALETTE["input"], fg=PALETTE["text"],
+            insertbackground=PALETTE["text"], relief="flat", highlightthickness=1,
+            highlightbackground=PALETTE["border"], font=("Segoe UI", 9),
+        )
+        self.txt_prompt_sci.pack(fill="x", pady=(6, 4))
+        self.txt_prompt_sci.bind("<KeyRelease>", lambda _e: self._marquer_modifie(9))
+        tk.Label(
+            c2,
+            text="(i) Garde la complicité et le fil conversationnel de votre copilote, sur Elite Dangerous comme sur tous sujets (sciences, philo, culture…).",
+            bg=PALETTE["card"], fg=PALETTE["muted"], font=("Segoe UI", 8),
+        ).pack(anchor="w")
+
+        # Carte 3 : Commandes vocales personnalisables de bascule (0 jeton)
+        c3 = self._creer_carte(body, "Phrases vocales de bascule (0 jeton — séparées par des virgules)")
+        tk.Label(
+            c3, text="Activer le Mode Scientifique / Conseiller :",
+            bg=PALETTE["card"], fg=PALETTE["text"], font=("Segoe UI", 9, "bold"),
+        ).pack(anchor="w")
+        self.var_sci_activer = tk.StringVar()
+        self.var_sci_activer.trace_add("write", lambda *_: self._marquer_modifie(9))
+        self._entry(c3, self.var_sci_activer).pack(fill="x", ipady=4, pady=(2, 6))
+
+        tk.Label(
+            c3, text="Revenir au Mode Copilote standard :",
+            bg=PALETTE["card"], fg=PALETTE["text"], font=("Segoe UI", 9, "bold"),
+        ).pack(anchor="w")
+        self.var_sci_desactiver = tk.StringVar()
+        self.var_sci_desactiver.trace_add("write", lambda *_: self._marquer_modifie(9))
+        self._entry(c3, self.var_sci_desactiver).pack(fill="x", ipady=4, pady=(2, 6))
+
+        tk.Label(
+            c3,
+            text="(i) Mode conversationnel actif (vous pouvez rebondir sur ses réponses) • Appuyez sur le PTT à tout moment pour interrompre net (< 50 ms).",
+            bg=PALETTE["card"], fg=PALETTE["success_fg"], font=("Segoe UI", 8), justify="left", wraplength=820,
+        ).pack(anchor="w")
+
+    def _restaurer_prompt_sci_defaut(self):
+        self.txt_prompt_sci.delete("1.0", "end")
+        self.txt_prompt_sci.insert("1.0", PROMPT_SCIENTIFIQUE_DEFAUT)
+        self._marquer_modifie(9)
+
+    # ==========================================================================
     # CHARGEMENT / LECTURE / RÉINITIALISATION / ENREGISTREMENT GLOBAL
     # ==========================================================================
     def _charger_valeurs_dans_ui(self):
@@ -2007,6 +2116,18 @@ class ParametreurIAElite(tk.Tk):
             vit = 8
         self.var_vitesse_num.set(max(-30, min(40, vit)))
         self.lbl_vitesse_val.config(text=f"{self.var_vitesse_num.get():+d} %")
+        cerv = self.config_mem.get("cerveau_ia") if isinstance(self.config_mem.get("cerveau_ia"), dict) else {}
+        m_std = str(cerv.get("modele_standard") or "gpt-4o-mini").strip()
+        m_sci = str(cerv.get("modele_scientifique") or "gpt-4.1-mini").strip()
+        p_sci = str(cerv.get("prompt_scientifique") or PROMPT_SCIENTIFIQUE_DEFAUT).strip()
+        cmd_on = cerv.get("commandes_activer") or COMMANDES_SCI_ACTIVER_DEFAUT
+        cmd_off = cerv.get("commandes_desactiver") or COMMANDES_SCI_DESACTIVER_DEFAUT
+        self.var_llm_std_label.set(next((lbl for c, lbl in self._llm_map if c == m_std), m_std))
+        self.var_llm_sci_label.set(next((lbl for c, lbl in self._llm_map if c == m_sci), m_sci))
+        self.txt_prompt_sci.delete("1.0", "end")
+        self.txt_prompt_sci.insert("1.0", p_sci)
+        self.var_sci_activer.set(", ".join(str(x).strip() for x in cmd_on if str(x).strip()))
+        self.var_sci_desactiver.set(", ".join(str(x).strip() for x in cmd_off if str(x).strip()))
 
         # Tab 3 (PTT HOTAS natif + clavier secours + mains libres + délais)
         ptt = {**_CONFIG_DEFAUT["ptt"], **(self.config_mem.get("ptt") or {})}
@@ -2109,9 +2230,24 @@ class ParametreurIAElite(tk.Tk):
             "dossier_journaux_ed": self.var_path_ed.get().strip(),
         }
 
-        # Identité & Voix
+        # Identité, Cerveau LLM & Voix
         self.config_mem["nom_ia"] = self.var_nom_ia.get().strip() or "Oscar"
         self.config_mem["personnalite_ia"] = self.txt_perso.get("1.0", "end").strip()
+        def _extraire_modele_llm(val_lbl: str, defaut: str) -> str:
+            v = str(val_lbl or "").strip()
+            for code, lbl in self._llm_map:
+                if v == lbl or v == code:
+                    return code
+            return v.split()[0] if v else defaut
+        lst_on = [x.strip() for x in self.var_sci_activer.get().split(",") if x.strip()] or list(COMMANDES_SCI_ACTIVER_DEFAUT)
+        lst_off = [x.strip() for x in self.var_sci_desactiver.get().split(",") if x.strip()] or list(COMMANDES_SCI_DESACTIVER_DEFAUT)
+        self.config_mem["cerveau_ia"] = {
+            "modele_standard": _extraire_modele_llm(self.var_llm_std_label.get(), "gpt-4o-mini"),
+            "modele_scientifique": _extraire_modele_llm(self.var_llm_sci_label.get(), "gpt-4.1-mini"),
+            "prompt_scientifique": self.txt_prompt_sci.get("1.0", "end").strip() or PROMPT_SCIENTIFIQUE_DEFAUT,
+            "commandes_activer": lst_on,
+            "commandes_desactiver": lst_off,
+        }
         self.config_mem["tts"] = {
             "voix": self._extraire_code_voix(),
             "vitesse": f"{self.var_vitesse_num.get():+d}%",
@@ -2231,6 +2367,14 @@ class ParametreurIAElite(tk.Tk):
             self.config_mem["commandes_critiques"] = list(_CONFIG_DEFAUT["commandes_critiques"])
             self.commandes_absentes_vap.clear()
             self._rafraichir_tab9()
+        elif idx == 9:
+            cerv = dict(self.config_mem.get("cerveau_ia") or {})
+            cerv["modele_scientifique"] = "gpt-4.1-mini"
+            cerv["prompt_scientifique"] = PROMPT_SCIENTIFIQUE_DEFAUT
+            cerv["commandes_activer"] = list(COMMANDES_SCI_ACTIVER_DEFAUT)
+            cerv["commandes_desactiver"] = list(COMMANDES_SCI_DESACTIVER_DEFAUT)
+            self.config_mem["cerveau_ia"] = cerv
+            self._charger_valeurs_dans_ui()
         self._loading = False
         self._dirty_tabs.discard(idx)
         self._maj_indicateurs_sidebar()

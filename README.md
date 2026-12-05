@@ -4,12 +4,12 @@
 
 # <img src="Screenshot/ia_elite_logo.png" alt="IA_Elite" width="32" align="absmiddle"> IA_Elite (Oscar) — Copilote Vocal IA pour Elite Dangerous (Odyssey & Horizons)
 
-[![Release v19.0](https://img.shields.io/badge/Release-v19.0%20Autonome-FF7100.svg)](https://github.com/Barbare-Darko/Elite-Dangerous-AI-Copilot-Oscar/releases)
+[![Release v19.1](https://img.shields.io/badge/Release-v19.1%20Autonome-FF7100.svg)](https://github.com/Barbare-Darko/Elite-Dangerous-AI-Copilot-Oscar/releases)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![100% Autonome](https://img.shields.io/badge/VoiceAttack-Non%20requis%20(100%25%20autonome)-brightgreen.svg)](#%EF%B8%8F-prérequis)
-[![DirectInput 8](https://img.shields.io/badge/HOTAS-DirectInput%208%20Natif-blueviolet.svg)](#%E2%9C%A8-points-forts--innovations-v190)
+[![DirectInput 8](https://img.shields.io/badge/HOTAS-DirectInput%208%20Natif-blueviolet.svg)](#%E2%9C%A8-points-forts--innovations-v191)
 [![Whisper GPU/CPU](https://img.shields.io/badge/STT-Faster--Whisper%20CUDA%20%2F%20CPU-green.svg)](https://github.com/SYSTRAN/faster-whisper)
-[![OpenAI](https://img.shields.io/badge/Brain-GPT--4o--mini-orange.svg)](https://openai.com/)
+[![OpenAI](https://img.shields.io/badge/Brain-Dual%20LLM%20OpenAI-orange.svg)](https://openai.com/)
 [![TTS](https://img.shields.io/badge/TTS-Edge--TTS%20Neural-teal.svg)](https://github.com/rany2/edge-tts)
 
 **IA_Elite** *(dont le copilote par défaut se prénomme **Oscar**, entièrement renommable et personnalisable)* est un copilote vocal intelligent, sarcastique et **100 % autonome (zéro VoiceAttack !)** conçu pour les commandants d'**Elite Dangerous** (*écran plat + Tobii Eye Tracker 5* ou *VR Meta Quest 3*). Connecté en direct à vos périphériques HOTAS (**DirectInput 8**), à vos fichiers `.binds`, à la télémétrie locale du jeu et aux bases galactiques (**Spansh**, **EDSM**, **EDAstro**), il pilote votre vaisseau, votre VRS et votre combinaison à la voix, vous rappelle vos boutons HOTAS en vol, surveille vos constantes vitales, analyse vos systèmes d'exploration et observe votre écran — le tout **sans aucun droit Administrateur** et sans jamais écraser vos commandes HOTAS.
@@ -20,13 +20,17 @@
 
 ### 📚 Documentation Complète (Tout-en-un)
 
-Toute la documentation (Présentation, Installation guidée, Guide d'utilisation avec exemples concrets, **Guide complet de l'Atelier Commandes & Binds + Fiches Mémo**, Paramétreur graphique 9 onglets et Tableau complet des commandes) est regroupée dans **un seul manuel illustré** :
+Toute la documentation (Présentation, Installation guidée, Guide d'utilisation avec exemples concrets, **Guide complet de l'Atelier Commandes & Binds + Fiches Mémo**, Paramétreur graphique **10 onglets** incluant l'IA évoluée et Tableau complet des commandes) est regroupée dans **un seul manuel illustré** :
 
-- 🇫🇷 **[Documentation Complète en Français (DOCUMENTATION_FR.md)](DOCUMENTATION_FR.md)** — *(version PDF illustrée de 45 pages : **[DOCUMENTATION_FR.pdf](DOCUMENTATION_FR.pdf)**)*
+- 🇫🇷 **[Documentation Complète en Français (DOCUMENTATION_FR.md)](DOCUMENTATION_FR.md)** — *(version PDF illustrée de 48 pages : **[DOCUMENTATION_FR.pdf](DOCUMENTATION_FR.pdf)**)*
 
 ---
 
-## ✨ Points forts & Innovations (v19.0)
+## ✨ Points forts & Innovations (v19.1)
+
+- **🧠 Double Cerveau LLM & Mode Scientifique / Conseiller *(Nouveau v19.1)* :** Choisissez un modèle rapide et ultra-économe pour le vol quotidien (**Onglet 2**, ex. `gpt-4o-mini` ~80–100 h / 1 € ou `gpt-4.1-mini` ~30–40 h / 1 €) et un **second modèle plus puissant + prompt dédié** dans le nouvel **Onglet 10 « IA évoluée »** (ex. `gpt-4.1` / `gpt-5`). Dites *« Mode scientifique »* ou *« J'ai besoin de conseils »* pour basculer en mode conversationnel développé (tactique Elite, science, culture libre) puis *« Mode copilote »* pour revenir au style concis (avec **Barge-in PTT < 50 ms**).
+- **⚡ Voie Directe 0-Jeton (< 1 ms) & Confort Micro Naturel *(Nouveau v19.1)* :** Tous les ordres cockpit directs (*phares, train, panneaux, outil, ACS/FSS, carte…*) sont exécutés **localement en moins d'1 ms sans appel OpenAI** ; la capture micro intègre désormais un **AGC doux (normalisation auto du gain)** et un **pré-roll PTT de 0,30 s** pour parler à voix normale sans couper la 1re syllabe.
+- **🧬 Encyclopédie Exobiologie Locale (Codex) & Mémoire FSS Étendue *(Nouveau v19.1)* :** Demandez la distance minimale de prélèvement ou la valeur Vista Genomics de n'importe quel genre (*Fonticulua = 500 m*, *Stratum Tectonicas = 19 M / 95 M Cr*) et retrouvez vos scans FSS même après plusieurs redémarrages (40+ journaux en 24 ms).
 
 - **🚀 100 % Autonome — Zéro VoiceAttack *(Nouveau v19.0)* :** Plus aucun logiciel tiers payant requis ! IA_Elite écoute directement votre bouton Push-To-Talk sur tout **HOTAS / HOSAS / Joystick / Manette** via **DirectInput 8** (jusqu'à 128 boutons et 4 POV), lit nativement vos profils `.binds` actifs (`StartPreset.4.start`, 1 à 4 fichiers) et exécute vos commandes par scancodes DirectInput matériels (AZERTY/QWERTY, modes Impulsion / Toggle / Hold).
 - **⌨️ Atelier Commandes & Binds Complet (5 modes × 2 sous-onglets) *(Nouveau v19.0)* :** Une véritable interface de configuration plus claire que celle du jeu — gérez vos touches joueur **`<Primary>`** (capture directe 1 ou 2 boutons `SHIFT + bouton`, mode Toggle / Hold / Interrupteur ON-OFF) et vos commandes IA **`<Secondary>`** (suggestion auto sans collision, édition des ordres vocaux, détection des conflits clavier/vocaux/`⚠ PTT`), **nommez vos périphériques et boutons HOTAS en langage humain**, et complétez vos touches manquantes en 1 clic *(copie sécurisée `_IA_Elite` + backups automatiques, original jamais touché)*.
@@ -40,7 +44,7 @@ Toute la documentation (Présentation, Installation guidée, Guide d'utilisation
   - **Protection de contexte réelle (`Status.json`) :** impossible d'exécuter une commande Vaisseau en VRS ou À pied (et inversement).
   - **Anti-toggle généralisé** : Phares, Torche à pied, Vision nocturne, Train, Récupérateur, Mode Furtif et séparation stricte Outils vs Armes.
 - **🎙️ PTT HOTAS Natif, Mode Mains Libres Double & Voix Accélérée *(Nouveau v19.0)* :** Bouton PTT HOTAS en mode **Maintien** ou **Bascule**, raccourci clavier de secours, **Mains libres mode double** (*« Oscar »* → *« Oui Commandant ? »* 10 s sans mot de fin « Terminé », OU *« Oscar, sors le train »* direct), **Barge-in instantané (< 50 ms)**, lecture native **WinMM MCI** avec **cache instantané** et **pipelining multi-phrases** (latence réduite de moitié).
-- **📦 Installateur Windows Autonome, Lanceur Global & Console de Bord 3 Colonnes :** Installez IA_Elite en quelques clics via **`Install_IA_Elite_v19.0.exe`** (zéro droit Administrateur, vérification Authenticode Python, `.venv` isolé, GPU NVIDIA CUDA ou CPU auto, désinstallation complète sans résidus), puis pilotez tout depuis le **Lanceur unique** et la **Console de bord** (*Vous avez dit / Réponse / Action exécutée* + masquage auto des secrets).
+- **📦 Installateur Windows Autonome, Lanceur Global & Console de Bord 3 Colonnes :** Installez IA_Elite en quelques clics via **`Install_IA_Elite_v19.1.exe`** (zéro droit Administrateur, vérification Authenticode Python, `.venv` isolé, GPU NVIDIA CUDA ou CPU auto, désinstallation complète sans résidus), puis pilotez tout depuis le **Lanceur unique** et la **Console de bord** (*Vous avez dit / Réponse / Action exécutée* + masquage auto des secrets).
 - **🖥️ HUD Overlay Transparent & Déplacement Mono-Écran :** Fenêtre holographique `tkinter` sans bordure, transparente aux clics et sans vol de focus, pilotable à la voix à **0 jeton** (*« Affiche / Enlève / Débloque / Verrouille le HUD »*), positions sauvegardées par vue (`cockpit`, `carte_systeme`, `carte_galactique`, `a_pied`) et retour auto du focus sur Elite après déplacement souris.
 - **👁️ Vision Hybride (OpenAI / Ollama) & Mode Photo Automatisé :** Dites *« Regarde ! … »* pour analyser uniquement la fenêtre Elite Dangerous (ATH ultrawide, plantes Odyssey croisées avec votre Codex, nébuleuses par couleur), ou *« Prends une photo »* (0 jeton) pour sauvegarder un PNG natif propre avec masquage/rétablissement automatique de l'ATH caméra via DirectInput natif.
 - **🔭 Codex Local, Analyse FSS, Portefeuille, Navigation Proactive & Commerce :** 979 nébuleuses/POIs EDAstro+EDSM, analyse FSS triée par distance SL, portefeuille d'exploration non vendu (bonus ×5), alertes vitales temps réel (`0,4 s`), rattrapage `NavRoute.json`, commerce/équipement **Spansh** (filtré par PAD) et **Modes Dictée / Épellation** gratuits (0 jeton).
@@ -50,7 +54,7 @@ Toute la documentation (Présentation, Installation guidée, Guide d'utilisation
 ## 🗺️ Évolutions & Feuille de route
 
 - **✅ v18.0 — Installateur Windows, Console de bord & Paramétreur graphique :** installeur sans droit Administrateur, Lanceur global, Console de bord 3 colonnes, Paramétreur 9 onglets et bascule CPU automatique.
-- **✅ v19.0 *(Disponible)* — 100 % Autonome sans VoiceAttack, Atelier Commandes & Fiches Mémo :** PTT HOTAS natif DirectInput 8, exécution DirectInput native, Atelier Commandes & Binds 5×2, nommage humain HOTAS, Antisèche vocale & HUD Mode B, Fiches Mémo PNG/HTML, sécurité 2 temps + garde-fou premier plan, TTS WinMM MCI + pipelining.
+- **✅ v19.1 *(Disponible)* — 100 % Autonome sans VoiceAttack, Atelier Commandes, Double Cerveau LLM & Mode Scientifique :** PTT HOTAS natif DirectInput 8, exécution DirectInput native + **voie directe 0-jeton (< 1 ms)**, Atelier Commandes & Binds 5×2, Fiches Mémo PNG/HTML 2 lignes sans troncature, HUD Mode B dynamique, **Onglet 10 IA évoluée** (double LLM Standard/Scientifique), **Codex Exobiologie local**, confort micro AGC + pré-roll 0,30 s, sécurité 2 temps et TTS WinMM MCI + pipelining.
 - **🔊🇬🇧 v20.0 *(Prochaine étape)* — TTS Local Ultra-Rapide (Kokoro / Piper) & Version Anglaise Intégrale :** option de synthèse vocale 100 % locale (< 150 ms, zéro réseau) + internationalisation complète FR / EN (voix, STT, commandes, interface, installateur et documentation).
 - **🐧 v21.0 — Portage Linux (Steam / Proton) :** débloqué par la sortie de VoiceAttack en v19, pour permettre aux commandants sous Linux de voler avec IA_Elite.
 
@@ -166,13 +170,17 @@ Elite Dangerous est une marque déposée de Frontier Developments plc.
 
 ### 📚 Complete Documentation (All-in-One)
 
-Everything (Overview, Installer Guide, User Guide, **Full Commands & Binds Studio + Printable Cheat Sheets Guide**, 9-Tab Graphical Configurator, and the complete Command Reference) is bundled into **one illustrated manual** *(currently in French)*:
+Everything (Overview, Installer Guide, User Guide, **Full Commands & Binds Studio + Printable Cheat Sheets Guide**, **10-Tab Graphical Configurator** including Advanced AI Scientific Mode, and the complete Command Reference) is bundled into **one illustrated manual** *(currently in French)*:
 
-- 🇫🇷 **[Complete Manual — French only for now (`DOCUMENTATION_FR.md`)](DOCUMENTATION_FR.md)** — *(45-page illustrated PDF: **[DOCUMENTATION_FR.pdf](DOCUMENTATION_FR.pdf)**)*
+- 🇫🇷 **[Complete Manual — French only for now (`DOCUMENTATION_FR.md`)](DOCUMENTATION_FR.md)** — *(48-page illustrated PDF: **[DOCUMENTATION_FR.pdf](DOCUMENTATION_FR.pdf)**)*
 
 ---
 
-## ✨ Key Features & Innovations (v19.0)
+## ✨ Key Features & Innovations (v19.1)
+
+- **🧠 Dual LLM Brain & Scientific / Advisor Mode *(New in v19.1)*:** Pick a fast, budget-friendly model for everyday flying (Tab 2, e.g. `gpt-4o-mini` ~80–100 h / €1 or `gpt-4.1-mini` ~30–40 h / €1) and a **stronger dedicated model + custom prompt** in the new **Tab 10 "IA évoluée"** (e.g. `gpt-4.1` / `gpt-5`) activated on demand by voice with customizable phrases, conversational memory, and `< 50 ms` PTT barge-in.
+- **⚡ 0-Token Direct Cockpit Fast-Path (< 1 ms) & Natural Mic AGC *(New in v19.1)*:** Direct cockpit voice orders execute locally in `< 1 ms` with zero API latency/cost, while soft automatic gain control (AGC) + 0.30 s PTT pre-roll eliminate clipped first syllables.
+- **🧬 Built-in Exobiology Codex & Multi-Session FSS Memory *(New in v19.1)*:** Ask for exact genetic sampling distances (`Fonticulua = 500 m`, `Osseus = 800 m`) or Vista Genomics payouts (`Stratum Tectonicas = 19M / 95M Cr`) and keep FSS scan memory across 40+ game restarts (24 ms).
 
 - **🚀 100% Standalone — Zero VoiceAttack *(New in v19.0)*:** No paid third-party software required! IA_Elite natively reads Push-To-Talk buttons from any **HOTAS / HOSAS / Joystick / Gamepad** via **DirectInput 8** (up to 128 buttons & 4 POV hats), parses your active `.binds` (`StartPreset.4.start`, 1 to 4 files), and injects hardware DirectInput scancodes directly (AZERTY/QWERTY, Tap / Toggle / Hold).
 - **⌨️ Full Commands & Binds Studio (5 Modes × 2 Sub-Tabs) *(New in v19.0)*:** A cleaner, faster binding editor than the in-game menu — edit your player **`<Primary>`** controls (live 1- or 2-button `SHIFT + button` capture, Toggle / Hold / ON-OFF switch support) and your AI **`<Secondary>`** bindings (conflict-free auto-suggest, voice command editor, keyboard/voice/`⚠ PTT` conflict filters), assign **human-friendly names to your HOTAS buttons**, and auto-fill missing secondary keys in one click *(safe `_IA_Elite` copy + automatic rotating backups, original `.binds` never modified)*.
@@ -186,7 +194,7 @@ Everything (Overview, Installer Guide, User Guide, **Full Commands & Binds Studi
   - **Strict live context guard (`Status.json`):** prevents executing Ship-only commands while in SRV or On-Foot (and vice versa).
   - **Generalized anti-toggle:** Lights, On-Foot Flashlight, Night Vision, Landing Gear, Cargo Scoop, Silent Running, and strict Tools vs Weapons separation.
 - **🎙️ Native HOTAS PTT, Dual Hands-Free Mode & Faster Neural Voice *(New in v19.0)*:** Hold or Toggle HOTAS PTT, keyboard backup shortcut, **dual hands-free wake word** (*"Oscar"* → *"Oui Commandant ?"* 10 s listening window, OR direct *"Oscar, <command>"*), **instant barge-in (< 50 ms)**, native **Windows WinMM MCI** playback with **short-phrase cache** and **multi-sentence pipelining** (cuts perceived TTS latency in half).
-- **📦 Standalone Windows Installer, Global Launcher & 3-Column Live Console:** Install via **`Install_IA_Elite_v19.0.exe`** (zero Admin rights, Authenticode-verified Python bootstrap, isolated `.venv`, automatic NVIDIA CUDA or AMD/Intel CPU mode, clean full uninstaller) and fly with the unified **Launcher** and **3-Column Live Console** (graceful shutdown & automatic secret masking).
+- **📦 Standalone Windows Installer, Global Launcher & 3-Column Live Console:** Install via **`Install_IA_Elite_v19.1.exe`** (zero Admin rights, Authenticode-verified Python bootstrap, isolated `.venv`, automatic NVIDIA CUDA or AMD/Intel CPU mode, clean full uninstaller) and fly with the unified **Launcher** and **3-Column Live Console** (graceful shutdown & automatic secret masking).
 - **🖥️ Transparent HUD Overlay & Single-Monitor Mouse Unlock:** Frameless, click-through, non-focus-stealing holographic overlay, voice-controlled at **0 tokens** (including voice unlock/lock for effortless single-monitor dragging with automatic focus return to Elite Dangerous).
 - **👁️ Hybrid Vision (OpenAI / Ollama) & Native Automated Photo Mode:** Inspect only the Elite Dangerous window (ultrawide 16:9 cockpit crop, Codex-verified Odyssey plants, color-filtered nebulae), or trigger **Photo Mode** (0 tokens) with native DirectInput camera HUD hiding/restoring.
 - **🔭 Local Codex, FSS Analyzer, Exploration Wallet, Proactive Navigation & Trading:** 979 EDAstro+EDSM nebulae/POIs, distance-sorted FSS analyzer, live unsold exploration wallet (×5 first-footfall verified), `0.4 s` survival/ship alerts, `NavRoute.json` recovery, pad-aware **Spansh** trading/outfitting, and free **Dictation / Spelling** modes (0 tokens).
@@ -196,7 +204,7 @@ Everything (Overview, Installer Guide, User Guide, **Full Commands & Binds Studi
 ## 🗺️ Roadmap & Milestones
 
 - **✅ v18.0 — Standalone Windows Installer, Live Console & 9-Tab Configurator:** non-Admin Windows installer, Global Launcher, 3-Column Live Console, 9-Tab GUI Configurator, and automatic CPU fallback.
-- **✅ v19.0 *(Available Now)* — 100% Standalone (Zero VoiceAttack), Commands Studio & Printable Cheat Sheets:** native DirectInput 8 HOTAS PTT, native DirectInput execution, 5×2 Commands & Binds Studio, human HOTAS button naming, voice & HUD Mode B cheat sheet, HD PNG/HTML printable cards, 2-step critical confirmation, foreground guard, WinMM MCI + pipelined TTS.
+- **✅ v19.1 *(Available Now)* — 100% Standalone (Zero VoiceAttack), Commands Studio, Dual LLM & Scientific Mode:** native DirectInput 8 HOTAS PTT, native DirectInput execution + **0-token direct fast-path (< 1 ms)**, 5×2 Commands & Binds Studio, 2-line non-truncated PNG/HTML cards & Mode B HUD, **Tab 10 Advanced AI / Scientific Mode** (dual LLM + custom prompt & voice triggers), local Exobiology Codex, natural mic AGC + 0.30 s pre-roll, 2-step critical confirmation, and WinMM MCI + pipelined TTS.
 - **🔊🇬🇧 v20.0 *(Next Up)* — Local Ultra-Fast TTS (Kokoro / Piper) & Full Native English Version:** 100% local offline TTS option (< 150 ms) + end-to-end FR / EN internationalization (voice commands, TTS, STT, AI prompts, GUI, installer, and documentation).
 - **🐧 v21.0 — Linux Port (Steam / Proton):** unlocked by removing VoiceAttack in v19, bringing IA_Elite to Linux commanders.
 

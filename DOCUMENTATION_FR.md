@@ -48,9 +48,9 @@
   - [3.6 Compléter automatiquement les touches manquantes & résoudre les conflits](#36-compléter-automatiquement-les-touches-manquantes--résoudre-les-conflits)
   - [3.7 Enregistrer en toute sécurité (copie `_IA_Elite` & backups automatiques)](#37-enregistrer-en-toute-sécurité-copie-_ia_elite--backups-automatiques)
   - [3.8 Générer vos Fiches Mémo HD (5 PNG + Page HTML imprimable A4)](#38-générer-vos-fiches-mémo-hd-5-png--page-html-imprimable-a4)
-- [Chapitre 4 — Personnalisation via le Paramétreur Graphique (9 onglets)](#chapitre-4--personnalisation-via-le-paramétreur-graphique-9-onglets)
+- [Chapitre 4 — Personnalisation via le Paramétreur Graphique (10 onglets)](#chapitre-4--personnalisation-via-le-paramétreur-graphique-10-onglets)
   - [Présentation du Paramétreur & Onglet 1 : Clés API et chemins](#présentation-du-paramétreur--onglet-1--clés-api-et-chemins)
-  - [4.1 Onglet 2 : Identité, personnalité et voix neurale (Edge-TTS)](#41-onglet-2--identité-personnalité-et-voix-neurale-edge-tts)
+  - [4.1 Onglet 2 : Identité, personnalité, LLM standard et voix neurale (Edge-TTS)](#41-onglet-2--identité-personnalité-llm-standard-et-voix-neurale-edge-tts)
   - [4.2 Onglet 3 : Push-To-Talk HOTAS, Mains Libres & délais clavier DirectX](#42-onglet-3--push-to-talk-hotas-mains-libres--délais-clavier-directx)
   - [4.3 Onglet 4 : Personnaliser le HUD Overlay](#43-onglet-4--personnaliser-le-hud-overlay)
   - [4.4 Onglet 5 : Vision IA Hybride & Mode Photo](#44-onglet-5--vision-ia-hybride--mode-photo)
@@ -58,6 +58,7 @@
   - [4.6 Onglet 7 : Synonymes, langage naturel & modes texte (Dictée / Épellation)](#46-onglet-7--synonymes-langage-naturel--modes-texte-dictée--épellation)
   - [4.7 Onglet 8 : Gestion des vaisseaux (et VRS)](#47-onglet-8--gestion-des-vaisseaux-et-vrs)
   - [4.8 Onglet 9 : Tableau de bord Commandes, Atelier & Fiches Mémo](#48-onglet-9--tableau-de-bord-commandes-atelier--fiches-mémo)
+  - [4.9 Onglet 10 : IA évoluée (Mode Scientifique & Conseiller)](#49-onglet-10--ia-évoluée-mode-scientifique--conseiller)
 - [Annexe — Tableau Récapitulatif Complet des Commandes](#annexe--tableau-récapitulatif-complet-des-commandes)
   - [A.1 Commandes intelligentes & locales gérées directement par Oscar (0 jeton)](#a1-commandes-intelligentes--locales-gérées-directement-par-oscar-0-jeton)
   - [A.2 Grand tableau des commandes Elite Dangerous (Vaisseau, VRS, À pied, Général & Caméra)](#a2-grand-tableau-des-commandes-elite-dangerous-vaisseau-vrs-à-pied-général--caméra)
@@ -130,7 +131,7 @@ Avec l'installeur Windows **v19.0**, le programme et vos données personnelles s
 ├── app\                                 # Programme & environnement Python isolé (mis à jour par l'installeur)
 │   ├── launcher_gui.py                  # Lanceur global (point d'entrée du raccourci Bureau / Menu Démarrer)
 │   ├── console_gui.py                   # Console de bord graphique en direct (3 colonnes + tiroir logs)
-│   ├── config_gui.py                    # Paramétreur graphique complet (9 onglets)
+│   ├── config_gui.py                    # Paramétreur graphique complet (10 onglets)
 │   ├── binds_editor_gui.py              # Atelier Commandes & Binds (5 modes x 2 sous-onglets, HOTAS, Voix)
 │   ├── setup_wizard.py                  # Assistant de première configuration (3 étapes)
 │   ├── IA_Elite.py                      # Orchestrateur principal (PTT HOTAS, STT, TTS, DirectInput, HUD, Vision)
@@ -272,7 +273,7 @@ Double-cliquez sur le raccourci unique **`IA_Elite`** (Bureau ou Menu Démarrer)
 
 * **En-tête récapitulatif :** rappelle en un coup d'œil votre copilote actif, votre nom de **CMDR** et le moteur STT détecté (**NVIDIA CUDA** ou **CPU auto**).
 * **`> Lancer IA_Elite`** *(bouton orange)* : ouvre la **Console de bord** qui démarre immédiatement votre copilote vocal 100 % autonome.
-* **`⚙ Paramétrer IA_Elite`** : ouvre le **Paramétreur graphique (9 onglets)**.
+* **`⚙ Paramétrer IA_Elite`** : ouvre le **Paramétreur graphique (10 onglets)**.
 * **`⌨ Atelier Commandes & Binds (HOTAS / Voix)`** : ouvre directement l'Atelier complet pour modifier vos touches `<Primary>` / `<Secondary>`, nommer vos boutons HOTAS ou générer vos Fiches Mémo.
 * **Liens rapides en pied de fenêtre :** accès en un clic à **Ouvrir la documentation (PDF)** et au **Dossier de données** (`%LOCALAPPDATA%\IA_Elite\data`).
 
@@ -506,7 +507,7 @@ Vous ne savez plus quel bouton de votre HOTAS déclenche le boost, les paillette
 * **Navigation proactive (0 jeton) :**
   * Accueil spontané au retour dans votre système maison ; silence radio sur les systèmes que vous avez déjà visités.
   * Annonce à l'arrivée dans un nouveau système (première découverte confirmée ou déjà cartographié) et bilan au Honk (nombre de corps et intérêt d'un scan FSS).
-* **Analyse FSS après scan :** présente vos planètes par pertinence puis par **distance croissante en secondes-lumière** (noms courts en **MAJUSCULES** comme dans le panneau Navigation), avec estimations réalistes Vista Genomics et matériaux rares :
+* **Analyse FSS après scan (mémoire multi-sessions étendue) :** retrouve vos planètes scannées même après plusieurs redémarrages du jeu (40+ journaux), les présente par pertinence puis par **distance croissante en secondes-lumière** (noms courts en **MAJUSCULES** comme dans le panneau Navigation), avec estimations réalistes Vista Genomics et matériaux rares :
   ```text
   FSS: 19 plan. | Acq 76k
   EXOBIO (x5):
@@ -514,6 +515,7 @@ Vous ne savez plus quel bouton de votre HOTAS déclenche le boost, les paillette
   MAT. RARES:
   P.B 1 A Sel. 4.1% 5476SL
   ```
+* **Encyclopédie Exobiologie locale (Codex intégré) :** posez directement vos questions sur n'importe quel genre ou espèce (*« Quelle est la distance de scan des Fonticulua ? »* → **500 mètres**, *« Combien vaut un Stratum Tectonicas ? »* → **19 M Cr / 95 M Cr en 1re empreinte**, *« Où pousse le Tussock ? »*) — Oscar consulte son Codex local instantanément sans deviner !
 * **Portefeuille d'exploration non vendu :** suit en direct Cartographie, Exobiologie (espèces prêtes, prélèvements en cours `1/3`–`2/3`, bonus ×5 vérifié planète par planète) et bons Codex.
 * **Rattrapage d'itinéraire (`NavRoute.json`) :** si Odyssey a oublié votre route après un débarquement, Oscar fait automatiquement un aller-retour éclair sur la Carte Galactique pour reverrouiller votre saut.
 
@@ -591,6 +593,8 @@ Grâce à cette séparation :
 * **Vos contrôles HOTAS et votre copilote fonctionnent main dans la main** sans jamais se marcher dessus.
 * IA_Elite sait exactement **quel bouton HOTAS** vous utilisez (pour l'Antisèche vocale, le HUD Mode B et vos Fiches Mémo) et **quelle touche clavier** envoyer quand vous donnez un ordre à la voix.
 * **Gestion multi-profils native :** si vous utilisez 1 seul `.binds` ou 2 à 4 `.binds` différents dans Elite (par exemple un profil HOTAS en Vaisseau et un profil Clavier/Souris à pied), l'Atelier lit automatiquement `StartPreset.4.start` et enregistre chaque modification dans le bon fichier !
+
+> 💡 **Bon à savoir — Axes analogiques continus :** L'Atelier gère toutes les commandes discrètes (boutons, chapeaux POV, combos `SHIFT`, touches clavier et ordres vocaux). Les **vrais axes analogiques continus** (*tangage, roulis, lacet, gaz, propulseurs analogiques, zones mortes et inversions*) restent à calibrer directement dans le menu **Options → Commandes** d'Elite Dangerous.
 
 ## 3.2 Explorer l'interface : les 5 modes, 2 sous-onglets & 5 filtres
 
@@ -710,18 +714,18 @@ En moins d'une seconde, IA_Elite génère dans votre dossier `fiches_binds\` (qu
 
 ---
 
-# Chapitre 4 — Personnalisation via le Paramétreur Graphique (9 onglets)
+# Chapitre 4 — Personnalisation via le Paramétreur Graphique (10 onglets)
 
-> 🟢 **Sans clé OpenAI :** Tous les réglages du Paramétreur sont accessibles sans clé OpenAI *(seuls les paramètres liés au cerveau IA — personnalité, synonymes de commandes vocales, Vision OpenAI — ne prendront effet qu'une fois une clé OpenAI renseignée dans l'Onglet 1)*.
+> 🟢 **Sans clé OpenAI :** Tous les réglages du Paramétreur sont accessibles sans clé OpenAI *(seuls les paramètres liés au cerveau IA — personnalité, modèles LLM, synonymes avancés, Vision OpenAI — ne prendront effet qu'une fois une clé OpenAI renseignée dans l'Onglet 1)*.
 
-> 💡 **Prêt à voler dès l'installation :** IA_Elite est livré avec une configuration complète et directement utilisable. Vous n'avez **jamais** besoin d'éditer un fichier `.json` à la main : tout se règle dans le **Paramétreur graphique (9 onglets)** !
+> 💡 **Prêt à voler dès l'installation :** IA_Elite est livré avec une configuration complète et directement utilisable. Vous n'avez **jamais** besoin d'éditer un fichier `.json` à la main : tout se règle dans le **Paramétreur graphique (10 onglets)** !
 
 ## Présentation du Paramétreur & Onglet 1 : Clés API et chemins
 
 Ouvrez le Paramétreur depuis le **Lanceur global (`⚙ Paramétrer IA_Elite`)** ou depuis la **Console de bord (`Paramétrer`)**.
 
 ### Fonctionnement général de la fenêtre
-* **Navigation à gauche (9 onglets) :** une pastille orange apparaît sur un onglet dès qu'une modification y est en attente.
+* **Navigation à gauche (10 onglets) :** une pastille orange apparaît sur un onglet dès qu'une modification y est en attente.
 * **Bandeau d'aide :** le bouton **`Ouvrir la doc (Sec. ...)`** ouvre ce manuel PDF directement à la bonne section.
 * **Pied de fenêtre (toujours visible) :** **`Réinitialiser cet onglet`**, **`Annuler`** et **`Enregistrer`** *(enregistre proprement vos réglages, confirme par pop-up et ferme le Paramétreur — pensez ensuite à cliquer sur **Arrêter / Relancer** dans la Console si Oscar tourne déjà)*.
 
@@ -737,13 +741,17 @@ Ouvrez le Paramétreur depuis le **Lanceur global (`⚙ Paramétrer IA_Elite`)**
 
 ---
 
-## 4.1 Onglet 2 : Identité, personnalité et voix neurale (Edge-TTS)
+## 4.1 Onglet 2 : Identité, personnalité, LLM standard et voix neurale (Edge-TTS)
 
-![Paramétreur — Onglet 2 : Identité, personnalité et voix](Screenshot/Parametres_onglet_2.png)
+![Paramétreur — Onglet 2 : Identité, personnalité, LLM standard et voix](Screenshot/Parametres_onglet_2_v19.png)
 
-### Identité & Profils de personnalité
+### Identité, Profils de personnalité & Modèle LLM standard
 * **Nom du copilote :** choisissez librement le prénom d'appel (*Oscar*, *Sophie*, *Astra*, *Jarvis*, *Vega*…). Ce prénom devient automatiquement le **mot d'éveil** si vous activez le mode Mains libres !
 * **Profil de personnalité (`personnalites.json`) :** sélectionnez un profil prêt à l'emploi ou modifiez le prompt système puis cliquez sur **`Sauver ce profil...`** pour créer autant de copilotes que vous voulez. Les consignes techniques internes sont injectées automatiquement par IA_Elite.
+* **Modèle LLM (Copilote standard) :** choisissez le modèle OpenAI utilisé au quotidien en vol (les ordres cockpit directs restant exécutés localement à **0 jeton** en moins d'1 ms !) :
+  * **`gpt-4o-mini`** *(défaut)* : ultra-rapide et économique (**~80 à 100 h de jeu pour 1 €**).
+  * **`gpt-4.1-mini`** *(recommandé)* : nettement plus fin et obéissant (**~30 à 40 h de jeu pour 1 €**).
+  * **`gpt-5-mini`** (**~45–60 h / 1 €**), **`gpt-4.1`** (**~6–10 h / 1 €**), **`gpt-5`** (**~8–12 h / 1 €**) : réservables de préférence à l'**Onglet 10 (IA évoluée)** pour optimiser votre budget !
 
 #### Exemples de personnalités prêts à copier-coller
 
@@ -901,6 +909,24 @@ En v19.0, l'Onglet 9 devient le **tableau de bord synthétique** de vos commande
 
 ---
 
+## 4.9 Onglet 10 : IA évoluée (Mode Scientifique & Conseiller)
+
+> 🔑 **Clé OpenAI requise :** Le Mode Scientifique / Conseiller utilise votre clé API OpenAI (en permettant de basculer à la demande vers un second modèle LLM plus puissant).
+
+En vol normal, Oscar privilégie la vitesse et la concision (1 à 2 phrases sarcastiques). Pendant un long supercruise ou une session d'exobiologie, l'**Onglet 10** vous permet de configurer un **second cerveau IA plus développé** — idéal pour demander des conseils tactiques (*interdiction, combat, approche de station, ingénierie, exobiologie*) ou discuter librement de n'importe quel sujet (*sciences, histoire, philosophie, culture générale*) !
+
+![Paramétreur — Onglet 10 : IA évoluée (Mode Scientifique & Conseiller)](Screenshot/Parametres_onglet_10_v19.png)
+
+* **Modèle LLM — Copilote scientifique / conseiller :** choisissez un modèle dédié (ex. **`gpt-4.1-mini`** par défaut, ou **`gpt-4.1`** / **`gpt-5`**).
+  * *Astuce budget :* gardez `gpt-4o-mini` ou `gpt-4.1-mini` en Copilote standard (Onglet 2) et `gpt-4.1` ici — vous ne consommez le modèle expert **que** lorsque vous activez ce mode à la voix !
+* **Prompt spécifique personnalisable :** définit le ton et la longueur (4 à 8 phrases fluides à l'oral, sans puces Markdown) tout en conservant la complicité naturelle de votre copilote. Un bouton **`Restaurer texte par défaut`** réinitialise la consigne en 1 clic.
+* **Phrases vocales de bascule (0 jeton, 100 % personnalisables) :**
+  * **Activer :** *« Mode scientifique »*, *« Mode conseiller »*, *« Mode discussion »*, *« J'ai besoin de conseils »*, *« J'ai envie de discuter »* (ou vos propres phrases séparées par des virgules !). Vous pouvez même enchaîner directement votre question dans la même phrase.
+  * **Revenir au Copilote standard :** *« Mode copilote »*, *« Mode standard »*, *« Fin de discussion »*, *« Fin des conseils »*, *« Quitte le mode scientifique »* (ou vos propres phrases).
+* **Fil conversationnel & Barge-in PTT :** vous pouvez rebondir sur les réponses précédentes (*« Précise ce point »*, *« Développe »*) sans repartir de zéro, et un simple appui sur votre bouton **PTT** interrompt net Oscar en moins de 50 ms s'il devient trop bavard !
+
+---
+
 # Annexe — Tableau Récapitulatif Complet des Commandes
 
 Toutes les commandes vocales pilotent directement Elite Dangerous via **DirectInput natif** sur les touches configurées dans votre colonne **Secondaire (`<Secondary>`)** (entièrement personnalisables dans l'**Atelier Commandes & Binds**).
@@ -909,6 +935,9 @@ Toutes les commandes vocales pilotent directement Elite Dangerous via **DirectIn
 
 | Type | Exemples d'ordres vocaux | Fonctionnement |
 | :--- | :--- | :--- |
+| **Voie directe Cockpit (0 jeton)** | *« Allume les phares »*, *« Rentre le train »*, *« Sors l'outil »*, *« Active/Quitte le FSS »* | Exécution locale directe en **< 1 ms** sans appel OpenAI (mêmes garde-fous sécurité & anti-toggle). |
+| **Mode Scientifique / Conseiller (bascule 0 jeton)** | *« Mode scientifique »*, *« J'ai besoin de conseils »* ↔ *« Mode copilote »*, *« Fin de discussion »* | Bascule vers le second LLM & prompt développé de l'Onglet 10 (conversationnel + Barge-in PTT). |
+| **Encyclopédie Exobiologie (Codex local)** | *« Distance de scan des Fonticulua ? »*, *« Valeur d'un Stratum Tectonicas ? »* | Donne la distance exacte entre prélèvements (m), l'habitat et les crédits Vista Genomics (base & ×5). |
 | **HUD Overlay (0 jeton)** | *« Affiche / Enlève le HUD »* | Pilote le panneau holographique d'Oscar sans toucher à l'ATH du jeu. |
 | **Déplacement HUD mono-écran (0 jeton)** | *« Débloque le HUD »*, *« Verrouille le HUD »* | Permet de déplacer le HUD à la souris puis rend automatiquement le focus à Elite Dangerous. |
 | **Antisèche vocale (0 jeton)** | *« C'est quelle touche le boost ? »*, *« Comment j'active la caméra ? »* | Annonce votre bouton HOTAS (avec vos noms humains) et l'affiche sur le HUD. |

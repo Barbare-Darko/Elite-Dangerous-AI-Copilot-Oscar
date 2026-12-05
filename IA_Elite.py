@@ -54,10 +54,14 @@ from modules.binds_manager import BindsManager
 from modules.codex_ed import lancer_maj_codex_async
 from modules.config_loader import (
     COMMANDES_CRITIQUES,
+    COMMANDES_SCI_ACTIVER,
+    COMMANDES_SCI_DESACTIVER,
     DOSSIER_JOURNAUX_ED,
     FICHIER_ACTIONS_ED,
     FICHIER_CATALOGUE_ED,
     FICHIER_HOTAS_LABELS,
+    MODELE_IA_SCIENTIFIQUE,
+    MODELE_IA_STANDARD,
     NOM_IA,
     PTT_CONFIG,
     TOUCHE_MICRO,
@@ -296,6 +300,83 @@ def verifier_et_recharger_itineraire_async():
 
 _action_critique_en_attente: dict | None = None
 _DUREE_CONFIRMATION_CRITIQUE_S = 15.0
+mode_scientifique_actif: bool = False
+
+
+def _detecter_bascule_mode_scientifique(texte: str) -> tuple[str | None, bool]:
+    """Détecte une demande vocale de bascule vers/depuis le Mode Copilote Scientifique / Conseiller (0 jeton).
+
+    Retourne (action, est_commande_seule) où action vaut 'ACTIVER', 'DESACTIVER' ou None.
+    """
+    t = normaliser_texte(texte).replace("'", " ").replace("’", " ")
+    t = re.sub(r"[^a-z0-9\s]", " ", t)
+    t = re.sub(r"\s+", " ", t).strip()
+    if not t:
+        return (None, False)
+    # Retire un éventuel prénom d'appel en tête
+    t_sans_nom = re.sub(rf"^{re.escape(normaliser_texte(NOM_IA))}\s+", "", t).strip()
+    mots = t_sans_nom.split()
+
+    # Ne jamais déclencher une bascule sur une question d'état ("Tu es toujours en mode scientifique ?")
+    if "?" in texte or re.match(r"^(?:tu\s+es|es\s+tu|est\s+ce\s+que|sommes\s+nous|on\s+est)\b", t_sans_nom):
+        return (None, False)
+
+    # 1. Phrases personnalisées (onglet 10) + motifs intégrés pour retour au Mode Copilote standard
+    def _norm_phrase_sci(p: str) -> str:
+        s = normaliser_texte(p).replace("'", " ").replace("’", " ")
+        return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9\s]", " ", s)).strip()
+
+    def _correspond_phrase_sci(phrase_cfg: str, texte_norm: str) -> bool:
+        pn = _norm_phrase_sci(phrase_cfg)
+        if not pn:
+            return False
+        if re.search(rf"\b{re.escape(pn)}\b", texte_norm):
+            return True
+        # Tolère l'ajout d'un pronom/article au milieu ("appelle-moi le copilote" <-> "appelle le copilote")
+        mots_cles = [m for m in pn.split() if m not in ("le", "la", "les", "l", "du", "de", "des", "un", "une", "au", "en", "moi", "nous", "j", "ai")]
+        if len(mots_cles) >= 2:
+            motif = r"\b" + r"(?:\s+\w+){0,2}\s+".join(re.escape(m) for m in mots_cles) + r"\b"
+            if re.search(motif, texte_norm):
+                return True
+        return False
+
+    for ph_off in COMMANDES_SCI_DESACTIVER:
+        if _correspond_phrase_sci(ph_off, t_sans_nom):
+            return ("DESACTIVER", len(mots) <= 8)
+
+    if re.search(
+        r"\b(?:"
+        r"(?:retour|passe[rz]?|reviens|revenir|active[rz]?|remet[st]?|remettre)?\s*(?:en\s+|au\s+|le\s+)?mode\s+(?:copilote|standard|normal|classique)"
+        r"|fin\s+(?:de\s+la\s+|de\s+|des\s+|du\s+)?(?:discussion|conseils?|mode\s+(?:scientifique|conseiller|discussion|libre))"
+        r"|(?:quitte[rz]?|desactive[rz]?|arrete[rz]?|ferme[rz]?|coupe[rz]?)\s+(?:le\s+)?mode\s+(?:scientifique|conseiller|discussion|libre|developpe)"
+        r"|retour\s+(?:au\s+)?copilote(?:\s+classique|\s+standard|\s+normal)?"
+        r"|appelle[rz]?(?:\s+moi)?\s+(?:le\s+)?copilote"
+        r")\b",
+        t_sans_nom,
+    ):
+        return ("DESACTIVER", len(mots) <= 8)
+
+    # 2. Phrases personnalisées (onglet 10) + motifs intégrés pour passage en Mode Scientifique / Conseiller
+    for ph_on in COMMANDES_SCI_ACTIVER:
+        if _correspond_phrase_sci(ph_on, t_sans_nom):
+            pn = _norm_phrase_sci(ph_on)
+            est_seule = (len(mots) <= len(pn.split()) + 3) and ("?" not in texte)
+            return ("ACTIVER", est_seule)
+
+    if re.search(
+        r"\b(?:"
+        r"(?:passe[rz]?|active[rz]?|lance[rz]?|met[st]?|mettre)?\s*(?:en\s+|le\s+)?mode\s+(?:scientifique|conseiller|discussion|libre|developpe)"
+        r"|(?:j\s+ai\s+)?besoin\s+de\s+conseils?"
+        r"|(?:j\s+ai\s+)?envie\s+de\s+discuter"
+        r"|copilote\s+scientifique"
+        r")\b",
+        t_sans_nom,
+    ):
+        # Si le pilote enchaîne directement une vraie question dans la même phrase (> 8 mots ou '?'), on bascule ET on répond !
+        est_seule = (len(mots) <= 8) and ("?" not in texte)
+        return ("ACTIVER", est_seule)
+
+    return (None, False)
 
 _MOTS_CONFIRMATION_OUI = {
     "oui", "ouais", "confirme", "confirmee", "confirmer", "je confirme",
@@ -336,7 +417,7 @@ def _executer_ordre_ed_unique(act_ed: str, reponse_defaut: str = "") -> str:
 
 def _traiter_commande_vocale(texte_actuel: str):
     """Traite une phrase transcrite (issue du PTT HOTAS/clavier ou du mode Mains libres)."""
-    global historique_conversation, hotas_labels, _action_critique_en_attente
+    global historique_conversation, hotas_labels, _action_critique_en_attente, mode_scientifique_actif
 
     if texte_actuel == STT_INCOMPRIS:
         print(f"[{NOM_IA}] : Je n'ai pas compris, tu peux répéter ?")
@@ -554,7 +635,26 @@ def _traiter_commande_vocale(texte_actuel: str):
         gestionnaire_modes.activer_epellation("Mode épellation activé.")
         return
 
-    # 2. Interrogation du Cerveau OpenAI (liste blanche issue de actions_ed.json)
+    # 1e. Bascule 0-jeton Mode Copilote Scientifique / Conseiller <-> Mode Copilote standard
+    bascule_sci, sci_seule = _detecter_bascule_mode_scientifique(texte_actuel)
+    if bascule_sci == "ACTIVER":
+        mode_scientifique_actif = True
+        print(f"[Mode Scientifique] ACTIF (modèle : {MODELE_IA_SCIENTIFIQUE}) — réponses développées & conseils tactiques (Barge-in PTT actif).")
+        if sci_seule:
+            msg_sci = "Mode scientifique activé. Je t'écoute Commandant, tu peux me couper au PTT à tout moment."
+            print(f"[{NOM_IA} (Scientifique)] : {msg_sci}")
+            dire_vocal(msg_sci, bloquant=False, interrompre_precedent=True)
+            return
+    elif bascule_sci == "DESACTIVER":
+        mode_scientifique_actif = False
+        print(f"[Mode Scientifique] DÉSACTIVÉ — retour au Copilote standard (modèle : {MODELE_IA_STANDARD}).")
+        if sci_seule:
+            msg_std = "Retour en mode copilote classique, Commandant."
+            print(f"[{NOM_IA}] : {msg_std}")
+            dire_vocal(msg_std, bloquant=False, interrompre_precedent=True)
+            return
+
+    # 2. Liste blanche des ordres vocaux actifs (issue de actions_ed.json)
     lignes_cmd_vaisseau = executeur_ed.lister_ordres_actifs()
     lignes_cmd_pour_ia = [
         c for c in lignes_cmd_vaisseau
@@ -564,19 +664,35 @@ def _traiter_commande_vocale(texte_actuel: str):
         lignes_cmd_pour_ia.append("Outil suivant")
     liste_cmd_vaisseau = ";".join(lignes_cmd_pour_ia)
 
-    reponse_ia = executer_echange_openai(
-        texte_actuel=texte_actuel,
-        memoire_long_terme=memoire_long_terme,
-        historique_conversation=historique_conversation,
-        liste_commandes_va=liste_cmd_vaisseau,
-        on_outil_execute_func=hud.afficher_resultat_outil
-    )
+    # 2a. Voie directe 0-jeton (< 1 ms) pour les ordres cockpit directs et sans ambiguïté :
+    #     évite toute latence OpenAI et empêche GPT de confondre un ordre cockpit (ex. "Active l'analyse système")
+    #     avec un appel d'outil (ex. analyser_systeme_fss). Tous les verrous de sécurité (étape 4) s'appliquent !
+    cmd_directe = None
+    _t_brut = texte_actuel.strip()
+    if _t_brut and not _t_brut.endswith("?"):
+        _t_clean = re.sub(rf"^{re.escape(NOM_IA)}[\s,;:!-]+", "", _t_brut, flags=re.IGNORECASE)
+        _t_clean = re.sub(r"[.!?;:,]+$", "", _t_clean).strip()
+        if _t_clean and len(_t_clean.split()) <= 6:
+            cmd_directe = resoudre_commande_voiceattack(_t_clean, lignes_cmd_pour_ia)
 
-    print(f"[{NOM_IA}] : {reponse_ia}")
-    historique_conversation = (
-        historique_conversation +
-        [{"role": "user", "content": texte_actuel}, {"role": "assistant", "content": reponse_ia}]
-    )[-MAX_HISTORIQUE:]
+    if cmd_directe:
+        reponse_ia = f"C'est fait ! [EXECUTE:{cmd_directe}]"
+        print(f"[{NOM_IA} (0-jeton)] : {reponse_ia}")
+    else:
+        reponse_ia = executer_echange_openai(
+            texte_actuel=texte_actuel,
+            memoire_long_terme=memoire_long_terme,
+            historique_conversation=historique_conversation,
+            liste_commandes_va=liste_cmd_vaisseau,
+            on_outil_execute_func=hud.afficher_resultat_outil,
+            mode_scientifique=mode_scientifique_actif,
+        )
+        prefixe_log = f"{NOM_IA} (Scientifique)" if mode_scientifique_actif else NOM_IA
+        print(f"[{prefixe_log}] : {reponse_ia}")
+        historique_conversation = (
+            historique_conversation +
+            [{"role": "user", "content": texte_actuel}, {"role": "assistant", "content": reponse_ia}]
+        )[-MAX_HISTORIQUE:]
 
     # 3. Parsing strict des balises d'action ou de mode spécial (uniquement en fin de réponse)
     nom_action_ed = None
@@ -728,6 +844,7 @@ def _traiter_commande_vocale(texte_actuel: str):
 # ==============================================================================
 # ACCUEIL & BOUCLE PRINCIPALE PTT / MAINS LIBRES
 # ==============================================================================
+print(f"[IA] Modèles LLM : Copilote standard={MODELE_IA_STANDARD} | Copilote scientifique={MODELE_IA_SCIENTIFIQUE}")
 accueil = generer_accueil_initial(memoire_long_terme)
 print(f"[{NOM_IA}] : {accueil}")
 dire_vocal(accueil, bloquant=False)
@@ -746,6 +863,7 @@ while True:
             if arreter_parole():
                 time.sleep(0.05)
 
+            preroll_audio = ptt_engine.consommer_preroll_ptt()
             ptt_engine.marquer_enregistrement_en_cours(True)
             try:
                 texte_actuel = enregistrer_et_transcrire(
@@ -755,6 +873,7 @@ while True:
                     on_debut_ecoute=lambda: hud.definir_etat_micro(True),
                     on_fin_ecoute=lambda: hud.definir_etat_micro(False),
                     est_touche_maintenue_func=ptt_engine.est_ptt_actif,
+                    pre_roll_audio=preroll_audio,
                 )
             finally:
                 ptt_engine.marquer_enregistrement_en_cours(False)

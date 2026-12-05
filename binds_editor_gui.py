@@ -24,11 +24,12 @@ Architecture :
 from __future__ import annotations
 
 from pathlib import Path
+import copy
 import json
 import os
 import sys
 import tkinter as tk
-from tkinter import messagebox, ttk
+from tkinter import ttk
 
 BASE_DIR = Path(__file__).resolve().parent
 if str(BASE_DIR) not in sys.path:
@@ -186,7 +187,7 @@ class HotasNamingDialog(tk.Toplevel):
     def __init__(self, parent, binds_manager: BindsManager, labels: dict, hotas_listener: HotasListener, on_saved=None):
         super().__init__(parent)
         self.title("IA_Elite V19 — Mes périphériques & boutons HOTAS")
-        self.minsize(780, 560)
+        self.minsize(780, 580)
         self.configure(bg=PALETTE["bg"])
         self.transient(parent)
         self.grab_set()
@@ -194,6 +195,8 @@ class HotasNamingDialog(tk.Toplevel):
 
         self.bm = binds_manager
         self.labels = labels
+        self._labels_orig = copy.deepcopy(labels)
+        self._modifie = False
         self.hotas = hotas_listener
         self.on_saved = on_saved
         self._dernier_ev: HotasButtonEvent | None = None
@@ -201,11 +204,11 @@ class HotasNamingDialog(tk.Toplevel):
 
         self._construire_ui()
         self._rafraichir_table_boutons()
-        _centrer_sur_parent(self, parent, 880, 640)
+        _centrer_sur_parent(self, parent, 900, 680)
 
         self.hotas.demarrer()
         self.hotas.ajouter_callback_down(self._sur_bouton_hotas_thread)
-        self.protocol("WM_DELETE_WINDOW", self._fermer)
+        self.protocol("WM_DELETE_WINDOW", self._sur_fermeture_croix)
 
     def _construire_ui(self):
         hdr = tk.Frame(self, bg=PALETTE["sidebar"])
@@ -221,6 +224,13 @@ class HotasNamingDialog(tk.Toplevel):
             bg=PALETTE["sidebar"], fg=PALETTE["muted"], font=("Segoe UI", 9), justify="left",
         ).pack(anchor="w", padx=18, pady=(0, 10))
         tk.Frame(self, bg=PALETTE["accent"], height=2).pack(fill="x")
+
+        # Pied de fenêtre empaqueté AVANT body (expand=True) pour qu'il ne soit jamais masqué/rogné
+        foot = tk.Frame(self, bg=PALETTE["sidebar"])
+        foot.pack(fill="x", side="bottom")
+        tk.Frame(self, bg=PALETTE["border"], height=1).pack(fill="x", side="bottom")
+        _bouton(foot, "💾 Enregistrer & Fermer", self._enregistrer_et_fermer, accent=True).pack(side="right", padx=14, pady=10)
+        _bouton(foot, "Annuler", self._annuler).pack(side="right", pady=10)
 
         body = tk.Frame(self, bg=PALETTE["bg"])
         body.pack(fill="both", expand=True, padx=16, pady=12)
@@ -256,6 +266,7 @@ class HotasNamingDialog(tk.Toplevel):
             for row_i, (dev_ed, desc) in enumerate(sorted(devices_vus.items())):
                 existant = (self.labels.get("devices", {}).get(dev_ed) or {}).get("nom_humain", "")
                 var_nom = tk.StringVar(value=existant)
+                var_nom.trace_add("write", lambda *_a: setattr(self, "_modifie", True))
                 self._vars_periphs[dev_ed] = var_nom
                 tk.Label(
                     grid_dev, text=f"{dev_ed}", bg=PALETTE["card"], fg=PALETTE["text"],
@@ -283,9 +294,9 @@ class HotasNamingDialog(tk.Toplevel):
         row_cap = tk.Frame(c_cap, bg="#141C2B")
         row_cap.pack(fill="x", padx=12, pady=(2, 6))
         self.lbl_detecte = tk.Label(
-            row_cap, text="En attente d'un appui sur votre HOTAS...",
+            row_cap, text="En attente d'un appui HOTAS...",
             bg="#0E1420", fg="#7EC8FF", font=("Consolas", 10, "bold"),
-            padx=12, pady=6, anchor="w", width=34,
+            padx=12, pady=6, anchor="w", width=36,
         )
         self.lbl_detecte.pack(side="left", padx=(0, 10))
 
@@ -321,7 +332,7 @@ class HotasNamingDialog(tk.Toplevel):
         sb.pack(side="right", fill="y")
         self.tree = ttk.Treeview(
             tw, columns=("device", "key", "nom"), show="headings",
-            style="V19.Treeview", yscrollcommand=sb.set,
+            style="V19.Treeview", yscrollcommand=sb.set, height=7,
         )
         self.tree.heading("device", text="Périphérique")
         self.tree.heading("key", text="Code Elite")
@@ -332,11 +343,6 @@ class HotasNamingDialog(tk.Toplevel):
         self.tree.pack(side="left", fill="both", expand=True)
         sb.config(command=self.tree.yview)
         self.tree.bind("<Double-1>", self._editer_depuis_tableau)
-
-        foot = tk.Frame(self, bg=PALETTE["sidebar"])
-        foot.pack(fill="x", side="bottom")
-        _bouton(foot, "Enregistrer & Fermer", self._enregistrer_et_fermer, accent=True).pack(side="right", padx=14, pady=10)
-        _bouton(foot, "Annuler", self._fermer).pack(side="right", pady=10)
 
     def _sur_bouton_hotas_thread(self, ev: HotasButtonEvent):
         try:
@@ -380,6 +386,7 @@ class HotasNamingDialog(tk.Toplevel):
         dev_ed = self._dernier_ev.device_ed
         nom_dev = self._vars_periphs.get(dev_ed).get().strip() if dev_ed in self._vars_periphs else ""
         definir_nom_bouton_humain(self.labels, dev_ed, self._dernier_ev.key_ed, nom, nom_dev or None)
+        self._modifie = True
         self._rafraichir_table_boutons()
         self.lbl_detecte.config(text=f"Enregistré : {dev_ed} {self._dernier_ev.key_ed} = '{nom or '(code brut)'}'", fg=PALETTE["accent"])
         self.var_nom_bouton.set("")
@@ -408,6 +415,7 @@ class HotasNamingDialog(tk.Toplevel):
             return
         dev_ed, key_ed = sel[0].split("||", 1)
         definir_nom_bouton_humain(self.labels, dev_ed, key_ed, "")
+        self._modifie = True
         self._rafraichir_table_boutons()
 
     def _enregistrer_et_fermer(self):
@@ -416,8 +424,38 @@ class HotasNamingDialog(tk.Toplevel):
             dev_cfg = self.labels.setdefault("devices", {}).setdefault(dev_ed, {"nom_humain": dev_ed, "boutons": {}})
             dev_cfg["nom_humain"] = nom_d or dev_ed
         sauvegarder_hotas_labels(self.labels, FICHIER_HOTAS_LABELS)
+        self._modifie = False
         if self.on_saved:
             self.on_saved()
+        self._fermer()
+
+    def _annuler(self):
+        self.labels.clear()
+        self.labels.update(self._labels_orig)
+        self._modifie = False
+        self._fermer()
+
+    def _sur_fermeture_croix(self):
+        if self._modifie:
+            rep = dialogue_choix_sombre(
+                self,
+                titre="Modifications non enregistrées",
+                entete="💾 Enregistrer vos noms HOTAS ?",
+                message="Vous avez modifié des noms de périphériques ou de boutons HOTAS.\nSouhaitez-vous enregistrer avant de fermer ?",
+                boutons=[
+                    ("enregistrer", "💾 Enregistrer & Fermer", "accent"),
+                    ("ignorer", "Quitter sans enregistrer", "danger"),
+                    (None, "Rester", "normal"),
+                ],
+                largeur=520,
+            )
+            if rep == "enregistrer":
+                self._enregistrer_et_fermer()
+                return
+            if rep == "ignorer":
+                self._annuler()
+                return
+            return
         self._fermer()
 
     def _fermer(self):
@@ -1025,7 +1063,15 @@ class EditSecondaryDialog(tk.Toplevel):
             self.combo_choisi = sugg
             self._rafraichir_touche_et_conflit()
         else:
-            messagebox.showwarning("Auto-suggestion", "Aucune touche libre trouvée dans le pool automatique.", parent=self)
+            dialogue_choix_sombre(
+                self,
+                titre="Auto-suggestion",
+                entete="⚠ Aucune touche libre",
+                message="Aucune touche libre trouvée dans le pool automatique.",
+                boutons=[("ok", "Fermer", "accent")],
+                couleur_entete=PALETTE["warn_fg"],
+                largeur=460,
+            )
 
     def _vider_touche(self):
         self.combo_choisi = None
@@ -1111,6 +1157,7 @@ class BindsEditorWindow(tk.Toplevel):
         self._alertes_voix_par_tag: dict[str, list[dict]] = {}
         self._alertes_voix_globales: list[dict] = []
         self._tags_conflit_ptt: set[str] = set()
+        self._conflits_clavier_par_tag: dict[str, list[dict]] = {}
         self.var_recherche = tk.StringVar()
         self.var_filtre_etat = tk.StringVar(value="toutes")  # toutes | assignees | non_assignees | touches_manquantes | conflits
 
@@ -1175,6 +1222,20 @@ class BindsEditorWindow(tk.Toplevel):
         self.btn_auto_remplir = _bouton(tools, "⚡ Compléter touches (0)", self._auto_remplir_secondary_vides)
         self.btn_auto_remplir.pack(side="right", padx=(6, 0))
 
+        # Pied de fenêtre empaqueté AVANT le Notebook (expand=True) pour rester toujours visible
+        foot = tk.Frame(self, bg=PALETTE["sidebar"])
+        foot.pack(fill="x", side="bottom")
+        tk.Frame(self, bg=PALETTE["border"], height=1).pack(fill="x", side="bottom")
+        self.lbl_statut_modifs = tk.Label(
+            foot, text="Tout est synchronisé.", bg=PALETTE["sidebar"], fg=PALETTE["success_fg"],
+            font=("Segoe UI", 9), anchor="w",
+        )
+        self.lbl_statut_modifs.pack(side="left", padx=16, pady=12, fill="x", expand=True)
+        self.btn_enregistrer = _bouton(foot, "💾 Enregistrer & Appliquer", self._enregistrer_et_appliquer, accent=True)
+        self.btn_enregistrer.pack(side="right", padx=(6, 14), pady=10)
+        _bouton(foot, "↻ Recharger les .binds", self._recharger_tout).pack(side="right", padx=(6, 0), pady=10)
+        _bouton(foot, "Fermer", self._fermer).pack(side="right", padx=(6, 0), pady=10)
+
         # 5 onglets principaux : Général, Vaisseau, VRS, À pied, Caméra
         self.nb_domaines = ttk.Notebook(self, style="V19.TNotebook")
         self.nb_domaines.pack(fill="both", expand=True, padx=14, pady=4)
@@ -1194,20 +1255,6 @@ class BindsEditorWindow(tk.Toplevel):
             tab_sec = tk.Frame(sub_nb, bg=PALETTE["bg"])
             sub_nb.add(tab_sec, text="  🎙 Commandes <Secondary> (IA_Elite / Voix)  ")
             self._construire_sous_onglet_secondary(tab_sec, onglet_code)
-
-        # Pied de fenêtre : statut détaillé + boutons d'action
-        tk.Frame(self, bg=PALETTE["border"], height=1).pack(fill="x", side="bottom")
-        foot = tk.Frame(self, bg=PALETTE["sidebar"])
-        foot.pack(fill="x", side="bottom")
-        self.lbl_statut_modifs = tk.Label(
-            foot, text="Tout est synchronisé.", bg=PALETTE["sidebar"], fg=PALETTE["success_fg"],
-            font=("Segoe UI", 9), anchor="w",
-        )
-        self.lbl_statut_modifs.pack(side="left", padx=16, pady=12, fill="x", expand=True)
-        self.btn_enregistrer = _bouton(foot, "💾 Enregistrer & Appliquer", self._enregistrer_et_appliquer, accent=True)
-        self.btn_enregistrer.pack(side="right", padx=(6, 14), pady=10)
-        _bouton(foot, "↻ Recharger les .binds", self._recharger_tout).pack(side="right", padx=(6, 0), pady=10)
-        _bouton(foot, "Fermer", self._fermer).pack(side="right", padx=(6, 0), pady=10)
 
     def _construire_sous_onglet_primary(self, parent, onglet_code: str):
         bar = tk.Frame(parent, bg=PALETTE["bg"])
@@ -1371,18 +1418,23 @@ class BindsEditorWindow(tk.Toplevel):
             state="normal" if n_manq > 0 else "disabled",
         )
 
-        # Mettre à jour le compteur sur le bouton Conflits (vocaux + PTT)
+        # Mettre à jour le compteur sur le bouton Conflits (vocaux + PTT + clavier <Secondary>)
         n_conf_voix = len(self._alertes_voix_globales)
         n_conf_ptt = len(self._tags_conflit_ptt)
-        n_conf_tot = n_conf_voix + n_conf_ptt
+        n_conf_clavier = len(self._conflits_clavier_par_tag)
+        n_conf_tot = n_conf_voix + n_conf_ptt + n_conf_clavier
         if n_conf_tot > 0:
             self.btn_conflits_voix.config(text=f"⚠ Conflits ({n_conf_tot})", fg="#FFC857")
         else:
             self.btn_conflits_voix.config(text="✓ Conflits (0)", fg=PALETTE["success_fg"])
 
-        # Afficher un badge ⚠ directement sur le titre de chaque onglet contenant une alerte vocale ou PTT
+        # Afficher un badge ⚠ directement sur le titre de chaque onglet contenant une alerte vocale, PTT ou clavier
         onglets_en_alerte: set[str] = set()
-        for tag_al in set(self._alertes_voix_par_tag.keys()) | self._tags_conflit_ptt:
+        for tag_al in (
+            set(self._alertes_voix_par_tag.keys())
+            | self._tags_conflit_ptt
+            | set(self._conflits_clavier_par_tag.keys())
+        ):
             meta_al = self.bm.catalogue.get(tag_al, {})
             if meta_al:
                 onglets_en_alerte.add(_onglet_ui_pour_meta(meta_al))
@@ -1556,6 +1608,19 @@ class BindsEditorWindow(tk.Toplevel):
                     conflits_ptt.add(tag)
         self._tags_conflit_ptt = conflits_ptt
 
+        # Détecter les vrais conflits de touches clavier <Secondary> (hors sous-modes exclusifs ACS/DSS/Caméra/UI)
+        conflits_clavier: dict[str, list[dict]] = {}
+        for tag, meta in self.bm.catalogue.items():
+            if not meta.get("pilotable_voix", True):
+                continue
+            combo_s = self._combo_secondary_effectif(tag)
+            if not combo_s:
+                continue
+            c_list = self.bm.verifier_conflit_clavier(tag, combo_s[0], combo_s[1], self.modifs_secondary)
+            if c_list:
+                conflits_clavier[tag] = c_list
+        self._conflits_clavier_par_tag = conflits_clavier
+
     # ------------------------------------------------------------------
     # Rafraîchissement des 5 x 2 tableaux
     # ------------------------------------------------------------------
@@ -1617,6 +1682,7 @@ class BindsEditorWindow(tk.Toplevel):
                 combo_s = self._combo_secondary_effectif(tag)
                 est_assigne_s = bool(ordre_on or ordre_off)
                 alertes_tag = self._alertes_voix_par_tag.get(tag, [])
+                conflits_clav_tag = self._conflits_clavier_par_tag.get(tag, [])
 
                 if filtre_etat == "assignees" and not est_assigne_s:
                     continue
@@ -1624,13 +1690,15 @@ class BindsEditorWindow(tk.Toplevel):
                     continue
                 if filtre_etat == "touches_manquantes" and not (est_assigne_s and combo_s is None):
                     continue
-                if filtre_etat == "conflits" and not alertes_tag:
+                if filtre_etat == "conflits" and not (alertes_tag or conflits_clav_tag):
                     continue
 
                 touche_txt = (
                     formater_slot_clavier_fr(InputSlot(device="Keyboard", key=combo_s[0], modifiers=[("Keyboard", m) for m in combo_s[1]]))
                     if combo_s else "(Aucune touche)"
                 )
+                if conflits_clav_tag and combo_s:
+                    touche_txt = f"⚠ {touche_txt}"
                 secu_txt = "🔒 Critique" if est_crit else "Standard"
                 badge_alerte = "⚠ " if alertes_tag else ""
 
@@ -1646,7 +1714,7 @@ class BindsEditorWindow(tk.Toplevel):
 
                 if est_crit:
                     p_tag = "parent_critique"
-                elif alertes_tag:
+                elif alertes_tag or conflits_clav_tag:
                     p_tag = "parent_conflit_voix"
                 elif est_assigne_s and not combo_s:
                     p_tag = "parent_manque"
@@ -1682,6 +1750,30 @@ class BindsEditorWindow(tk.Toplevel):
         )
 
     def _generer_fiches_memo(self):
+        if self.modifs_primary or self.modifs_secondary or self.modifs_toggle_on or self._actions_modifiees:
+            rep = dialogue_choix_sombre(
+                self,
+                titre="Modifications non enregistrées",
+                entete="⚠ Modifications en attente dans l'Atelier",
+                message=(
+                    "Vous avez des modifications non enregistrées.\n"
+                    "Les fiches mémo sont générées à partir des fichiers .binds enregistrés sur disque.\n\n"
+                    "Souhaitez-vous enregistrer d'abord pour les inclure immédiatement dans vos fiches ?"
+                ),
+                boutons=[
+                    ("enregistrer", "💾 Enregistrer puis générer", "accent"),
+                    ("ignorer", "Générer sans enregistrer", "normal"),
+                    (None, "Annuler", "normal"),
+                ],
+                couleur_entete="#FFC857",
+                largeur=580,
+            )
+            if rep is None:
+                return
+            if rep == "enregistrer":
+                if not self._enregistrer_et_appliquer(fermer_apres=False):
+                    return
+
         from modules.binds_cards import generer_toutes_les_fiches
         ptt_cfg = {}
         try:
@@ -1806,7 +1898,14 @@ class BindsEditorWindow(tk.Toplevel):
         dom_reel = self._domaine_reel_tag(tag)
         ordre_on, ordre_off, est_crit = self._trouver_ordres_pour_tag(tag, dom_reel)
         if not ordre_on and not ordre_off:
-            messagebox.showinfo("Information", "Activez d'abord un ordre vocal sur cette commande avant de la marquer Critique.", parent=self)
+            dialogue_choix_sombre(
+                self,
+                titre="Information",
+                entete="ℹ Ordre vocal requis",
+                message="Activez d'abord un ordre vocal sur cette commande avant de la marquer Critique.",
+                boutons=[("ok", "OK", "accent")],
+                largeur=480,
+            )
             return
         self._appliquer_ordres_pour_tag(tag, dom_reel, ordre_on, ordre_off, not est_crit)
         self._rafraichir_tous_les_arbres()
@@ -1815,7 +1914,15 @@ class BindsEditorWindow(tk.Toplevel):
         """Calcule un aperçu des touches manquantes, demande confirmation, puis les attribue en mémoire."""
         manquants = self._compter_touches_manquantes_voix()
         if not manquants:
-            messagebox.showinfo("Touches <Secondary>", "Toutes vos commandes vocales actives possèdent déjà un raccourci clavier !", parent=self)
+            dialogue_choix_sombre(
+                self,
+                titre="Touches <Secondary>",
+                entete="✓ Tout est déjà complété",
+                message="Toutes vos commandes vocales actives possèdent déjà un raccourci clavier !",
+                boutons=[("ok", "OK", "accent")],
+                couleur_entete=PALETTE["success_fg"],
+                largeur=480,
+            )
             return
 
         # Prévisualisation sans modifier self.modifs_secondary
@@ -1828,7 +1935,15 @@ class BindsEditorWindow(tk.Toplevel):
                 propositions.append((tag, ordre, sugg))
 
         if not propositions:
-            messagebox.showwarning("Touches manquantes", "Aucune touche libre n'a pu être trouvée dans le pool automatique.", parent=self)
+            dialogue_choix_sombre(
+                self,
+                titre="Touches manquantes",
+                entete="⚠ Aucune touche libre",
+                message="Aucune touche libre n'a pu être trouvée dans le pool automatique.",
+                boutons=[("ok", "Fermer", "accent")],
+                couleur_entete=PALETTE["warn_fg"],
+                largeur=480,
+            )
             return
 
         apercu_lignes = []
@@ -1845,7 +1960,15 @@ class BindsEditorWindow(tk.Toplevel):
             + "\n".join(apercu_lignes)
             + "\n\nAppliquer ces propositions en mémoire ? (Rien ne sera écrit sur disque avant de cliquer sur Enregistrer.)"
         )
-        if not messagebox.askyesno("Compléter les touches manquantes", msg, parent=self):
+        rep = dialogue_choix_sombre(
+            self,
+            titre="Compléter les touches manquantes",
+            entete=f"⚡ {len(propositions)} touche(s) libre(s) proposée(s)",
+            message=msg,
+            boutons=[("oui", "Appliquer en mémoire", "accent"), (None, "Annuler", "normal")],
+            largeur=600,
+        )
+        if rep != "oui":
             return
 
         for tag, _ordre, sugg in propositions:
@@ -1869,24 +1992,41 @@ class BindsEditorWindow(tk.Toplevel):
                 lignes.append(f"  • [{a['niveau'].upper()}] {a['message']}")
             if len(alertes) > 12:
                 lignes.append(f"  ... (+{len(alertes) - 12} autres)")
+            lignes.append("")
+        if self._conflits_clavier_par_tag:
+            lignes.append("Conflits de touches clavier <Secondary> :")
+            items_clav = sorted(self._conflits_clavier_par_tag.items())
+            for t, c_list in items_clav[:12]:
+                meta = self.bm.catalogue.get(t, {})
+                dom = LIBELLES_DOMAINES.get(meta.get("domaine", ""), meta.get("domaine", ""))
+                combo_s = self._combo_secondary_effectif(t)
+                touche = (
+                    formater_slot_clavier_fr(InputSlot(device="Keyboard", key=combo_s[0], modifiers=[("Keyboard", m) for m in combo_s[1]]))
+                    if combo_s else "?"
+                )
+                autres = ", ".join(f"{c['nom_fr']} ({c['slot']}, {LIBELLES_DOMAINES.get(c['domaine'], c['domaine'])})" for c in c_list[:2])
+                lignes.append(f"  • {meta.get('nom_fr', t)} ({dom}) [{touche}] ↔ {autres}")
+            if len(items_clav) > 12:
+                lignes.append(f"  ... (+{len(items_clav) - 12} autres)")
 
         if not lignes:
             dialogue_choix_sombre(
                 self,
                 titre="Contrôle des conflits",
                 entete="✓ Aucun conflit détecté",
-                message="Aucun conflit de bouton micro PTT ni de proximité d'ordre vocal n'a été détecté dans votre configuration !",
+                message="Aucun conflit de bouton micro PTT, de touche clavier <Secondary> ni d'ordre vocal n'a été détecté dans votre configuration !",
                 boutons=[("ok", "OK", "accent")],
                 couleur_entete=PALETTE["success_fg"],
                 largeur=540,
             )
             return
 
+        total_alertes = len(self._tags_conflit_ptt) + len(alertes) + len(self._conflits_clavier_par_tag)
         lignes.append("\nAstuce : cochez le filtre « ⚠ Conflits » pour isoler directement ces lignes.")
         choix = dialogue_choix_sombre(
             self,
-            titre="Conflits détectés (PTT & Ordres vocaux)",
-            entete=f"⚠ {len(self._tags_conflit_ptt) + len(alertes)} alerte(s) détectée(s)",
+            titre="Conflits détectés (PTT, Clavier & Ordres vocaux)",
+            entete=f"⚠ {total_alertes} alerte(s) détectée(s)",
             message="\n".join(lignes),
             boutons=[("filtrer", "Activer le filtre ⚠ Conflits", "accent"), ("ok", "Fermer", "normal")],
             couleur_entete="#FFC857",
@@ -1949,7 +2089,7 @@ class BindsEditorWindow(tk.Toplevel):
         lignes.append("\nConfirmer l'enregistrement ?")
         return "\n".join(lignes)
 
-    def _enregistrer_et_appliquer(self):
+    def _enregistrer_et_appliquer(self, fermer_apres: bool = True) -> bool:
         # 1. Doublons vocaux exacts
         alertes = analyser_conflits_ordres(self.actions, self.bm.catalogue)
         erreurs = [a for a in alertes if a["niveau"] == "erreur"]
@@ -1965,7 +2105,7 @@ class BindsEditorWindow(tk.Toplevel):
                 largeur=580,
             )
             if rep_err != "oui":
-                return
+                return False
 
         # 2. Pop-up de confirmation sombre IA_Elite AVANT toute écriture disque
         resume_confirm = self._construire_resume_confirmation_save()
@@ -1979,7 +2119,7 @@ class BindsEditorWindow(tk.Toplevel):
             largeur=620,
         )
         if rep_save != "oui":
-            return
+            return False
 
         # 3. Sauvegarder actions_ed.json et hotas_labels.json
         if self._actions_modifiees:
@@ -2017,19 +2157,25 @@ class BindsEditorWindow(tk.Toplevel):
                     "pour que vos nouvelles touches soient prises en compte."
                 )
 
-        # Si un rappel important existe (nouveau profil ou jeu ouvert), un seul pop-up sombre IA_Elite, puis fermeture propre !
+        # Si un rappel important existe (nouveau profil ou jeu ouvert), un seul pop-up sombre IA_Elite
         if rappels_importants:
             dialogue_choix_sombre(
                 self,
                 titre="Enregistrement terminé",
                 entete="✓ Modifications enregistrées — Action requise dans Elite",
                 message="\n\n".join(rappels_importants),
-                boutons=[("ok", "Fermer l'Atelier", "accent")],
+                boutons=[("ok", "Fermer l'Atelier" if fermer_apres else "Continuer", "accent")],
                 couleur_entete=PALETTE["success_fg"],
                 largeur=620,
             )
 
-        self._fermer(forcer=True)
+        if fermer_apres:
+            self._fermer(forcer=True)
+        else:
+            self.bm.recharger()
+            self._maj_bandeau_presets()
+            self._rafraichir_tous_les_arbres()
+        return True
 
     def _recharger_tout(self):
         if self.modifs_primary or self.modifs_secondary or self.modifs_toggle_on or self._actions_modifiees:
