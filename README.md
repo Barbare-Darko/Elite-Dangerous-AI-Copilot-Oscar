@@ -1,7 +1,8 @@
-[🇫🇷 Version Française](#ia_elite-oscar--copilote-vocal-ia-pour-elite-dangerous-odyssey--horizons) | [🇬🇧 English Version](#ia_elite-oscar--ai-voice-copilot-for-elite-dangerous-odyssey--horizons)
+[🇫🇷 Version Française](#version-fr) | [🇬🇧 English Version](#version-en)
 
 ---
 
+<a id="version-fr"></a>
 # <img src="Screenshot/ia_elite_logo.png" alt="IA_Elite" width="32" align="absmiddle"> IA_Elite (Oscar) — Copilote Vocal IA pour Elite Dangerous (Odyssey & Horizons)
 
 [![Release v19.1](https://img.shields.io/badge/Release-v19.1%20Autonome-FF7100.svg)](https://github.com/Barbare-Darko/Elite-Dangerous-AI-Copilot-Oscar/releases)
@@ -14,7 +15,7 @@
 
 **IA_Elite** *(dont le copilote par défaut se prénomme **Oscar**, entièrement renommable et personnalisable)* est un copilote vocal intelligent, sarcastique et **100 % autonome (zéro VoiceAttack !)** conçu pour les commandants d'**Elite Dangerous** (*écran plat + Tobii Eye Tracker 5* ou *VR Meta Quest 3*). Connecté en direct à vos périphériques HOTAS (**DirectInput 8**), à vos fichiers `.binds`, à la télémétrie locale du jeu et aux bases galactiques (**Spansh**, **EDSM**, **EDAstro**), il pilote votre vaisseau, votre VRS et votre combinaison à la voix, vous rappelle vos boutons HOTAS en vol, surveille vos constantes vitales, analyse vos systèmes d'exploration et observe votre écran — le tout **sans aucun droit Administrateur** et sans jamais écraser vos commandes HOTAS.
 
-> 💡 **Budget :** Tous les logiciels sont désormais **100 % gratuits** (projet open-source, installeur Windows, moteur HOTAS & DirectInput natif, Faster-Whisper CUDA/CPU, Edge-TTS, HUD, Atelier Commandes, Fiches Mémo, APIs galactiques — **plus besoin d'acheter VoiceAttack !**). Seul le crédit prépayé **API OpenAI `gpt-4o-mini`** est facturé à l'usage (~0,05 à 0,15 € par heure de jeu actif). **Sans clé OpenAI**, IA_Elite démarre tout de même en **mode local 0 €** (Atelier Commandes, Fiches Mémo, Antisèche vocale & HUD Mode B, HUD Overlay, Mode Photo, Alertes vitales, Navigation proactive et Dictée/Épellation — voir [Section 2.1 de la documentation](DOCUMENTATION_FR.md#21--utiliser-ia_elite-sans-clé-api-openai-mode-local-0-)).
+> 💡 **Budget :** Tous les logiciels sont désormais **100 % gratuits** (projet open-source, installeur Windows, moteur HOTAS & DirectInput natif, Faster-Whisper CUDA/CPU, Edge-TTS, HUD, Atelier Commandes, Fiches Mémo, APIs galactiques — **plus besoin d'acheter VoiceAttack !**). Seul le crédit prépayé **API OpenAI `gpt-4o-mini`** est facturé à l'usage (~0,05 à 0,15 € par heure de jeu actif). **Sans clé OpenAI**, IA_Elite démarre tout de même en **mode local 0 €** (Atelier Commandes, Fiches Mémo, Antisèche vocale & HUD Mode B, HUD Overlay, Mode Photo, Alertes vitales, Navigation proactive et Dictée/Épellation — voir [Section 2.1 de la documentation](DOCUMENTATION_FR.md#21-utiliser-ia_elite-sans-clé-api-openai-mode-local-gratuit)).
 
 ---
 
@@ -147,6 +148,7 @@ Elite Dangerous est une marque déposée de Frontier Developments plc.
 ---
 ---
 
+<a id="version-en"></a>
 # <img src="Screenshot/ia_elite_logo.png" alt="IA_Elite" width="32" align="absmiddle"> IA_Elite (Oscar) — AI Voice Copilot for Elite Dangerous (Odyssey & Horizons)
 
 [![Release v19.0](https://img.shields.io/badge/Release-v19.0%20Standalone-FF7100.svg)](https://github.com/Barbare-Darko/Elite-Dangerous-AI-Copilot-Oscar/releases)

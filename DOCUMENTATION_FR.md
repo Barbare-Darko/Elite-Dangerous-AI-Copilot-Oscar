@@ -28,7 +28,7 @@
   - [1.6 Lancement quotidien : Lanceur global & Console de bord en direct](#16-lancement-quotidien--lanceur-global--console-de-bord-en-direct)
   - [1.7 Désinstallation propre & Dépannage rapide](#17-désinstallation-propre--dépannage-rapide)
 - [Chapitre 2 — Guide d'Utilisation (En vol, en VRS & À pied)](#chapitre-2--guide-dutilisation-en-vol-en-vrs--à-pied)
-  - [2.1 ⚠️ Utiliser IA_Elite sans clé API OpenAI (Mode local 0 €)](#21--utiliser-ia_elite-sans-clé-api-openai-mode-local-0-)
+  - [2.1 Utiliser IA_Elite sans clé API OpenAI (Mode local gratuit)](#21-utiliser-ia_elite-sans-clé-api-openai-mode-local-gratuit)
   - [2.2 Tout ce que vous pouvez demander à Oscar (Exemples concrets)](#22-tout-ce-que-vous-pouvez-demander-à-oscar-exemples-concrets)
   - [2.3 Parler à Oscar : PTT HOTAS, Mains Libres & interruption vocale](#23-parler-à-oscar--ptt-hotas-mains-libres--interruption-vocale)
   - [2.4 Parler naturellement & Sécurité renforcée (Confirmation 2 temps, Contexte, Focus)](#24-parler-naturellement--sécurité-renforcée-confirmation-2-temps-contexte-focus)
@@ -334,7 +334,7 @@ Passez par *Paramètres Windows → Applications → IA_Elite → Désinstaller*
 
 # Chapitre 2 — Guide d'Utilisation (En vol, en VRS & À pied)
 
-## 2.1 ⚠️ Utiliser IA_Elite sans clé API OpenAI (Mode local 0 €)
+## 2.1 Utiliser IA_Elite sans clé API OpenAI (Mode local gratuit)
 
 > ⚠️ **Important — Vous n'avez pas encore de compte API OpenAI ? Vous pouvez quand même utiliser IA_Elite gratuitement !**  
 > Si vous laissez le champ **Clé API OpenAI** vide, IA_Elite démarre automatiquement en **mode local autonome (0 €)** sans jamais planter. Ce mode permet de découvrir le logiciel, d'organiser tout votre HOTAS et de profiter de tous les outils locaux à **0 jeton** — avec toutefois des **restrictions précises** sur les fonctions qui reposent sur le cerveau conversationnel `gpt-4o-mini`.
