@@ -96,6 +96,13 @@ def _corriger_termes_ed(texte: str) -> str:
         texte,
         flags=re.IGNORECASE,
     )
+    # Confusion phonétique Whisper sur "Passe en mode conseiller/scientifique/copilote" ("pas sans mot de ...")
+    texte = re.sub(
+        r"\bpas\s+sans\s+mots?\s+de\s+(conseiller|scientifique|copilote|standard|discussion)\b",
+        r"passe en mode \1",
+        texte,
+        flags=re.IGNORECASE,
+    )
     return texte
 
 

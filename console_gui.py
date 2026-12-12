@@ -48,7 +48,7 @@ class ConsoleDeBordIAElite(tk.Tk):
 
     def __init__(self, auto_start: bool = True):
         super().__init__()
-        self.title("IA_Elite — Console de bord (v19.0)")
+        self.title("IA_Elite — Console de bord (v19.2)")
         self.geometry("1040x660")
         self.minsize(860, 500)
         self.configure(bg=PALETTE["bg"])

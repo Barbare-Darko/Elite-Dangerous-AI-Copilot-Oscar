@@ -40,7 +40,7 @@ class LanceurIAElite(tk.Tk):
 
     def __init__(self):
         super().__init__()
-        self.title("IA_Elite — Lanceur (v19.0)")
+        self.title("IA_Elite — Lanceur (v19.2)")
         self.geometry("560x440")
         self.resizable(False, False)
         self.configure(bg=PALETTE["bg"])
@@ -104,7 +104,7 @@ class LanceurIAElite(tk.Tk):
         lnk_data.pack(side="left", padx=6, pady=12)
         lnk_data.bind("<Button-1>", lambda _e: ouvrir_dossier_explorateur(str(DATA_ROOT)))
 
-        tk.Label(footer, text="v19.0 — FR (Autonome)", bg=PALETTE["sidebar"], fg=PALETTE["muted"], font=("Segoe UI", 9)).pack(side="right", padx=20, pady=12)
+        tk.Label(footer, text="v19.2 — FR (Autonome)", bg=PALETTE["sidebar"], fg=PALETTE["muted"], font=("Segoe UI", 9)).pack(side="right", padx=20, pady=12)
 
     def _gros_bouton(self, parent, titre: str, sous_titre: str, command, primaire: bool = False):
         bg = PALETTE["accent"] if primaire else PALETTE["card"]

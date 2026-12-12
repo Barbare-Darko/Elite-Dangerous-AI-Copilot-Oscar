@@ -60,3 +60,10 @@ dist/
 # ==============================================================================
 ROADMAP.md
 GEMINI.md
+
+PROMO_VIDEO.md
+
+promo_assets/
+
+# Moteur et voix TTS locaux Piper (téléchargés à la demande)
+data/tts_local/

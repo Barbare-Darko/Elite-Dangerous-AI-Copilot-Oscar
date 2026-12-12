@@ -44,9 +44,11 @@ FICHIER_COMMANDES = DOSSIER_DATA / "commandes_vaisseau.txt"
 FICHIER_CATALOGUE_ED = BASE_DIR / "data" / "catalogue_ed.json"
 FICHIER_ACTIONS_ED = DOSSIER_DATA / "actions_ed.json"
 FICHIER_HOTAS_LABELS = DOSSIER_DATA / "hotas_labels.json"
+DOSSIER_TTS_LOCAL = DOSSIER_DATA / "tts_local"
 FICHIER_POSITIONS_HUD = DOSSIER_DATA / "hud_positions.json"
 FICHIER_CODEX_ED = DOSSIER_DATA / "codex_ed.json"
 FICHIER_CODEX_CMDR = DOSSIER_DATA / "codex_cmdr.json"
+FICHIER_INGENIEURS_ED = BASE_DIR / "data" / "ingenieurs_ed.json"
 FICHIER_PERSONNALITES = DOSSIER_DATA / "personnalites.json"
 DOSSIER_I18N = BASE_DIR / "data" / "i18n"
 FICHIER_I18N_GUI = DOSSIER_I18N / "gui_fr.json"
@@ -56,7 +58,9 @@ _CONFIG_DEFAUT = {
     "nom_ia": "Oscar",
     "personnalite_ia": "Tu es Oscar, copilote sarcastique et concis.",
     "tts": {
+        "moteur": "edge",
         "voix": "fr-FR-HenriNeural",
+        "voix_locale": "fr_FR-tom-medium",
         "vitesse": "+8%"
     },
     "raccourci_ptt": "ctrl+shift+f9",
@@ -67,6 +71,10 @@ _CONFIG_DEFAUT = {
         "hotas_key": "Joy_3",
         "hotas_modifier_device": "",
         "hotas_modifier_key": "",
+        "hotas_device_2": "",
+        "hotas_key_2": "",
+        "hotas_modifier_device_2": "",
+        "hotas_modifier_key_2": "",
         "clavier_secours": "ctrl+shift+f9",
         "mains_libres_actif": False,
         "mains_libres_seuil_rms": 0.018,
@@ -203,6 +211,11 @@ _CONFIG_DEFAUT = {
 
 _SECRETS_DEFAUT = {
     "openai_api_key": "",
+    "gemini_api_key": "",
+    "mistral_api_key": "",
+    "groq_api_key": "",
+    "openrouter_api_key": "",
+    "custom_llm_api_key": "",
     "edsm_api_key": "",
     "cmdr_name": "Commandant",
     "chemins": {
@@ -252,17 +265,43 @@ COMMANDES_SCI_DESACTIVER_DEFAUT: list[str] = [
     "quitte le mode scientifique",
 ]
 _cerveau_defaut = {
+    "fournisseur_standard": "openai",
     "modele_standard": "gpt-4o-mini",
+    "fournisseur_scientifique": "openai",
     "modele_scientifique": "gpt-4.1-mini",
     "prompt_scientifique": PROMPT_SCIENTIFIQUE_DEFAUT,
     "commandes_activer": list(COMMANDES_SCI_ACTIVER_DEFAUT),
     "commandes_desactiver": list(COMMANDES_SCI_DESACTIVER_DEFAUT),
+    "recherche_web_scientifique": False,
+    "contexte_externe_actif": False,
+    "contexte_externe_fichiers": [],
+    "contexte_externe_max_car": 12000,
+    "ollama_url": "http://127.0.0.1:11434",
+    "custom_base_url": "",
 }
 _cerveau_raw = config_data.get("cerveau_ia", {}) if isinstance(config_data.get("cerveau_ia"), dict) else {}
 CERVEAU_IA_CONFIG: dict = {**_cerveau_defaut, **_cerveau_raw}
+FOURNISSEUR_IA_STANDARD: str = str(CERVEAU_IA_CONFIG.get("fournisseur_standard") or "openai").strip().lower()
 MODELE_IA_STANDARD: str = str(CERVEAU_IA_CONFIG.get("modele_standard") or "gpt-4o-mini").strip()
+FOURNISSEUR_IA_SCIENTIFIQUE: str = str(CERVEAU_IA_CONFIG.get("fournisseur_scientifique") or "openai").strip().lower()
 MODELE_IA_SCIENTIFIQUE: str = str(CERVEAU_IA_CONFIG.get("modele_scientifique") or "gpt-4.1-mini").strip()
 PROMPT_IA_SCIENTIFIQUE: str = str(CERVEAU_IA_CONFIG.get("prompt_scientifique") or PROMPT_SCIENTIFIQUE_DEFAUT).strip()
+RECHERCHE_WEB_SCIENTIFIQUE: bool = bool(CERVEAU_IA_CONFIG.get("recherche_web_scientifique", False))
+CONTEXTE_EXTERNE_ACTIF: bool = bool(CERVEAU_IA_CONFIG.get("contexte_externe_actif", False))
+_ctx_fichiers_raw = CERVEAU_IA_CONFIG.get("contexte_externe_fichiers") or []
+CONTEXTE_EXTERNE_FICHIERS: list[str] = [
+    str(p).strip() for p in (_ctx_fichiers_raw if isinstance(_ctx_fichiers_raw, list) else []) if str(p).strip()
+]
+try:
+    CONTEXTE_EXTERNE_MAX_CAR: int = max(1000, min(60000, int(CERVEAU_IA_CONFIG.get("contexte_externe_max_car", 12000))))
+except Exception:
+    CONTEXTE_EXTERNE_MAX_CAR = 12000
+OLLAMA_LLM_URL: str = str(
+    CERVEAU_IA_CONFIG.get("ollama_url")
+    or (config_data.get("vision") or {}).get("ollama_url")
+    or "http://127.0.0.1:11434"
+).strip().rstrip("/")
+CUSTOM_LLM_BASE_URL: str = str(CERVEAU_IA_CONFIG.get("custom_base_url") or "").strip().rstrip("/")
 COMMANDES_SCI_ACTIVER: list[str] = [
     str(x).strip() for x in (CERVEAU_IA_CONFIG.get("commandes_activer") or COMMANDES_SCI_ACTIVER_DEFAUT) if str(x).strip()
 ]
@@ -270,10 +309,12 @@ COMMANDES_SCI_DESACTIVER: list[str] = [
     str(x).strip() for x in (CERVEAU_IA_CONFIG.get("commandes_desactiver") or COMMANDES_SCI_DESACTIVER_DEFAUT) if str(x).strip()
 ]
 
-# Synthèse vocale TTS
-TTS_CONFIG = config_data.get("tts", {})
-VOIX_NEURALE: str = TTS_CONFIG.get("voix", "fr-FR-HenriNeural")
-VOIX_VITESSE: str = TTS_CONFIG.get("vitesse", "+8%")
+# Synthèse vocale TTS (Edge-TTS Cloud ou Piper Local ultra-rapide)
+TTS_CONFIG = {**_CONFIG_DEFAUT["tts"], **(config_data.get("tts") or {})}
+TTS_MOTEUR: str = str(TTS_CONFIG.get("moteur") or "edge").strip().lower()
+VOIX_NEURALE: str = str(TTS_CONFIG.get("voix") or "fr-FR-HenriNeural").strip()
+VOIX_LOCALE: str = str(TTS_CONFIG.get("voix_locale") or "fr_FR-tom-medium").strip()
+VOIX_VITESSE: str = str(TTS_CONFIG.get("vitesse") or "+8%").strip()
 
 # Contrôles et simulation clavier
 TOUCHE_MICRO: str = config_data.get("raccourci_ptt", "ctrl+shift+f9")
@@ -298,6 +339,11 @@ DOSSIER_PHOTOS_ED: str = os.path.expandvars(
 
 # Secrets et API
 CLE_API_OPENAI: str = secrets_data.get("openai_api_key", "")
+CLE_API_GEMINI: str = secrets_data.get("gemini_api_key", "")
+CLE_API_MISTRAL: str = secrets_data.get("mistral_api_key", "")
+CLE_API_GROQ: str = secrets_data.get("groq_api_key", "")
+CLE_API_OPENROUTER: str = secrets_data.get("openrouter_api_key", "")
+CLE_API_CUSTOM_LLM: str = secrets_data.get("custom_llm_api_key", "")
 EDSM_API_KEY: str = secrets_data.get("edsm_api_key", "")
 CMDR_NAME: str = secrets_data.get("cmdr_name", "Commandant")
 
@@ -308,20 +354,25 @@ DOSSIER_JOURNAUX_ED: str = os.path.expandvars(dossier_ed_raw)
 
 # En-têtes HTTP propres pour les requêtes EDSM et Spansh
 HEADERS_HTTP = {
-    "User-Agent": "IA_Elite/19.0 (+https://github.com/Barbare-Darko/Elite-Dangerous-AI-Copilot-Oscar)"
+    "User-Agent": "IA_Elite/19.2 (+https://github.com/Barbare-Darko/Elite-Dangerous-AI-Copilot-Oscar)"
 }
 
 
 def masquer_secrets(texte: str) -> str:
-    """Masque toute clé API (OpenAI, EDSM ou paramètre apiKey=) dans un texte de log ou d'erreur."""
+    """Masque toute clé API (OpenAI, Gemini, Mistral, Groq, OpenRouter, EDSM) dans un texte de log ou d'erreur."""
     if not texte:
         return ""
     res = str(texte)
-    for secret in (CLE_API_OPENAI, EDSM_API_KEY):
+    for secret in (
+        CLE_API_OPENAI, CLE_API_GEMINI, CLE_API_MISTRAL,
+        CLE_API_GROQ, CLE_API_OPENROUTER, CLE_API_CUSTOM_LLM, EDSM_API_KEY,
+    ):
         if secret and len(secret) >= 8:
             res = res.replace(secret, "***SECRET***")
-    res = re.sub(r"(apiKey=)[^&\s\"']+", r"\1***", res, flags=re.IGNORECASE)
+    res = re.sub(r"(apiKey=|key=)[^&\s\"']+", r"\1***", res, flags=re.IGNORECASE)
     res = re.sub(r"sk-[A-Za-z0-9_-]{12,}", "sk-***", res)
+    res = re.sub(r"AIza[A-Za-z0-9_-]{20,}", "AIza***", res)
+    res = re.sub(r"gsk_[A-Za-z0-9_-]{12,}", "gsk_***", res)
     return res
 
 

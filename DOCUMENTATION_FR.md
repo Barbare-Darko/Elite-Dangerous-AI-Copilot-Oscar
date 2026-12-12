@@ -1,12 +1,12 @@
-# <img src="Screenshot/ia_elite_logo.png" alt="IA_Elite" width="34" class="title-icon"> IA_Elite (Oscar) — Documentation Complète (v19.0)
+# <img src="Screenshot/ia_elite_logo.png" alt="IA_Elite" width="34" class="title-icon"> IA_Elite (Oscar) — Documentation Complète (v19.2)
 
-[![Release v19.0](https://img.shields.io/badge/Release-v19.0%20Autonome-FF7100.svg)](https://github.com/Barbare-Darko/Elite-Dangerous-AI-Copilot-Oscar/releases)
+[![Release v19.2](https://img.shields.io/badge/Release-v19.2%20Autonome-FF7100.svg)](https://github.com/Barbare-Darko/Elite-Dangerous-AI-Copilot-Oscar/releases)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![Windows 64-bit](https://img.shields.io/badge/OS-Windows%2010%2F11%2064--bit-0078D6.svg)](#prérequis-système--logiciels)
 [![100% Autonome](https://img.shields.io/badge/VoiceAttack-Non%20requis%20(100%25%20autonome)-brightgreen.svg)](#combien-coûte-ia_elite--gratuité--budget-réel)
 [![Faster-Whisper CUDA / CPU](https://img.shields.io/badge/STT-Faster--Whisper%20CUDA%20%2F%20CPU-green.svg)](https://github.com/SYSTRAN/faster-whisper)
-[![OpenAI GPT-4o-mini](https://img.shields.io/badge/Cerveau-GPT--4o--mini-orange.svg)](https://openai.com/)
-[![Edge-TTS](https://img.shields.io/badge/TTS-Edge--TTS%20Neural-teal.svg)](https://github.com/rany2/edge-tts)
+[![Multi-IA](https://img.shields.io/badge/Cerveau-Multi--IA%20%2B%20Web-orange.svg)](#49-onglet-10--ia-évoluée-mode-scientifique--conseiller)
+[![TTS Hybride](https://img.shields.io/badge/TTS-Edge--TTS%20%2F%20Piper%20Local-teal.svg)](#41-onglet-2--identité-personnalité-llm-standard-et-voix-edge-tts--piper-local)
 
 > **Langue :** 🇫🇷 Français *(manuel 100 % autonome : présentation, installation Windows sans logiciel tiers, prise en main en vol, guide complet de l'Atelier Commandes & Binds, Fiches Mémo, Paramétreur graphique et tableau intégral des commandes).*
 
@@ -14,13 +14,13 @@
 
 ## 🧭 Sommaire
 
-- [Introduction — Découvrir IA_Elite / Oscar (v19.0)](#introduction--découvrir-ia_elite--oscar-v190)
+- [Introduction — Découvrir IA_Elite / Oscar (v19.2)](#introduction--découvrir-ia_elite--oscar-v192)
   - [Combien coûte IA_Elite ? (Gratuité & budget réel)](#combien-coûte-ia_elite--gratuité--budget-réel)
   - [Aperçu de ce que votre copilote sait faire](#aperçu-de-ce-que-votre-copilote-sait-faire)
   - [Prérequis système & logiciels](#prérequis-système--logiciels)
   - [Organisation des fichiers & dossiers](#organisation-des-fichiers--dossiers)
 - [Chapitre 1 — Installation & Mise en service](#chapitre-1--installation--mise-en-service)
-  - [1.1 Téléchargement & installation via `Install_IA_Elite_v19.0.exe`](#11-téléchargement--installation-via-install_ia_elite_v190exe)
+  - [1.1 Téléchargement & installation via `Install_IA_Elite_v19.2.exe`](#11-téléchargement--installation-via-install_ia_elite_v192exe)
   - [1.2 Configuration minimale — Clé API OpenAI & détections automatiques (Étape 1)](#12-configuration-minimale--clé-api-openai--détections-automatiques-étape-1)
   - [1.3 Préparation sécurisée de vos commandes (Étape 2)](#13-préparation-sécurisée-de-vos-commandes-étape-2)
   - [1.4 Choix de votre bouton Push-To-Talk (PTT) HOTAS natif (Étape 3)](#14-choix-de-votre-bouton-push-to-talk-ptt-hotas-natif-étape-3)
@@ -50,7 +50,7 @@
   - [3.8 Générer vos Fiches Mémo HD (5 PNG + Page HTML imprimable A4)](#38-générer-vos-fiches-mémo-hd-5-png--page-html-imprimable-a4)
 - [Chapitre 4 — Personnalisation via le Paramétreur Graphique (10 onglets)](#chapitre-4--personnalisation-via-le-paramétreur-graphique-10-onglets)
   - [Présentation du Paramétreur & Onglet 1 : Clés API et chemins](#présentation-du-paramétreur--onglet-1--clés-api-et-chemins)
-  - [4.1 Onglet 2 : Identité, personnalité, LLM standard et voix neurale (Edge-TTS)](#41-onglet-2--identité-personnalité-llm-standard-et-voix-neurale-edge-tts)
+  - [4.1 Onglet 2 : Identité, personnalité, LLM standard et voix (Edge-TTS / Piper Local)](#41-onglet-2--identité-personnalité-llm-standard-et-voix-edge-tts--piper-local)
   - [4.2 Onglet 3 : Push-To-Talk HOTAS, Mains Libres & délais clavier DirectX](#42-onglet-3--push-to-talk-hotas-mains-libres--délais-clavier-directx)
   - [4.3 Onglet 4 : Personnaliser le HUD Overlay](#43-onglet-4--personnaliser-le-hud-overlay)
   - [4.4 Onglet 5 : Vision IA Hybride & Mode Photo](#44-onglet-5--vision-ia-hybride--mode-photo)
@@ -65,21 +65,28 @@
 
 ---
 
-# Introduction — Découvrir IA_Elite / Oscar (v19.0)
+# Introduction — Découvrir IA_Elite / Oscar (v19.2)
 
 **IA_Elite** *(dont le copilote par défaut se prénomme **Oscar**, entièrement renommable et personnalisable)* est un copilote vocal intelligent, sarcastique et proactif conçu pour les commandants d'**Elite Dangerous** (*Odyssey* & *Horizons*), utilisable aussi bien sur écran plat (avec ou sans **Tobii Eye Tracker 5**) qu'en réalité virtuelle (**Meta Quest 3**).
 
-Avec la **version 19.0**, IA_Elite devient **100 % autonome** : **plus besoin de VoiceAttack** ni d'aucun logiciel tiers payant ! Il écoute directement les boutons de votre HOTAS / HOSAS / manette via **DirectInput 8**, lit vos fichiers `.binds` actifs d'Elite Dangerous, pilote votre vaisseau, votre VRS et votre combinaison par frappes DirectInput natives, vous rappelle à la voix où se trouve n'importe quelle touche de votre HOTAS, édite toutes vos commandes dans un **Atelier graphique complet** et génère vos **Fiches Mémo PNG / HTML imprimables** — le tout **sans aucun droit Administrateur**.
+Depuis la **version 19**, IA_Elite est **100 % autonome** (**zéro VoiceAttack**, zéro logiciel tiers payant, zéro droit Administrateur) : il lit directement vos périphériques **HOTAS / HOSAS / Joystick (DirectInput 8)** ainsi que vos **manettes Xbox (XInput)** et **axes en butée**, pilote votre vaisseau, votre VRS et votre combinaison par frappes DirectInput natives (**voie directe 0-jeton < 1 ms**), vous rappelle vos touches à la voix, édite vos commandes dans un **Atelier graphique complet** et génère vos **Fiches Mémo PNG / HTML imprimables**.
+
+> ✨ **Nouveautés majeures de la v19.2 :**
+> * **🎮 Manette Xbox native (`GamePad` / XInput), Axes en butée & PTT Alternatif :** capture et nommage directs des boutons/D-Pad/gâchettes Xbox et des palettes/axes (`Pos_Joy_*` / `Neg_Joy_*`), plus un **2e bouton PTT alternatif** (ex. manche HOTAS en vol + manette Xbox à pied) avec détection de conflit `⚠ PTT` en direct.
+> * **🧠 Architecture Multi-IA + Recherche Web temps réel + Contexte externe :** branchez **OpenAI**, **Google Gemini**, **Ollama (100 % local 0 €)**, **Mistral AI**, **Groq**, **OpenRouter** ou tout serveur compatible OpenAI ; activez la **Recherche Web en direct** (météo, actualité, patchs) et des **fichiers de contexte `.md/.txt`** optionnels en Mode Scientifique (Onglet 10).
+> * **🔊 Synthèse vocale 100 % locale Piper TTS (optionnelle, < 150 ms, 0 VRAM) :** basculez à volonté dans l'Onglet 2 entre **Microsoft Edge-TTS (Cloud)** et **Piper TTS Local (hors-ligne, 5 voix FR, installation 1-clic)** avec Barge-in < 30 ms.
+> * **🛠️ Assistant INARA Local (sans API Inara) :** interrogez Oscar sur vos **stocks exacts** (matériaux vaisseau + casier Odyssey), vos **32 ingénieurs** (statut, déblocage, grade), ce qu'il vous **manque pour une recette** (FSD G5, combinaison G4, vision nocturne…) et les **services de stations** les plus proches via Spansh (Courtiers de matériaux Bruts/Encodés/Manufacturés, Courtiers Tech, Facteurs Interstellaires, Vista Genomics…).
 
 ## Combien coûte IA_Elite ? (Gratuité & budget réel)
 
-**Tous les logiciels sont désormais 100 % gratuits :** le projet open-source IA_Elite, l'installeur Windows, Python, le moteur HOTAS & DirectInput natif, la reconnaissance vocale locale (`Faster-Whisper` sur GPU NVIDIA ou CPU), la voix neurale Microsoft (`Edge-TTS`), le HUD transparent, l'Atelier Commandes, les Fiches Mémo et les APIs galactiques (Spansh, EDSM, EDAstro).
+**Tous les logiciels sont désormais 100 % gratuits :** le projet open-source IA_Elite, l'installeur Windows, Python, les moteurs HOTAS / Manette Xbox & DirectInput natifs, la reconnaissance vocale locale (`Faster-Whisper` sur GPU NVIDIA ou CPU), la voix neurale Microsoft (`Edge-TTS`) ou **locale hors-ligne (`Piper TTS`)**, le HUD transparent, l'Atelier Commandes, les Fiches Mémo, l'assistant INARA Local et les APIs galactiques (Spansh, EDSM, EDAstro).
 
-Il n'y a plus qu'**un seul coût externe minime** :
+Il n'y a plus qu'**un seul coût externe minime (et même optionnel avec Ollama local 0 €)** :
 
 | Élément | Type de coût | Ordre de prix indicatif |
 | :--- | :--- | :--- |
-| **API OpenAI (`gpt-4o-mini`)** | Facturation à l'usage (crédit prépayé sans abonnement) | **~0,05 € à 0,15 € par heure de jeu actif** en usage normal (commandes vocales + questions + quelques analyses Vision), soit **environ 2 à 5 € pour un mois** de jeu régulier. |
+| **API OpenAI (`gpt-4o-mini`)** *(ou Google Gemini / Mistral / Groq)* | Facturation à l'usage (crédit prépayé sans abonnement) | **~0,05 € à 0,15 € par heure de jeu actif** en usage normal (`gpt-4o-mini` : **~100–200 h / 1 €** ; Gemini Flash-Lite avec Google Search Grounding : **5 000 recherches Web gratuites / mois**). |
+| **Ollama (100 % local)** *(optionnel)* | **0 €** (tourne sur votre propre PC) | Gratuit et hors-ligne (sans clé API cloud). |
 
 > 💡 **De très nombreuses fonctions consomment 0 jeton OpenAI (donc 0 €) :** l'Antisèche vocale (*« C'est quelle touche le boost ? »*), le HUD Antisèche Mode B (*« Affiche mes touches »*), l'affichage/déplacement du HUD, le Mode Photo, la Navigation proactive (arrivée système, honk, retour maison), les alertes automatiques (boucliers, surchauffe, combat, oxygène), la confirmation des commandes critiques, le Mode Dictée et le Mode Épellation !
 
@@ -106,6 +113,8 @@ Le logiciel est conçu pour fonctionner **en langage naturel** : inutile d'appre
 | *« Prends une photo »* | *(0 jeton)* Masque son HUD et l'ATH caméra du jeu (DirectInput natif), sauvegarde un PNG pleine résolution, puis rétablit tout automatiquement. |
 | *« Sors l'outil de la combinaison »* / *« Range l'outil »* | Sépare strictement outils et armes à pied : ne range jamais votre arme si vous avez dit *« Range l'outil »* (et inversement). |
 | *« Où vendre mon Platine au meilleur prix à 100 années-lumière ? »* | Interroge Spansh selon la taille de PAD de votre vaisseau, affiche la meilleure station sur le HUD et copie son système dans votre presse-papiers. |
+| *« Combien j'ai de graphène ? »* / *« Que me manque-t-il pour la vision nocturne ? »* | **INARA Local (v19.2) :** lit vos stocks vaisseau + casier Odyssey, vérifie la recette exacte et vous dit ce qu'il manque (ou trouve le Courtier de matériaux / Facteur Interstellaire le plus proche via Spansh). |
+| *« Mode scientifique »* → *« Quel temps fait-il aujourd'hui ? / Explique-moi les trous noirs »* | **Multi-IA & Recherche Web (v19.2) :** bascule vers votre 2e LLM (ex. Gemini / GPT-4.1 / Ollama) en mode conversationnel développé avec accès Web en direct optionnel. |
 | *« Mode dictée »* → *« Salut les commandants ! »* → *« Envoi »* | *(0 jeton)* Écrit votre message dans le chat en jeu (ou Discord) et l'envoie sans lâcher le HOTAS. |
 | *(Automatique, sans rien dire)* | Vous alerte en temps réel si vos boucliers tombent, si on vous intercepte, si votre oxygène à pied baisse, ou vous salue à votre retour dans votre système maison ! |
 
@@ -114,17 +123,17 @@ Le logiciel est conçu pour fonctionner **en langage naturel** : inutile d'appre
 | Élément | Recommandation | Remarques |
 | :--- | :--- | :--- |
 | **OS** | Windows 10 / 11 (64-bit) | Installation et exécution impératives en **mode utilisateur normal** (aucun droit Administrateur). |
-| **Logiciel tiers** | **Aucun !** | **VoiceAttack n'est plus requis** en v19.0. |
+| **Logiciel tiers** | **Aucun !** | **VoiceAttack n'est plus requis** depuis la v19.0. |
 | **Python** | Python **3.10+** *(installé automatiquement si absent)* | L'installeur Windows détecte votre Python existant (ou télécharge Python 3.11 officiel avec vérification de signature Authenticode) et crée un environnement virtuel isolé `.venv`. |
 | **Carte graphique** | NVIDIA GTX 1060 / RTX (6 Go+ VRAM) **ou GPU AMD/Intel (CPU auto)** | Support **CUDA** détecté automatiquement (< 0,2 s). Sur PC sans carte NVIDIA, IA_Elite bascule **automatiquement en mode CPU** (`small` / `int8`). |
-| **Contrôleur** | HOTAS, HOSAS, Joystick, Manette **ou Clavier seul** | Lecture native **DirectInput 8** (jusqu'à 128 boutons et 4 chapeaux POV par périphérique, compatible Thrustmaster, Logitech, VKB, Virpil, Winwing, Xbox…). |
+| **Contrôleur** | HOTAS, HOSAS, Joystick, Manette Xbox **ou Clavier seul** | Lecture native **DirectInput 8** (128 boutons + 4 POV + axes en butée) et **XInput** natif pour les manettes Xbox (`GamePad`, boutons + D-Pad + gâchettes LT/RT + sticks). |
 | **Elite Dangerous** | Mode **Sans bordure** (*Borderless*) | Requis pour afficher le HUD Overlay / Antisèche au-dessus du jeu et pour la Vision / Mode Photo. |
-| **Clé API OpenAI** | Compte [platform.openai.com](https://platform.openai.com/) | Crédits prépayés (quelques euros suffisent pour des mois). |
-| **Optionnels** | Clé API **EDSM** (gratuite) ; **Ollama** (Vision locale) | 100 % facultatifs. |
+| **Cerveau IA** | Clé **OpenAI**, **Google Gemini**, **Mistral**, **Groq**, **OpenRouter** ou **Ollama local (0 €)** | Crédits prépayés (quelques euros pour des mois) — ou **0 €** avec Ollama local ou en mode local sans clé. |
+| **Optionnels** | Clé API **EDSM** (gratuite) ; **Piper TTS Local** (installé en 1 clic dans l'Onglet 2) | 100 % facultatifs. |
 
 ## Organisation des fichiers & dossiers
 
-Avec l'installeur Windows **v19.0**, le programme et vos données personnelles sont strictement séparés dans votre espace utilisateur local (vos clés API, vos réglages, vos noms HOTAS et votre journal de bord survivent intacts à toute mise à jour !) :
+Avec l'installeur Windows **v19.2**, le programme et vos données personnelles sont strictement séparés dans votre espace utilisateur local (vos clés API, vos réglages, vos noms HOTAS et votre journal de bord survivent intacts à toute mise à jour !) :
 
 ```text
 %LOCALAPPDATA%\IA_Elite\
@@ -132,22 +141,23 @@ Avec l'installeur Windows **v19.0**, le programme et vos données personnelles s
 │   ├── launcher_gui.py                  # Lanceur global (point d'entrée du raccourci Bureau / Menu Démarrer)
 │   ├── console_gui.py                   # Console de bord graphique en direct (3 colonnes + tiroir logs)
 │   ├── config_gui.py                    # Paramétreur graphique complet (10 onglets)
-│   ├── binds_editor_gui.py              # Atelier Commandes & Binds (5 modes x 2 sous-onglets, HOTAS, Voix)
+│   ├── binds_editor_gui.py              # Atelier Commandes & Binds (5 modes x 2 sous-onglets, HOTAS/GamePad, Voix)
 │   ├── setup_wizard.py                  # Assistant de première configuration (3 étapes)
-│   ├── IA_Elite.py                      # Orchestrateur principal (PTT HOTAS, STT, TTS, DirectInput, HUD, Vision)
+│   ├── IA_Elite.py                      # Orchestrateur principal (PTT HOTAS/Xbox, STT, TTS, DirectInput, HUD, Vision)
 │   ├── DOCUMENTATION_FR.pdf / .md       # Ce manuel complet en français
 │   ├── .venv\                           # Environnement virtuel Python isolé (CUDA ou CPU)
 │   ├── defaults\                        # Modèle de configuration par défaut (config_oscar.json)
-│   ├── data\                            # Référentiels usine (catalogue_ed.json, actions_ed.json, codex_ed.json, i18n)
-│   └── modules\                         # 19 modules Python découplés (hotas_input, binds_manager, ed_executor, binds_cards...)
+│   ├── data\                            # Référentiels usine (catalogue_ed, actions_ed, codex_ed, ingenieurs_ed, i18n)
+│   └── modules\                         # 20 modules Python découplés (hotas_input, oscar_brain, inara_local, tts_engine...)
 └── data\                                # VOS données personnelles (jamais écrasées lors d'une mise à jour)
-    ├── secrets.json                     # Vos clés API (OpenAI, EDSM) et chemins locaux
+    ├── secrets.json                     # Vos clés API (OpenAI, Gemini, Mistral/Groq/..., EDSM) et chemins locaux
     ├── config_oscar.json                # Tous vos réglages personnalisés (gérés par le Paramétreur)
     ├── fiches_binds\                    # Vos 5 Fiches Mémo PNG HD + page HTML imprimable A4
     └── data\
         ├── actions_ed.json              # Vos ordres vocaux personnalisés et verrous Critiques
-        ├── hotas_labels.json            # Vos noms humains de périphériques et boutons HOTAS
+        ├── hotas_labels.json            # Vos noms humains de périphériques et boutons HOTAS / Manette
         ├── personnalites.json           # Vos profils de personnalité personnalisés
+        ├── tts_local\                   # Moteur Piper TTS + voix FR locales (si installé depuis l'Onglet 2)
         ├── codex_cmdr.json              # Historique personnel CMDR généré depuis vos journaux
         ├── flotte_cmdr.json             # Cache local de votre flotte et de ses configurations
         ├── hud_positions.json           # Positions mémorisées du HUD par vue Elite Dangerous
@@ -162,15 +172,15 @@ Avec l'installeur Windows **v19.0**, le programme et vos données personnelles s
 
 > 🟢 **Sans clé OpenAI :** Toute l'installation, l'Assistant, le Lanceur, le Paramétreur et l'Atelier Commandes fonctionnent à **100 % sans clé OpenAI**. À l'Étape 1 de l'Assistant, vous pouvez simplement cliquer sur **Suivant >** puis **Oui** pour continuer en mode local gratuit (0 €) et tester IA_Elite avant d'éventuellement créer un compte OpenAI.
 
-Ce chapitre vous guide pas à pas pour installer **IA_Elite v19.0** en quelques minutes via son installeur Windows dédié, **sans VoiceAttack**, **sans droit Administrateur** et sans jamais toucher à vos profils HOTAS originaux.
+Ce chapitre vous guide pas à pas pour installer **IA_Elite v19.2** en quelques minutes via son installeur Windows dédié, **sans VoiceAttack**, **sans droit Administrateur** et sans jamais toucher à vos profils HOTAS originaux.
 
-## 1.1 Téléchargement & installation via `Install_IA_Elite_v19.0.exe`
+## 1.1 Téléchargement & installation via `Install_IA_Elite_v19.2.exe`
 
 ### Étape A — Télécharger l'installeur officiel
 
 1. Rendez-vous sur la page officielle du projet sur GitHub :  
    👉 **[github.com/Barbare-Darko/Elite-Dangerous-AI-Copilot-Oscar/releases](https://github.com/Barbare-Darko/Elite-Dangerous-AI-Copilot-Oscar/releases)**
-2. Dans la dernière version (**v19.0**), déroulez la section **Assets** et téléchargez **`Install_IA_Elite_v19.0.exe`**.
+2. Dans la dernière version (**v19.2**), déroulez la section **Assets** et téléchargez **`Install_IA_Elite_v19.2.exe`**.
 
 ### Étape B — Lancer l'installeur (sans droit Administrateur)
 
@@ -415,6 +425,14 @@ Voici un tour d'horizon des phrases naturelles que vous pouvez dire au quotidien
 | *« Active la caméra »* / *« Quitte la caméra »* / *« Masque l'ATH »* | Pilote la caméra externe et son interface. |
 | *« Prends une photo »* | *(0 jeton)* Masque le HUD Oscar + l'ATH caméra libre via DirectInput natif, enregistre un PNG pleine résolution et rétablit l'affichage. |
 
+### 🛠️ Ingénierie, Stocks & Services de stations — INARA Local *(Nouveau v19.2)*
+| Vous dites | Ce qu'Oscar fait / répond |
+| :--- | :--- |
+| *« Combien j'ai de graphène et d'arsenic ? »* / *« Combien de schémas de combinaison ? »* | Lit vos stocks exacts en temps réel (matériaux vaisseau + casier Odyssey `ShipLocker.json`) et affiche le détail sur le HUD. |
+| *« Qu'est-ce qu'il me manque pour un FSD grade 5 ? »* / *« … pour la vision nocturne ? »* | Croise la recette officielle avec vos stocks réels et liste exactement les composants manquants. |
+| *« Où j'en suis avec les ingénieurs ? »* / *« Comment débloquer le professeur Palin ? »* | Consulte votre progression (`EngineerProgress`) et la base locale des 32 ingénieurs (système, base, spécialités, prérequis de déblocage). |
+| *« Trouve-moi un courtier de matériaux bruts »* / *« Où est le facteur interstellaire le plus proche ? »* | Interroge Spansh avec filtre PAD + économie, affiche la station sur le HUD et copie le système dans votre presse-papiers. |
+
 ### 💰 Commerce, Équipement, Flotte & Télémétrie
 | Vous dites | Ce qu'Oscar fait / répond |
 | :--- | :--- |
@@ -438,16 +456,17 @@ Voici un tour d'horizon des phrases naturelles que vous pouvez dire au quotidien
 
 > 🟢 **Sans clé OpenAI :** Le PTT HOTAS natif DirectInput 8, le mode Mains libres, la reconnaissance vocale Faster-Whisper, la voix neurale Edge-TTS et le Barge-in fonctionnent à **100 % sans clé OpenAI**.
 
-* **Push-To-Talk HOTAS natif (recommandé en vol) :**
-  * **Mode Maintien :** maintenez votre bouton HOTAS (ou le raccourci clavier de secours `Ctrl + Maj + F9`), parlez naturellement, puis relâchez.
+* **Push-To-Talk HOTAS & Manette Xbox natif (recommandé en vol et à pied) :**
+  * **Bouton Principal + Bouton Alternatif (v19.2) :** configurez un bouton sur votre HOTAS (ex. `T16000M:Joy_3` en vaisseau) **et** un second bouton alternatif sur votre **manette Xbox** (ex. `GamePad:GamePad_LBumper` pour le mode À pied), utilisables indifféremment à tout moment !
+  * **Mode Maintien :** maintenez votre bouton HOTAS / Manette (ou le raccourci clavier de secours `Ctrl + Maj + F9`), parlez naturellement, puis relâchez.
   * **Mode Bascule :** un appui ouvre le micro, un deuxième appui le ferme (sécurité anti-oubli automatique à 25 s).
 * **Mode Mains Libres (optionnel, mode double, sans mot de fin « Terminé » !) :**  
   Une fois activé dans le **Paramétreur → Onglet 3**, vous pouvez parler sans toucher aucun bouton, de **deux façons au choix** :
   1. **En 2 temps :** dites **`« Oscar »`** seul → Oscar répond **`« Oui Commandant ? »`** et ouvre une fenêtre d'écoute de **10 secondes** → formulez votre ordre naturellement (plus besoin de dire « Terminé » ! Une fois l'ordre exécuté, il repasse immédiatement en veille).
   2. **En 1 temps :** dites directement **`« Oscar, sors le train d'atterrissage »`** d'une seule traite → exécution immédiate !
   > 💡 *Conseil escadrille :* laissez le mode Mains libres décoché si vous êtes souvent en discussion tierce en jeu (Discord par exemple) pour éviter tout déclenchement intempestif.
-* **Interruption instantanée (*Barge-in* < 50 ms) :** pressez votre bouton PTT pendant qu'Oscar parle pour lui couper net la parole et enchaîner sur un nouvel ordre.
-* **Synthèse vocale accélérée (v19.0) :** la lecture audio utilise désormais le moteur natif Windows **WinMM MCI** (0 processus PowerShell), un **cache instantané** pour les réponses courtes récurrentes et un **pipelining multi-phrases** qui télécharge les phrases longues en parallèle pour réduire le temps d'attente de moitié.
+* **Interruption instantanée (*Barge-in* < 30–50 ms) :** pressez votre bouton PTT pendant qu'Oscar parle pour lui couper net la parole et enchaîner sur un nouvel ordre.
+* **Synthèse vocale au choix — Edge-TTS Cloud ou Piper TTS Local (v19.2) :** choisissez librement dans l'Onglet 2 entre la voix neurale **Microsoft Edge-TTS** (Cloud, très naturelle, cache + pipelining multi-phrases) et **Piper TTS 100 % local** (hors-ligne, `< 150 ms`, `0 VRAM`, processus résident pré-chauffé, bascule retour instantanée vers Edge-TTS). Les deux moteurs utilisent la lecture Windows **WinMM MCI `mpegvideo`**, qui suit dynamiquement vos casques sans fil ou VR Meta Quest 3.
 
 ## 2.4 Parler naturellement & Sécurité renforcée (Confirmation 2 temps, Contexte, Focus)
 
@@ -545,6 +564,11 @@ Vous ne savez plus quel bouton de votre HOTAS déclenche le boost, les paillette
 
 > 🔑 **Clé OpenAI requise :** Ces requêtes vocales utilisent le *Function Calling* OpenAI pour comprendre votre question et appeler Spansh, EDSM ou vos journaux locaux.
 
+* **Assistant INARA Local — Ingénierie, Stocks & Services de stations *(Nouveau v19.2, zéro clé API Inara)* :**
+  * **Stocks vaisseau & casier Odyssey :** reconstruit vos quantités réelles de matériaux Bruts / Manufacturés / Encodés (`Materials` + deltas temps réel `MaterialCollected`, `MaterialTrade`, `EngineerCraft`, `Synthesis`) ainsi que vos biens, composants et données Odyssey (`ShipLocker.json`), votre combinaison/armes actives (`SuitLoadout`) et vos modules stockés (`StoredModules`).
+  * **Progression des 32 ingénieurs :** lit `EngineerProgress` (débloqués, invités, connus, grade 1–5) et s'appuie sur la base locale `data/ingenieurs_ed.json` (Bulle, Colonia, Odyssey : systèmes, bases, spécialités et étapes de déblocage).
+  * **Vérification de recettes :** compare vos stocks réels aux ingrédients requis pour les améliorations vaisseau (G1–G5 + effets expérimentaux) et Odyssey (combinaisons/armes G2–G5, vision nocturne, sac à dos, bruit réduit…) et annonce uniquement ce qu'il vous manque.
+  * **Services de stations Spansh :** localise le **Courtier de matériaux** (Bruts, Encodés ou Manufacturés), **Courtier Tech** (Guardian / Humain), **Facteur Interstellaire**, **Vista Genomics**, **Universal Cartographics**, **Pioneer Supplies**, **Barman** ou **Marché Noir** le plus proche compatible avec votre taille de PAD et copie automatiquement le système dans le presse-papiers.
 * **Commerce & Équipement (Spansh) :** filtre selon la taille de PAD de votre vaisseau, élargit sans limite de distance si rien à proximité, affiche sur le HUD et **copie le système cible dans le presse-papiers**.
 * **Distances 3D & Systèmes proches (EDSM) :** distance exacte et nombre de sauts estimés selon la portée de votre vaisseau actif.
 * **Flotte & Configuration des vaisseaux :**
@@ -627,8 +651,8 @@ Cliquez sur le bouton orange **`🎮 Nommer périphériques & boutons HOTAS`** e
 
 ![Fenêtre de nommage humain des périphériques et boutons HOTAS](Screenshot/Atelier_Nommage_HOTAS_v19.png)
 
-1. **Renommez vos périphériques** à gauche (ex. `T16000M` → **`Manche`**, `T16000MTHROTTLE` → **`Throttle`**).
-2. **Nommez vos boutons en direct :** appuyez simplement sur le bouton physique de votre HOTAS (ou sélectionnez-le dans la liste des boutons utilisés par votre `.binds`), donnez-lui un nom clair (ex. `GAZ - Pouce`, `SHIFT`, `Manche - Chapeau Haut`, `Pavé Gauche - 1`), puis validez !
+1. **Renommez vos périphériques** à gauche (ex. `T16000M` → **`Manche`**, `T16000MTHROTTLE` → **`Throttle`**, `GamePad` → **`Manette Xbox`**).
+2. **Nommez vos boutons et axes en direct :** appuyez sur n'importe quel bouton de votre HOTAS, de votre **manette Xbox (XInput : A/B/X/Y, LB/RB, croix D-Pad, gâchettes LT/RT)** ou poussez une palette / un **axe en butée (`Pos_Joy_*` / `Neg_Joy_*`)**, donnez-lui un nom clair (ex. `GAZ - Pouce`, `SHIFT`, `Manette LB`, `GAZ axe RZ +`), puis validez !
 3. **Effet immédiat partout dans IA_Elite :**
    * Dans l'Atelier Commandes (colonne *Nom personnalisé*),
    * Dans l'**Antisèche vocale** (*« Boost propulseurs : c'est Gaz Pouce »* — avec correction automatique de prononciation pour que `GAZ` se prononce bien *« Gaz »* et non *« G A Z »*),
@@ -643,12 +667,12 @@ Dans le sous-onglet **`🎮 Commandes <Primary> (HOTAS / Joueur)`**, **double-cl
 
 ![Pop-up de capture en direct d'une commande Primary HOTAS](Screenshot/Atelier_Capture_Primary_v19.png)
 
-1. **Capture directe HOTAS ou clavier :**
-   * La fenêtre écoute immédiatement vos contrôleurs DirectInput 8 et votre clavier.
+1. **Capture directe HOTAS, Manette Xbox, axes en butée ou clavier :**
+   * La fenêtre écoute immédiatement vos contrôleurs **DirectInput 8** (dont les axes analogiques poussés en butée `Pos_Joy_*` / `Neg_Joy_*`), votre **manette Xbox via XInput** (`GamePad_FaceDown`, `GamePad_LBumper`, `Pos_GamePad_LTrigger`…) et votre clavier.
    * **Appuyez sur 1 bouton** (ex. `Joy_4`) ou **maintenez votre touche SHIFT + appuyez sur un 2e bouton** (combo 2 boutons) : l'Atelier détecte automatiquement le modificateur et le bouton principal !
    * Le bouton **`Effacer`** permet de libérer la commande.
-2. **Détection intelligente des conflits dans le même contexte :**
-   * L'Atelier vérifie en direct si le bouton choisi est déjà utilisé par une **autre commande du même contexte actif** *(par exemple, réutiliser le même bouton entre le mode Vol et la Caméra Libre ou l'ACS n'est PAS signalé comme conflit, car ces contextes ne sont jamais actifs en même temps !)*.
+2. **Détection intelligente des conflits (contexte + PTT Principal & Alternatif) :**
+   * L'Atelier vérifie en direct si le bouton choisi est déjà utilisé par une **autre commande du même contexte actif** *(par exemple, réutiliser le même bouton entre le mode Vol et la Caméra Libre ou l'ACS n'est PAS signalé comme conflit)* **et** s'il entre en conflit avec votre bouton **PTT Principal ou Alternatif** (alerte `⚠ PTT`, même avant l'enregistrement du Paramétreur !).
    * S'il y a un vrai conflit, une alerte précise vous montre la commande concernée avant de valider.
 3. **Choix du comportement (pour les commandes qui le supportent dans Elite) :**
    * **`Bascule (Toggle)`** : un appui active, un deuxième appui désactive.
@@ -733,7 +757,9 @@ Ouvrez le Paramétreur depuis le **Lanceur global (`⚙ Paramétrer IA_Elite`)**
 
 ![Paramétreur — Onglet 1 : Clés API et chemins](Screenshot/Parametres_onglet_1_v19.png)
 
-* **Clé API OpenAI `*` (obligatoire) :** masquée par défaut, vérifiable avec **`Afficher`** et testable en direct avec **`Tester la clé`**.
+* **Clé API OpenAI :** masquée par défaut, vérifiable avec **`Afficher`** et testable en direct avec **`Tester la clé`**. *(Facultative si vous choisissez Google Gemini, Ollama local 0 € ou un autre fournisseur dans les Onglets 2 / 10.)*
+* **Clé API Google Gemini (optionnelle — Multi-IA v19.2) :** collez votre clé **Google AI Studio** (`AIza...`) et cliquez sur **`Tester Gemini`** pour valider l'accès et récupérer automatiquement les modèles disponibles (ex. `gemini-2.5-flash-lite` / `gemini-2.5-flash` / `gemini-3.5-flash-lite`).
+* **Bouton `⚙ Autres fournisseurs IA...` (v19.2) :** ouvre une fenêtre sombre dédiée pour configurer **Ollama 100 % local** (`http://127.0.0.1:11434`, 0 €), **Mistral AI**, **Groq**, **OpenRouter** ou un **serveur Custom compatible OpenAI**, chacun testable en 1 clic.
 * **Clé API EDSM (optionnelle, gratuite) :** testable avec **`Tester EDSM`**.
 * **Nom de Commandant (CMDR) :** récupérable en un clic depuis vos journaux via **`Détecter`**.
 * **Dossier des journaux Elite Dangerous `*` :** détecté automatiquement (`Auto`) ou ajustable via **`Parcourir...`**.
@@ -741,17 +767,18 @@ Ouvrez le Paramétreur depuis le **Lanceur global (`⚙ Paramétrer IA_Elite`)**
 
 ---
 
-## 4.1 Onglet 2 : Identité, personnalité, LLM standard et voix neurale (Edge-TTS)
+## 4.1 Onglet 2 : Identité, personnalité, LLM standard et voix (Edge-TTS / Piper Local)
 
 ![Paramétreur — Onglet 2 : Identité, personnalité, LLM standard et voix](Screenshot/Parametres_onglet_2_v19.png)
 
-### Identité, Profils de personnalité & Modèle LLM standard
+### Identité, Profils de personnalité & Cerveau IA standard (Multi-IA v19.2)
 * **Nom du copilote :** choisissez librement le prénom d'appel (*Oscar*, *Sophie*, *Astra*, *Jarvis*, *Vega*…). Ce prénom devient automatiquement le **mot d'éveil** si vous activez le mode Mains libres !
 * **Profil de personnalité (`personnalites.json`) :** sélectionnez un profil prêt à l'emploi ou modifiez le prompt système puis cliquez sur **`Sauver ce profil...`** pour créer autant de copilotes que vous voulez. Les consignes techniques internes sont injectées automatiquement par IA_Elite.
-* **Modèle LLM (Copilote standard) :** choisissez le modèle OpenAI utilisé au quotidien en vol (les ordres cockpit directs restant exécutés localement à **0 jeton** en moins d'1 ms !) :
-  * **`gpt-4o-mini`** *(défaut)* : ultra-rapide et économique (**~80 à 100 h de jeu pour 1 €**).
-  * **`gpt-4.1-mini`** *(recommandé)* : nettement plus fin et obéissant (**~30 à 40 h de jeu pour 1 €**).
-  * **`gpt-5-mini`** (**~45–60 h / 1 €**), **`gpt-4.1`** (**~6–10 h / 1 €**), **`gpt-5`** (**~8–12 h / 1 €**) : réservables de préférence à l'**Onglet 10 (IA évoluée)** pour optimiser votre budget !
+* **Cerveau IA standard (Fournisseur + Modèle) :** choisissez le fournisseur (**OpenAI**, **Google Gemini**, **Ollama local 0 €**, **Mistral**, **Groq**, **OpenRouter**, **Custom**) et le modèle utilisés au quotidien en vol *(les ordres cockpit directs restant exécutés localement à **0 jeton** en moins d'1 ms !)* :
+  * **`OpenAI / gpt-4o-mini`** *(recommandé par défaut)* : ultra-rapide en vol et très économe (**~100 à 200 h de jeu pour 1 €**).
+  * **`OpenAI / gpt-4.1-mini`** : un peu plus fin (**~30 à 40 h / 1 €**), légèrement plus lent que `gpt-4o-mini`.
+  * **`Google Gemini / gemini-2.5-flash-lite`** *(ou supérieur)* : très rapide et économique.
+  * **`Ollama (Local 0 €)`** : 100 % gratuit et hors-ligne sur votre PC (privilégiez un modèle supportant le *Function Calling* comme `qwen2.5:7b` ou `llama3.1:8b`).
 
 #### Exemples de personnalités prêts à copier-coller
 
@@ -764,8 +791,10 @@ Ouvrez le Paramétreur depuis le **Lanceur global (`⚙ Paramétrer IA_Elite`)**
 > **🏴‍☠️ Contrebandier désabusé (humour pince-sans-rire) :**  
 > `Tu es {NOM_IA}, vieille IA de contrebandier un peu blasée qui en a vu d'autres dans la Bulle. Tu commentes les décisions du Commandant avec un humour sec et complice, tu te méfies des autorités locales et tu restes bref (1 à 2 phrases maximum).`
 
-### Voix de synthèse francophone (Microsoft Edge-TTS)
-* **Voix neurale francophone (FR / CA / BE / CH) :**
+### Voix de synthèse francophone : Edge-TTS (Cloud) ou Piper TTS (100 % Local) *(v19.2)*
+Vous choisissez librement entre deux moteurs vocaux (et pouvez basculer de l'un à l'autre à tout moment) :
+
+1. **Microsoft Edge-TTS (Cloud, gratuit — défaut) :** voix neuronales très naturelles et expressives (nécessite une connexion Internet, latence réseau ~1 à 3 s).
 
 | Voix Edge-TTS | Genre / Accent | Style conseillé |
 | :--- | :--- | :--- |
@@ -778,8 +807,19 @@ Ouvrez le Paramétreur depuis le **Lanceur global (`⚙ Paramétrer IA_Elite`)**
 | **`fr-BE-GerardNeural` / `fr-BE-CharlineNeural`** | Homme / Femme — Belgique | Accent belge francophone |
 | **`fr-CH-FabriceNeural` / `fr-CH-ArianeNeural`** | Homme / Femme — Suisse | Accent suisse francophone |
 
-* **Vitesse de parole :** de `-25 %` à `+35 %` (`+8 %` par défaut).
-* **`> Tester la voix`** *(bouton orange)* : écoute immédiate avec votre voix, prénom et vitesse sans lancer le jeu.
+2. **Piper TTS Local (Hors-ligne, `< 150 ms`, `0 Mo VRAM` — optionnel v19.2) :** synthèse ultra-réactive exécutée sur votre CPU via `piper.exe` autonome (aucune dépendance Python/ONNX, compatible Python 3.10–3.15+, Barge-in < 30 ms, repli automatique vers Edge-TTS en cas de souci).
+   * Cliquez sur **`⬇ Installer / Télécharger la voix locale`** (1-clic, ~21 Mo pour le moteur + ~60 Mo par voix dans `data/tts_local/`) puis testez directement avec **`> Tester la voix`** (le temps de synthèse en millisecondes s'affiche sous la liste !).
+
+| Voix Piper Locale | Genre | Style conseillé |
+| :--- | :--- | :--- |
+| **`fr_FR-tom-medium`** *(défaut local)* | Homme — Tom | Posé, grave, naturel |
+| **`fr_FR-upmc-medium#pierre`** | Homme — Pierre | Clair, vif et dynamique (style copilote IA) |
+| **`fr_FR-gilles-low`** | Homme — Gilles | Ultra-léger & instantané |
+| **`fr_FR-siwis-medium`** | Femme — Siwis | Naturelle, très claire |
+| **`fr_FR-upmc-medium#jessica`** | Femme — Jessica | Fluide, dynamique |
+
+* **Vitesse de parole :** de `-25 %` à `+35 %` (`+8 %` par défaut, appliquée aussi bien à Edge-TTS qu'à Piper Local).
+* **`> Tester la voix`** *(bouton orange)* : écoute immédiate avec votre moteur, voix, prénom et vitesse sans lancer le jeu.
 
 ---
 
@@ -787,9 +827,11 @@ Ouvrez le Paramétreur depuis le **Lanceur global (`⚙ Paramétrer IA_Elite`)**
 
 ![Paramétreur — Onglet 3 : Push-To-Talk HOTAS natif et Mains libres](Screenshot/Parametres_onglet_3_v19.png)
 
-### Déclenchement micro (Push-To-Talk HOTAS natif)
-* **Bouton PTT HOTAS / Joystick / Manette :** cliquez sur **`● Capturer bouton HOTAS...`** et pressez votre bouton physique.
-  * **Vérification automatique des conflits `.binds` :** si ce bouton est déjà affecté à une commande dans Elite Dangerous, une fenêtre dédiée vous affiche la liste exacte des commandes concernées et vous propose **3 choix** :
+### Déclenchement micro (Push-To-Talk HOTAS & Manette Xbox natif)
+* **Bouton PTT Principal + Bouton PTT Alternatif (v19.2) :**
+  * **Principal :** cliquez sur **`● Capturer...`** (orange) et pressez le bouton de votre HOTAS / Joystick (ou un axe poussé en butée).
+  * **Alternatif *(optionnel)* :** cliquez sur le second bouton **`● Capturer...`** (orange) pour assigner un deuxième bouton physique — idéal pour garder le micro sous la main sur votre **manette Xbox** lorsque vous passez en mode **À pied** (ex. `GamePad:GamePad_LBumper`) ! Les deux boutons fonctionnent en parallèle.
+  * **Vérification automatique des conflits `.binds` :** si le bouton capturé (Principal ou Alternatif) est déjà affecté dans Elite Dangerous, une fenêtre dédiée vous affiche la liste exacte des commandes concernées et vous propose **3 choix** :
     1. **`Libérer dans les .binds`** : affecte le bouton au micro et libère proprement la commande d'origine dans votre `.binds` *(copie `_IA_Elite` ou backup `.bak`)* ;
     2. **`Garder tel quel`** : utilise le bouton pour le micro sans modifier vos `.binds` *(les commandes concernées seront marquées **`⚠ PTT`** dans l'Atelier Commandes)* ;
     3. **`Annuler`** : choisir un autre bouton.
@@ -911,19 +953,24 @@ En v19.0, l'Onglet 9 devient le **tableau de bord synthétique** de vos commande
 
 ## 4.9 Onglet 10 : IA évoluée (Mode Scientifique & Conseiller)
 
-> 🔑 **Clé OpenAI requise :** Le Mode Scientifique / Conseiller utilise votre clé API OpenAI (en permettant de basculer à la demande vers un second modèle LLM plus puissant).
+> 🔑 **Multi-IA (v19.2) :** Le Mode Scientifique / Conseiller fonctionne avec **n'importe quel fournisseur** configuré dans l'Onglet 1 (**Google Gemini**, **OpenAI**, **Ollama local 0 €**, **Mistral**, **Groq**, **OpenRouter**, **Custom**) — indépendamment du fournisseur choisi pour le Copilote standard !
 
-En vol normal, Oscar privilégie la vitesse et la concision (1 à 2 phrases sarcastiques). Pendant un long supercruise ou une session d'exobiologie, l'**Onglet 10** vous permet de configurer un **second cerveau IA plus développé** — idéal pour demander des conseils tactiques (*interdiction, combat, approche de station, ingénierie, exobiologie*) ou discuter librement de n'importe quel sujet (*sciences, histoire, philosophie, culture générale*) !
+En vol normal, Oscar privilégie la vitesse et la concision (1 à 2 phrases sarcastiques). Pendant un long supercruise ou une session d'exobiologie, l'**Onglet 10** vous permet de configurer un **second cerveau IA plus développé**, doté en option d'un **accès Web temps réel** et de **fichiers de contexte personnels** — idéal pour demander des conseils tactiques (*interdiction, combat, ingénierie, exobiologie*) ou discuter librement de n'importe quel sujet (*actualité, météo, sciences, histoire, philosophie*) !
 
 ![Paramétreur — Onglet 10 : IA évoluée (Mode Scientifique & Conseiller)](Screenshot/Parametres_onglet_10_v19.png)
 
-* **Modèle LLM — Copilote scientifique / conseiller :** choisissez un modèle dédié (ex. **`gpt-4.1-mini`** par défaut, ou **`gpt-4.1`** / **`gpt-5`**).
-  * *Astuce budget :* gardez `gpt-4o-mini` ou `gpt-4.1-mini` en Copilote standard (Onglet 2) et `gpt-4.1` ici — vous ne consommez le modèle expert **que** lorsque vous activez ce mode à la voix !
+* **Cerveau IA — Copilote scientifique / conseiller (Fournisseur + Modèle) :** choisissez un fournisseur et un modèle dédiés (ex. **`OpenAI / gpt-4.1`**, **`Google Gemini / gemini-2.5-flash`**, ou **`Ollama local`**).
+  * *Astuce budget :* gardez `OpenAI / gpt-4o-mini` en Copilote standard (Onglet 2) et `Google Gemini` (ou `gpt-4.1`) ici — vous ne sollicitez le modèle avancé **que** lorsque vous activez ce mode à la voix !
+* **Recherche Web temps réel *(optionnel, v19.2)* :** cochez cette case pour autoriser le modèle avancé à consulter Internet en direct :
+  * Avec **Google Gemini** : utilise nativement *Google Search Grounding* (`google_search`, **5 000 recherches gratuites / mois** sur un compte Google AI Studio).
+  * Avec **OpenAI** : utilise l'outil `web_search` de l'API *Responses*.
+  * *Sécurité latence :* la recherche Web n'est **jamais** active sur le Copilote standard en vol, et les balises Markdown / URLs / renvois `[1]` sont automatiquement nettoyés avant la synthèse vocale.
 * **Prompt spécifique personnalisable :** définit le ton et la longueur (4 à 8 phrases fluides à l'oral, sans puces Markdown) tout en conservant la complicité naturelle de votre copilote. Un bouton **`Restaurer texte par défaut`** réinitialise la consigne en 1 clic.
 * **Phrases vocales de bascule (0 jeton, 100 % personnalisables) :**
   * **Activer :** *« Mode scientifique »*, *« Mode conseiller »*, *« Mode discussion »*, *« J'ai besoin de conseils »*, *« J'ai envie de discuter »* (ou vos propres phrases séparées par des virgules !). Vous pouvez même enchaîner directement votre question dans la même phrase.
   * **Revenir au Copilote standard :** *« Mode copilote »*, *« Mode standard »*, *« Fin de discussion »*, *« Fin des conseils »*, *« Quitte le mode scientifique »* (ou vos propres phrases).
-* **Fil conversationnel & Barge-in PTT :** vous pouvez rebondir sur les réponses précédentes (*« Précise ce point »*, *« Développe »*) sans repartir de zéro, et un simple appui sur votre bouton **PTT** interrompt net Oscar en moins de 50 ms s'il devient trop bavard !
+* **Fichiers de contexte externe (`.md` / `.txt`, lecture seule — optionnel, v19.2) :** désactivé et vide par défaut. Vous pouvez y ajouter un ou plusieurs fichiers de notes locales (profil, lore d'escadrille, notes de campagne, historique…) que votre copilote relira automatiquement à chaud et n'injectera **qu'en Mode Scientifique** (avec plafond de caractères et filtre de sécurité anti-injection).
+* **Fil conversationnel & Barge-in PTT :** vous pouvez rebondir sur les réponses précédentes (*« Précise ce point »*, *« Développe »*) sans repartir de zéro, et un simple appui sur votre bouton **PTT** interrompt net Oscar en moins de 30–50 ms s'il devient trop bavard !
 
 ---
 
@@ -936,7 +983,8 @@ Toutes les commandes vocales pilotent directement Elite Dangerous via **DirectIn
 | Type | Exemples d'ordres vocaux | Fonctionnement |
 | :--- | :--- | :--- |
 | **Voie directe Cockpit (0 jeton)** | *« Allume les phares »*, *« Rentre le train »*, *« Sors l'outil »*, *« Active/Quitte le FSS »* | Exécution locale directe en **< 1 ms** sans appel OpenAI (mêmes garde-fous sécurité & anti-toggle). |
-| **Mode Scientifique / Conseiller (bascule 0 jeton)** | *« Mode scientifique »*, *« J'ai besoin de conseils »* ↔ *« Mode copilote »*, *« Fin de discussion »* | Bascule vers le second LLM & prompt développé de l'Onglet 10 (conversationnel + Barge-in PTT). |
+| **Mode Scientifique / Conseiller (bascule 0 jeton)** | *« Mode scientifique »*, *« J'ai besoin de conseils »* ↔ *« Mode copilote »*, *« Fin de discussion »* | Bascule vers le second LLM Multi-IA (Onglet 10 : Gemini/OpenAI/Ollama… + Recherche Web & Contexte externe optionnels + Barge-in PTT). |
+| **INARA Local : Stocks, Ingénieurs & Services *(v19.2)*** | *« Combien j'ai de graphène ? »*, *« Que manque-t-il pour FSD G5 / Vision nocturne ? »*, *« Où est un courtier de matériaux bruts ? »* | Lit vos stocks vaisseau + casier Odyssey, vos 32 ingénieurs (`EngineerProgress`), vérifie les recettes et localise les services Spansh sans API Inara. |
 | **Encyclopédie Exobiologie (Codex local)** | *« Distance de scan des Fonticulua ? »*, *« Valeur d'un Stratum Tectonicas ? »* | Donne la distance exacte entre prélèvements (m), l'habitat et les crédits Vista Genomics (base & ×5). |
 | **HUD Overlay (0 jeton)** | *« Affiche / Enlève le HUD »* | Pilote le panneau holographique d'Oscar sans toucher à l'ATH du jeu. |
 | **Déplacement HUD mono-écran (0 jeton)** | *« Débloque le HUD »*, *« Verrouille le HUD »* | Permet de déplacer le HUD à la souris puis rend automatiquement le focus à Elite Dangerous. |

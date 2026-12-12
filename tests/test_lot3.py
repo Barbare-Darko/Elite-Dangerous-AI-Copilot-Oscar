@@ -144,7 +144,7 @@ def test_4_mode_hold_generalise_et_directinput8():
 
     devs = lister_peripheriques_hotas()
     if devs:
-        assert all(d.backend == "DirectInput8" and d.instance_guid for d in devs), f"Attendu DirectInput8, eu {devs}"
+        assert all(d.backend in ("DirectInput8", "XInput") and d.instance_guid for d in devs), f"Attendu DirectInput8/XInput, eu {devs}"
 
     with tempfile.TemporaryDirectory() as tmp:
         f_test = Path(tmp) / "Warthog_IA_Elite.4.2.binds"

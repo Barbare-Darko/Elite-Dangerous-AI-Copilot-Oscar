@@ -56,16 +56,25 @@ from modules.config_loader import (
     COMMANDES_CRITIQUES,
     COMMANDES_SCI_ACTIVER,
     COMMANDES_SCI_DESACTIVER,
+    CONTEXTE_EXTERNE_ACTIF,
+    CONTEXTE_EXTERNE_FICHIERS,
     DOSSIER_JOURNAUX_ED,
     FICHIER_ACTIONS_ED,
     FICHIER_CATALOGUE_ED,
     FICHIER_HOTAS_LABELS,
+    FOURNISSEUR_IA_SCIENTIFIQUE,
+    FOURNISSEUR_IA_STANDARD,
     MODELE_IA_SCIENTIFIQUE,
     MODELE_IA_STANDARD,
     NOM_IA,
     PTT_CONFIG,
+    RECHERCHE_WEB_SCIENTIFIQUE,
     TOUCHE_MICRO,
+    TTS_MOTEUR,
     VISION_CONFIG,
+    VOIX_LOCALE,
+    VOIX_NEURALE,
+    VOIX_VITESSE,
 )
 from modules.ed_executor import (
     EdExecutor,
@@ -111,6 +120,9 @@ from modules.tts_engine import (
     arreter_parole,
     dire_vocal,
     est_en_train_de_parler,
+    etat_tts_local,
+    fermer_moteur_local,
+    prechauffer_tts_async,
 )
 from modules.vision_engine import (
     analyser_ecran_pour_oscar,
@@ -126,7 +138,16 @@ from modules.vision_engine import (
 # ==============================================================================
 # INITIALISATION DES COMPOSANTS V19
 # ==============================================================================
-print(f"=== COPILOTE IA ELITE DANGEROUS ({NOM_IA.upper()} - V19.0 AUTONOME SANS VOICEATTACK) ===")
+print(f"=== COPILOTE IA ELITE DANGEROUS ({NOM_IA.upper()} - V19.2 AUTONOME SANS VOICEATTACK) ===")
+prechauffer_tts_async()
+if TTS_MOTEUR == "local":
+    _st_tts = etat_tts_local(VOIX_LOCALE)
+    if _st_tts["pret"]:
+        print(f"[TTS] Moteur 100 % local Piper prêt ({VOIX_LOCALE}, vitesse={VOIX_VITESSE}, 0 VRAM).")
+    else:
+        print(f"[TTS] Moteur local demandé mais '{VOIX_LOCALE}' non téléchargée -> repli auto Edge-TTS ({VOIX_NEURALE}).")
+else:
+    print(f"[TTS] Moteur Microsoft Edge-TTS ({VOIX_NEURALE}, vitesse={VOIX_VITESSE}).")
 initialiser_whisper()
 lancer_maj_codex_async()
 
@@ -158,7 +179,7 @@ try:
     _devs_hotas = ptt_engine.hotas.lister_peripheriques()
     if _devs_hotas:
         _desc_hotas = ", ".join(f"{d.product_name} ({d.device_ed})" for d in _devs_hotas)
-        print(f"[HOTAS] DirectInput 8 prêt ({len(_devs_hotas)}) : {_desc_hotas}")
+        print(f"[HOTAS] {ptt_engine.hotas.backend_actif} prêt ({len(_devs_hotas)}) : {_desc_hotas}")
     else:
         print("[HOTAS] Aucun périphérique HOTAS/Joystick détecté (clavier de secours actif).")
 except Exception:
@@ -175,6 +196,10 @@ def _nettoyage_arret():
         pass
     try:
         executeur_ed.arreter()
+    except Exception:
+        pass
+    try:
+        fermer_moteur_local()
     except Exception:
         pass
 
@@ -639,7 +664,11 @@ def _traiter_commande_vocale(texte_actuel: str):
     bascule_sci, sci_seule = _detecter_bascule_mode_scientifique(texte_actuel)
     if bascule_sci == "ACTIVER":
         mode_scientifique_actif = True
-        print(f"[Mode Scientifique] ACTIF (modèle : {MODELE_IA_SCIENTIFIQUE}) — réponses développées & conseils tactiques (Barge-in PTT actif).")
+        _web_lbl = " + Recherche Web" if RECHERCHE_WEB_SCIENTIFIQUE else ""
+        print(
+            f"[Mode Scientifique] ACTIF ({FOURNISSEUR_IA_SCIENTIFIQUE}/{MODELE_IA_SCIENTIFIQUE}{_web_lbl}) "
+            "— réponses développées & conseils tactiques (Barge-in PTT actif)."
+        )
         if sci_seule:
             msg_sci = "Mode scientifique activé. Je t'écoute Commandant, tu peux me couper au PTT à tout moment."
             print(f"[{NOM_IA} (Scientifique)] : {msg_sci}")
@@ -647,7 +676,7 @@ def _traiter_commande_vocale(texte_actuel: str):
             return
     elif bascule_sci == "DESACTIVER":
         mode_scientifique_actif = False
-        print(f"[Mode Scientifique] DÉSACTIVÉ — retour au Copilote standard (modèle : {MODELE_IA_STANDARD}).")
+        print(f"[Mode Scientifique] DÉSACTIVÉ — retour au Copilote standard ({FOURNISSEUR_IA_STANDARD}/{MODELE_IA_STANDARD}).")
         if sci_seule:
             msg_std = "Retour en mode copilote classique, Commandant."
             print(f"[{NOM_IA}] : {msg_std}")
@@ -844,7 +873,16 @@ def _traiter_commande_vocale(texte_actuel: str):
 # ==============================================================================
 # ACCUEIL & BOUCLE PRINCIPALE PTT / MAINS LIBRES
 # ==============================================================================
-print(f"[IA] Modèles LLM : Copilote standard={MODELE_IA_STANDARD} | Copilote scientifique={MODELE_IA_SCIENTIFIQUE}")
+_extras_sci = []
+if RECHERCHE_WEB_SCIENTIFIQUE:
+    _extras_sci.append("Web ON")
+if CONTEXTE_EXTERNE_ACTIF and CONTEXTE_EXTERNE_FICHIERS:
+    _extras_sci.append(f"Contexte {len(CONTEXTE_EXTERNE_FICHIERS)} fich.")
+_txt_extras = f" [{', '.join(_extras_sci)}]" if _extras_sci else ""
+print(
+    f"[IA] Cerveau Multi-IA : Standard={FOURNISSEUR_IA_STANDARD}/{MODELE_IA_STANDARD} | "
+    f"Scientifique={FOURNISSEUR_IA_SCIENTIFIQUE}/{MODELE_IA_SCIENTIFIQUE}{_txt_extras}"
+)
 accueil = generer_accueil_initial(memoire_long_terme)
 print(f"[{NOM_IA}] : {accueil}")
 dire_vocal(accueil, bloquant=False)

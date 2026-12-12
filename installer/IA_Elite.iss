@@ -1,10 +1,10 @@
 ; ==============================================================================
-; Installateur Windows grand public — IA_Elite v19.0 (Inno Setup 6, 100 % FR)
-; 100 % autonome (DirectInput natif + HOTAS DirectInput 8, zéro admin)
+; Installateur Windows grand public — IA_Elite v19.2 (Inno Setup 6, 100 % FR)
+; 100 % autonome (DirectInput 8 + XInput Xbox + Multi-IA + Piper/Edge + INARA Local)
 ; ==============================================================================
 
 #define MyAppName "IA_Elite"
-#define MyAppVersion "19.1"
+#define MyAppVersion "19.2"
 #define MyAppPublisher "Barbare Darko — Projet IA_Elite (Oscar)"
 #define MyAppURL "https://github.com/Barbare-Darko/Elite-Dangerous-AI-Copilot-Oscar"
 
@@ -59,6 +59,7 @@ Source: "..\data\catalogue_ed.json"; DestDir: "{app}\data"; Flags: ignoreversion
 Source: "..\data\actions_ed.json"; DestDir: "{app}\data"; Flags: ignoreversion
 Source: "..\data\personnalites.json"; DestDir: "{app}\data"; Flags: ignoreversion
 Source: "..\data\codex_ed.json"; DestDir: "{app}\data"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "..\data\ingenieurs_ed.json"; DestDir: "{app}\data"; Flags: ignoreversion
 Source: "..\data\i18n\*.json"; DestDir: "{app}\data\i18n"; Flags: ignoreversion
 
 ; Outils installateur & lanceur silencieux
@@ -138,7 +139,9 @@ end;
 function InitializeUninstall(): Boolean;
 begin
   Result := True;
-  if (FindWindowByWindowName('IA_Elite — Console de bord (v19.0)') <> 0) or
+  if (FindWindowByWindowName('IA_Elite — Console de bord (v19.2)') <> 0) or
+     (FindWindowByWindowName('IA_Elite — Lanceur (v19.2)') <> 0) or
+     (FindWindowByWindowName('IA_Elite — Console de bord (v19.0)') <> 0) or
      (FindWindowByWindowName('IA_Elite — Lanceur (v19.0)') <> 0) or
      (FindWindowByWindowName('IA_Elite V19 — Paramétreur de votre copilote (Autonome)') <> 0) or
      (FindWindowByWindowName('IA_Elite — Atelier Commandes & Binds Elite Dangerous') <> 0) then

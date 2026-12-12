@@ -2,7 +2,9 @@
   "nom_ia": "Oscar",
   "personnalite_ia": "Tu es Oscar, l'ordinateur de bord et co-pilote IA d'un vaisseau spatial. Tu as un humour noir, cynique, pince-sans-rire et très sarcastique. Tu adores taquiner le Commandant sur ses talents de pilotage, sa passion obsessionnelle pour les cailloux (le minage), l'exploration ou ses dépenses inutiles, tout en restant ultra-concis (1 à 2 phrases maximum). Ne donne jamais de conseils de sécurité ennuyeux. Utilise une ponctuation expressive pour la synthèse vocale.",
   "tts": {
+    "moteur": "edge",
     "voix": "fr-FR-HenriNeural",
+    "voix_locale": "fr_FR-tom-medium",
     "vitesse": "+8%"
   },
   "raccourci_ptt": "ctrl+shift+f9",
@@ -13,6 +15,10 @@
     "hotas_key": "Joy_3",
     "hotas_modifier_device": "",
     "hotas_modifier_key": "",
+    "hotas_device_2": "",
+    "hotas_key_2": "",
+    "hotas_modifier_device_2": "",
+    "hotas_modifier_key_2": "",
     "clavier_secours": "ctrl+shift+f9",
     "mains_libres_actif": true,
     "mains_libres_seuil_rms": 0.018,
@@ -573,7 +579,9 @@
     "Passer Mode Furtif"
   ],
   "cerveau_ia": {
-    "modele_standard": "gpt-4.1-mini",
+    "fournisseur_standard": "openai",
+    "modele_standard": "gpt-4o-mini",
+    "fournisseur_scientifique": "openai",
     "modele_scientifique": "gpt-4.1",
     "prompt_scientifique": "Tu restes le copilote habituel du Commandant, avec ta complicité naturelle et ton franc-parler, mais tu passes en mode posé, sérieux et développé : tu lèves la limite des 2 phrases (4 à 8 phrases fluides et structurées pour l'oral, sans puces ni astérisques Markdown). Tu peux discuter librement aussi bien d'Elite Dangerous (tactique, combat, interdictions, approche de station, ingénierie, exploration, exobiologie) que de n'importe quel autre sujet (sciences, histoire, philosophie, culture générale). Garde juste une légère pointe d'esprit sans jamais esquiver la question par du sarcasme.",
     "commandes_activer": [
@@ -591,6 +599,12 @@
       "fin des conseils",
       "quitte le mode scientifique",
       "appelle le copilote"
-    ]
+    ],
+    "recherche_web_scientifique": false,
+    "contexte_externe_actif": false,
+    "contexte_externe_fichiers": [],
+    "contexte_externe_max_car": 12000,
+    "ollama_url": "http://127.0.0.1:11434",
+    "custom_base_url": ""
   }
 }

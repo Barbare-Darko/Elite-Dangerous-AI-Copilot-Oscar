@@ -19,16 +19,20 @@ import keyboard
 import numpy as np
 import sounddevice as sd
 
-from modules.hotas_input import HotasButtonEvent, HotasListener
+from modules.hotas_input import HotasButtonEvent, HotasListener, est_cle_axe_butee
 
 
 PTT_CONFIG_DEFAUT = {
     "mode": "hold",                 # "hold" | "toggle"
     "hotas_actif": True,
-    "hotas_device": "T16000M",      # Nom Elite ou VID+PID hex
-    "hotas_key": "Joy_3",           # Bouton COM_IA
-    "hotas_modifier_device": "",    # Optionnel : modificateur HOTAS
+    "hotas_device": "T16000M",      # Nom Elite ou VID+PID hex (PTT principal)
+    "hotas_key": "Joy_3",           # Bouton COM_IA principal
+    "hotas_modifier_device": "",    # Optionnel : modificateur HOTAS principal
     "hotas_modifier_key": "",
+    "hotas_device_2": "",           # Optionnel : 2e contrôleur PTT (ex: GamePad Manette Xbox à pied)
+    "hotas_key_2": "",              # Optionnel : bouton COM_IA secondaire
+    "hotas_modifier_device_2": "",
+    "hotas_modifier_key_2": "",
     "clavier_secours": "ctrl+shift+f9",
     "mains_libres_actif": False,    # Mode "Oscar" sans bouton (désactivable pour Discord)
     "mains_libres_seuil_rms": 0.018,
@@ -70,7 +74,36 @@ class PttEngine:
         self._thread_ml: threading.Thread | None = None
         self._stop_ml = threading.Event()
         self._ptt_en_cours = threading.Event()
+        self._axes_ptt_actifs = False
         self._demarre = False
+
+    def _declencheurs_hotas(self) -> list[tuple[str, str, str, str]]:
+        """Retourne les déclencheurs HOTAS/Manette configurés : [(dev, key, mod_dev, mod_key), ...]."""
+        res: list[tuple[str, str, str, str]] = []
+        if not self.config.get("hotas_actif", True):
+            return res
+        for suf in ("", "_2"):
+            k = str(self.config.get(f"hotas_key{suf}") or "").strip()
+            if not k:
+                continue
+            d = str(self.config.get(f"hotas_device{suf}") or "").strip()
+            md = str(self.config.get(f"hotas_modifier_device{suf}") or "").strip()
+            mk = str(self.config.get(f"hotas_modifier_key{suf}") or "").strip()
+            res.append((d, k, md, mk))
+        return res
+
+    def _synchroniser_detection_axes_ptt(self) -> None:
+        """Active la détection d'axes en butée uniquement si un PTT configuré utilise un axe."""
+        besoin = any(
+            est_cle_axe_butee(k) or est_cle_axe_butee(mk)
+            for _d, k, _md, mk in self._declencheurs_hotas()
+        )
+        if besoin and not self._axes_ptt_actifs:
+            self.hotas.activer_detection_axes(True)
+            self._axes_ptt_actifs = True
+        elif not besoin and self._axes_ptt_actifs:
+            self.hotas.activer_detection_axes(False)
+            self._axes_ptt_actifs = False
 
     # ------------------------------------------------------------------
     # Cycle de vie
@@ -83,6 +116,7 @@ class PttEngine:
         if self.config.get("hotas_actif", True):
             self.hotas.demarrer()
             self.hotas.ajouter_callback_down(self._sur_hotas_down)
+            self._synchroniser_detection_axes_ptt()
 
         if self.config.get("mains_libres_actif", False):
             self._demarrer_mains_libres()
@@ -90,6 +124,12 @@ class PttEngine:
     def arreter(self) -> None:
         self._demarre = False
         self._arreter_mains_libres()
+        if self._axes_ptt_actifs:
+            try:
+                self.hotas.activer_detection_axes(False)
+            except Exception:
+                pass
+            self._axes_ptt_actifs = False
         try:
             self.hotas.retirer_callback_down(self._sur_hotas_down)
         except Exception:
@@ -103,9 +143,11 @@ class PttEngine:
         self.config.update(nouvelle_config or {})
         ml_apres = bool(self.config.get("mains_libres_actif", False))
 
-        if self.config.get("hotas_actif", True) and self._demarre:
-            self.hotas.demarrer()
-            self.hotas.ajouter_callback_down(self._sur_hotas_down)
+        if self._demarre:
+            if self.config.get("hotas_actif", True):
+                self.hotas.demarrer()
+                self.hotas.ajouter_callback_down(self._sur_hotas_down)
+            self._synchroniser_detection_axes_ptt()
 
         if self._demarre and ml_avant != ml_apres:
             if ml_apres:
@@ -117,38 +159,27 @@ class PttEngine:
     # Lecture matérielle instantanée (HOTAS + clavier de secours)
     # ------------------------------------------------------------------
     def _correspond_bouton_hotas(self, ev: HotasButtonEvent) -> bool:
-        if not self.config.get("hotas_actif", True):
-            return False
-        key_cfg = str(self.config.get("hotas_key") or "").strip()
-        if not key_cfg or ev.key_ed != key_cfg:
-            return False
-        dev_cfg = str(self.config.get("hotas_device") or "").strip().upper()
-        if dev_cfg and dev_cfg != "*":
-            if not any(d.upper() == dev_cfg for d in ev.device_ids):
-                return False
-        # Vérifier éventuel modificateur HOTAS
-        mod_key = str(self.config.get("hotas_modifier_key") or "").strip()
-        if mod_key:
-            mod_dev = str(self.config.get("hotas_modifier_device") or "*").strip()
-            if not self.hotas.est_bouton_presse(mod_dev, mod_key):
-                return False
-        return True
+        for dev_cfg, key_cfg, mod_dev, mod_key in self._declencheurs_hotas():
+            if ev.key_ed != key_cfg:
+                continue
+            dev_up = dev_cfg.upper()
+            if dev_up and dev_up != "*":
+                if not any(d.upper() == dev_up for d in ev.device_ids):
+                    continue
+            if mod_key:
+                if not self.hotas.est_bouton_presse(mod_dev or "*", mod_key):
+                    continue
+            return True
+        return False
 
     def est_bouton_hotas_presse(self) -> bool:
-        if not self.config.get("hotas_actif", True):
-            return False
-        key_cfg = str(self.config.get("hotas_key") or "").strip()
-        if not key_cfg:
-            return False
-        dev_cfg = str(self.config.get("hotas_device") or "*").strip()
-        if not self.hotas.est_bouton_presse(dev_cfg, key_cfg):
-            return False
-        mod_key = str(self.config.get("hotas_modifier_key") or "").strip()
-        if mod_key:
-            mod_dev = str(self.config.get("hotas_modifier_device") or "*").strip()
-            if not self.hotas.est_bouton_presse(mod_dev, mod_key):
-                return False
-        return True
+        for dev_cfg, key_cfg, mod_dev, mod_key in self._declencheurs_hotas():
+            if not self.hotas.est_bouton_presse(dev_cfg or "*", key_cfg):
+                continue
+            if mod_key and not self.hotas.est_bouton_presse(mod_dev or "*", mod_key):
+                continue
+            return True
+        return False
 
     def est_clavier_secours_presse(self) -> bool:
         rac = str(self.config.get("clavier_secours") or "").strip()
@@ -227,14 +258,13 @@ class PttEngine:
     def decrire_declencheur(self) -> str:
         """Description lisible des déclencheurs actifs pour les logs et la console."""
         parties = []
-        if self.config.get("hotas_actif", True) and self.config.get("hotas_key"):
-            dev = self.config.get("hotas_device") or "HOTAS"
-            cle = self.config.get("hotas_key")
-            mod_k = self.config.get("hotas_modifier_key")
+        for idx, (dev_cfg, cle, _md, mod_k) in enumerate(self._declencheurs_hotas(), start=1):
+            dev = dev_cfg or "HOTAS"
+            etq = "Manette" if dev.upper() == "GAMEPAD" else ("HOTAS" if idx == 1 else "Alt")
             if mod_k:
-                parties.append(f"HOTAS ({dev} : {mod_k} + {cle})")
+                parties.append(f"{etq} ({dev} : {mod_k} + {cle})")
             else:
-                parties.append(f"HOTAS ({dev} : {cle})")
+                parties.append(f"{etq} ({dev} : {cle})")
         if self.config.get("clavier_secours"):
             parties.append(f"Clavier ({str(self.config['clavier_secours']).upper()})")
         mode_lbl = "Bascule" if self.config.get("mode") == "toggle" else "Maintien"

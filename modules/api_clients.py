@@ -427,3 +427,168 @@ def rechercher_marche_ou_equipement(objet: str, mode="vendre", critere_tri="prix
         return reponse
     except Exception as e:
         return {"erreur": f"Erreur lors de la recherche Spansh ({type(e).__name__})"}
+
+
+# Catalogue des services de stations Spansh (INARA Local v19.2 — sans API Inara)
+_SERVICES_SPANSH_MAP: list[tuple[tuple[str, ...], str, dict]] = [
+    (
+        ("brut", "bruts", "raw", "minerai", "element"),
+        "Courtier de matériaux Bruts (Raw)",
+        {"services": {"value": ["Material Trader"]}, "primary_economy": {"value": ["Extraction", "Refinery"]}},
+    ),
+    (
+        ("encode", "encodes", "donnee", "donnees", "encoded"),
+        "Courtier de matériaux Encodés (Encoded)",
+        {"services": {"value": ["Material Trader"]}, "primary_economy": {"value": ["High Tech", "Military"]}},
+    ),
+    (
+        ("manufacture", "manufactures", "fabrique", "manufactured"),
+        "Courtier de matériaux Manufacturés (Manufactured)",
+        {"services": {"value": ["Material Trader"]}, "primary_economy": {"value": ["Industrial"]}},
+    ),
+    (
+        ("courtier de materiaux", "courtier materiaux", "material trader", "marchand de materiaux", "trader"),
+        "Courtier de matériaux",
+        {"services": {"value": ["Material Trader"]}},
+    ),
+    (
+        ("guardian", "gardien"),
+        "Courtier de technologie Guardian",
+        {"services": {"value": ["Technology Broker"]}, "primary_economy": {"value": ["High Tech"]}},
+    ),
+    (
+        ("technologie", "tech broker", "technology broker", "courtier de technologie"),
+        "Courtier de technologie (Humain / Guardian)",
+        {"services": {"value": ["Technology Broker"]}},
+    ),
+    (
+        ("interstellar", "facteur", "amende", "amendes", "prime", "primes", "bounty"),
+        "Interstellar Factors",
+        {"services": {"value": ["Interstellar Factors Contact"]}},
+    ),
+    (
+        ("vista", "genomics", "exobiologie", "bio"),
+        "Vista Genomics",
+        {"services": {"value": ["Vista Genomics"]}},
+    ),
+    (
+        ("cartographics", "cartographie", "donnees exploration"),
+        "Universal Cartographics",
+        {"services": {"value": ["Universal Cartographics"]}},
+    ),
+    (
+        ("pioneer", "combinaison", "combinaisons", "odyssey"),
+        "Pioneer Supplies",
+        {"services": {"value": ["Pioneer Supplies"]}},
+    ),
+    (
+        ("barman", "bartender"),
+        "Barman (Échange matériaux Odyssey)",
+        {"services": {"value": ["Bartender"]}},
+    ),
+    (
+        ("marche noir", "black market", "contrebande"),
+        "Marché noir",
+        {"services": {"value": ["Black Market"]}},
+    ),
+]
+
+
+def rechercher_service_station(service: str, rayon_al_max: float | None = None) -> dict:
+    """Trouve la station compatible (PAD) la plus proche proposant un service précis via Spansh (INARA Local)."""
+    etat = analyser_journaux_locaux(nb_journaux=1)
+    systeme_actuel = etat.get("systeme", "Sol")
+    v_actif = etat.get("vaisseau_actif", {})
+    modele_actuel = normaliser_texte(v_actif.get("modele", ""))
+    portee_saut = float(v_actif.get("portee_saut_max") or 30.0)
+    besoin_grand_pad = any(g in modele_actuel for g in VAISSEAUX_GRAND_PAD)
+
+    serv_norm = normaliser_texte(service)
+    libelle_fr = service.strip()
+    filtre_service = None
+
+    # Priorité aux courtiers de matériaux typés (Brut / Encodé / Manufacturé) et Guardian
+    for mots_cles, lbl, filt in _SERVICES_SPANSH_MAP:
+        if any(m in serv_norm for m in mots_cles):
+            # Si on dit "courtier materiaux" avec un type précis, ne pas s'arrêter trop tôt
+            libelle_fr = lbl
+            filtre_service = dict(filt)
+            break
+
+    if not filtre_service:
+        return {
+            "erreur": f"Service de station non reconnu : '{service}'.",
+            "services_supportes": [lbl for _, lbl, _ in _SERVICES_SPANSH_MAP],
+        }
+
+    filtres: dict = {
+        "type": {
+            "value": [
+                "Coriolis Starport", "Ocellus Starport", "Orbis Starport",
+                "Asteroid base", "Outpost", "Planetary Outpost", "Planetary Port",
+            ]
+        },
+        **filtre_service,
+    }
+    if besoin_grand_pad:
+        filtres["has_large_pad"] = {"value": True}
+    if rayon_al_max is not None:
+        try:
+            r_f = float(rayon_al_max)
+            if math.isfinite(r_f) and r_f > 0:
+                filtres["distance"] = {"min": 0, "max": max(1.0, min(r_f, 1000.0))}
+        except (TypeError, ValueError):
+            pass
+
+    payload = {
+        "filters": filtres,
+        "sort": [{"distance": {"direction": "asc"}}],
+        "size": 5,
+        "page": 0,
+        "reference_system": systeme_actuel,
+    }
+
+    try:
+        url = "https://spansh.co.uk/api/stations/search"
+        r = requests.post(url, json=payload, headers=HEADERS_HTTP, timeout=10)
+        data = r.json() or {}
+        resultats = [st for st in (data.get("results") or []) if "Carrier" not in str(st.get("type", ""))]
+        if not resultats and "distance" in filtres:
+            filtres_elargis = {k: v for k, v in filtres.items() if k != "distance"}
+            payload["filters"] = filtres_elargis
+            r2 = requests.post(url, json=payload, headers=HEADERS_HTTP, timeout=12)
+            resultats = [st for st in ((r2.json() or {}).get("results") or []) if "Carrier" not in str(st.get("type", ""))]
+
+        if not resultats:
+            return {
+                "info": f"Aucune station compatible trouvée pour '{libelle_fr}' autour de {systeme_actuel}.",
+                "service": libelle_fr,
+                "systeme_reference": systeme_actuel,
+            }
+
+        stations_fmt = []
+        for st in resultats[:3]:
+            dist_al = round(float(st.get("distance") or 0), 2)
+            sauts = 0 if dist_al <= 0 else max(1, math.ceil(dist_al / portee_saut))
+            stations_fmt.append({
+                "station": st.get("name"),
+                "systeme": st.get("system_name"),
+                "economie": st.get("primary_economy") or "",
+                "distance_annees_lumiere": dist_al,
+                "sauts_approximatifs": sauts,
+                "distance_etoile_secondes_lumiere": round(float(st.get("distance_to_arrival") or 0)),
+                "pad_compatible": "Large" if st.get("has_large_pad") else "Moyen",
+            })
+
+        meilleur_sys = stations_fmt[0]["systeme"]
+        if meilleur_sys:
+            copier_presse_papiers(meilleur_sys)
+
+        return {
+            "service": libelle_fr,
+            "systeme_reference": systeme_actuel,
+            "systeme_copie_presse_papiers": meilleur_sys,
+            "meilleures_stations": stations_fmt,
+        }
+    except Exception as e:
+        return {"erreur": f"Erreur recherche Spansh service station ({type(e).__name__})"}

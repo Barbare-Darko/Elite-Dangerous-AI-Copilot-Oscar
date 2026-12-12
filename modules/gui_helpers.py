@@ -27,29 +27,29 @@ from modules.config_loader import (
     ecrire_json_atomique,
 )
 
-# Numéros de pages exacts dans DOCUMENTATION_FR.pdf (v19.1 — 48 pages)
+# Numéros de pages exacts dans DOCUMENTATION_FR.pdf (v19.2 — 52 pages)
 PAGES_DOC_FR = {
-    "Sec. 1.2": 7,
-    "Sec. 2.1": 14,
-    "Sec. 3": 22,
-    "Sec. 4.1": 31,
-    "Sec. 4.2": 33,
-    "Sec. 4.3": 34,
-    "Sec. 4.4": 36,
-    "Sec. 4.5": 38,
-    "Sec. 4.6": 39,
-    "Sec. 4.7": 40,
-    "Sec. 4.8": 41,
-    "Sec. 4.9": 42,
+    "Sec. 1.2": 8,
+    "Sec. 2.1": 15,
+    "Sec. 3": 24,
+    "Sec. 4.1": 33,
+    "Sec. 4.2": 35,
+    "Sec. 4.3": 37,
+    "Sec. 4.4": 39,
+    "Sec. 4.5": 41,
+    "Sec. 4.6": 42,
+    "Sec. 4.7": 43,
+    "Sec. 4.8": 44,
+    "Sec. 4.9": 45,
     # Rétrocompatibilité si un ancien libellé Sec. 3.x est appelé
-    "Sec. 3.1": 31,
-    "Sec. 3.2": 33,
-    "Sec. 3.3": 34,
-    "Sec. 3.4": 36,
-    "Sec. 3.5": 38,
-    "Sec. 3.6": 39,
-    "Sec. 3.7": 40,
-    "Sec. 3.8": 41,
+    "Sec. 3.1": 33,
+    "Sec. 3.2": 35,
+    "Sec. 3.3": 37,
+    "Sec. 3.4": 39,
+    "Sec. 3.5": 41,
+    "Sec. 3.6": 42,
+    "Sec. 3.7": 43,
+    "Sec. 3.8": 44,
 }
 
 
@@ -425,6 +425,58 @@ def tester_cle_openai(cle: str) -> tuple[bool, str]:
             return True, "Clé valide"
         if r.status_code == 401:
             return False, "Clé refusée (401)"
+        return False, f"Réponse HTTP {r.status_code}"
+    except Exception as e:
+        return False, f"Erreur réseau ({type(e).__name__})"
+
+
+def tester_cle_gemini(cle: str) -> tuple[bool, str, list[str]]:
+    """Teste une clé API Google AI Studio (Gemini) et retourne les modèles generateContent disponibles."""
+    cle = (cle or "").strip()
+    if not cle or "VOTRE_CLE" in cle:
+        return False, "Clé vide ou non renseignée.", []
+    try:
+        r = requests.get(
+            "https://generativelanguage.googleapis.com/v1beta/models",
+            headers={"x-goog-api-key": cle, **HEADERS_HTTP},
+            timeout=7,
+        )
+        if r.status_code == 200:
+            data = r.json() or {}
+            modeles: list[str] = []
+            for m in data.get("models") or []:
+                nom = str(m.get("name") or "").replace("models/", "").strip()
+                methodes = m.get("supportedGenerationMethods") or []
+                if nom.startswith("gemini-") and "generateContent" in methodes:
+                    if not any(x in nom for x in ("embedding", "imagen", "tts", "audio", "robotics", "computer-use")):
+                        modeles.append(nom)
+            return True, f"Clé valide ({len(modeles)} modèle(s))", sorted(set(modeles), reverse=True)
+        if r.status_code in (400, 401, 403):
+            return False, f"Clé refusée ({r.status_code})", []
+        return False, f"Réponse HTTP {r.status_code}", []
+    except Exception as e:
+        return False, f"Erreur réseau ({type(e).__name__})", []
+
+
+def tester_fournisseur_compat(base_url: str, cle: str) -> tuple[bool, str]:
+    """Teste un fournisseur compatible OpenAI (/models) avec vérification de schéma sécurisé."""
+    url = (base_url or "").strip().rstrip("/")
+    cle = (cle or "").strip()
+    if not url:
+        return False, "URL de base vide."
+    parsed = urlparse(url)
+    host = (parsed.hostname or "").lower()
+    if parsed.scheme != "https" and host not in ("127.0.0.1", "localhost", "::1"):
+        return False, "HTTPS obligatoire pour une URL distante."
+    headers = dict(HEADERS_HTTP)
+    if cle:
+        headers["Authorization"] = f"Bearer {cle}"
+    try:
+        r = requests.get(f"{url}/models", headers=headers, timeout=6)
+        if r.status_code == 200:
+            return True, "Connexion valide"
+        if r.status_code in (401, 403):
+            return False, f"Clé refusée ({r.status_code})"
         return False, f"Réponse HTTP {r.status_code}"
     except Exception as e:
         return False, f"Erreur réseau ({type(e).__name__})"

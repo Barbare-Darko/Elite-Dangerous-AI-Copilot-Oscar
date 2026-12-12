@@ -798,6 +798,13 @@ def formater_resultat_outil_hud(
         return formater_analyse_fss(donnees, largeur, max_lignes)
     if nom_outil == "obtenir_portefeuille_exploration":
         return formater_portefeuille_exploration(donnees, largeur, max_lignes)
+    if nom_outil in (
+        "rechercher_service_station",
+        "verifier_recette_ingenierie",
+        "consulter_ingenieurs_ed",
+        "consulter_stocks_ingenierie",
+    ):
+        return formater_inara_local_hud(nom_outil, donnees, largeur, max_lignes)
     return None
 
 
@@ -822,6 +829,71 @@ def formater_portefeuille_exploration(donnees: dict, largeur: int = 25, max_lign
         lignes.append(f"Codex: {cx.get('texte', '0 Cr')} ({cx.get('nb_entrees', 0)})")
     else:
         lignes.append("Codex: 0 Cr")
+    return formater_bloc_lignes(lignes, largeur, max_lignes)
+
+
+def formater_inara_local_hud(nom_outil: str, donnees: dict, largeur: int = 25, max_lignes: int = 10) -> list[str]:
+    """Formate les résultats INARA Local (Services Spansh, Recettes, Ingénieurs, Stocks) pour le HUD."""
+    if not isinstance(donnees, dict):
+        return formater_bloc_lignes(["INARA LOCAL", str(donnees)], largeur, max_lignes)
+    if "erreur" in donnees:
+        return formater_bloc_lignes(["INARA LOCAL", str(donnees["erreur"])], largeur, max_lignes)
+
+    if nom_outil == "rechercher_service_station":
+        stations = donnees.get("meilleures_stations") or []
+        lignes = [str(donnees.get("service", "SERVICE STATION")).upper()[:largeur]]
+        if not stations:
+            lignes.append(str(donnees.get("info", "Aucune station")))
+            return formater_bloc_lignes(lignes, largeur, max_lignes)
+        st0 = stations[0]
+        lignes.append(f"Sys: {st0.get('systeme', '?')}")
+        lignes.append(f"St: {st0.get('station', '?')}")
+        lignes.append(f"{st0.get('distance_annees_lumiere', 0)} AL ({st0.get('sauts_approximatifs', 1)} sauts)")
+        lignes.append(f"SL: {st0.get('distance_etoile_secondes_lumiere', 0)} | PAD {st0.get('pad_compatible', '?')}")
+        if donnees.get("systeme_copie_presse_papiers"):
+            lignes.append("-> Copie presse-papiers")
+        return formater_bloc_lignes(lignes, largeur, max_lignes)
+
+    if nom_outil == "verifier_recette_ingenierie":
+        lignes = ["RECETTE INGENIERIE", str(donnees.get("recette", ""))]
+        manques = donnees.get("materiaux_manquants") or []
+        if not manques:
+            lignes.append("STATUT: PRET !")
+        else:
+            lignes.append(f"MANQUE ({len(manques)}) :")
+            for m in manques[:4]:
+                lignes.append(f"- {m['materiau']}: {m['en_stock']}/{m['requis']}")
+        return formater_bloc_lignes(lignes, largeur, max_lignes)
+
+    if nom_outil == "consulter_ingenieurs_ed":
+        ings = donnees.get("ingenieurs") or []
+        if ings:
+            e0 = ings[0]
+            lignes = [
+                str(e0.get("nom", "INGENIEUR")).upper(),
+                f"Etat: {e0.get('statut_cmdr', '?')}" + (f" (G{e0.get('rang_cmdr')})" if e0.get("rang_cmdr") else ""),
+                f"Lieu: {e0.get('systeme', '?')}",
+            ]
+            if e0.get("deblocage"):
+                lignes.append(f"Cle: {e0['deblocage']}")
+            return formater_bloc_lignes(lignes, largeur, max_lignes)
+        lignes = [
+            "INGENIEURS CMDR",
+            f"Debloques: {donnees.get('nb_debloques', 0)}",
+            f"Invites: {donnees.get('nb_invites', 0)}",
+            f"Connus: {donnees.get('nb_connus', 0)}",
+        ]
+        return formater_bloc_lignes(lignes, largeur, max_lignes)
+
+    # consulter_stocks_ingenierie
+    res = donnees.get("resultats") or []
+    lignes = ["STOCKS MATERIAUX"]
+    if res:
+        for it in res[:6]:
+            lignes.append(f"{it['nom_fr']}: {it['quantite']}")
+    else:
+        for cat, st in list((donnees.get("synthese_categories") or {}).items())[:6]:
+            lignes.append(f"{cat}: {st.get('total_unites', 0)}")
     return formater_bloc_lignes(lignes, largeur, max_lignes)
 
 

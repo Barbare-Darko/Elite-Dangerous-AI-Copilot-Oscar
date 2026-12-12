@@ -202,11 +202,13 @@ class HotasNamingDialog(tk.Toplevel):
         self._dernier_ev: HotasButtonEvent | None = None
         self._vars_periphs: dict[str, tk.StringVar] = {}
 
+        self.hotas.demarrer()
+        self.hotas.activer_detection_axes(True)
+        self.hotas.reinitialiser_repos_axes()
         self._construire_ui()
         self._rafraichir_table_boutons()
         _centrer_sur_parent(self, parent, 900, 680)
 
-        self.hotas.demarrer()
         self.hotas.ajouter_callback_down(self._sur_bouton_hotas_thread)
         self.protocol("WM_DELETE_WINDOW", self._sur_fermeture_croix)
 
@@ -283,18 +285,18 @@ class HotasNamingDialog(tk.Toplevel):
                 ent.grid(row=row_i, column=2, sticky="ew", padx=(6, 0), pady=2)
             grid_dev.columnconfigure(2, weight=1)
 
-        # Section 2 : Capture à la volée d'un bouton HOTAS
+        # Section 2 : Capture à la volée d'un bouton HOTAS / Manette Xbox / Palette en butée
         c_cap = tk.Frame(body, bg="#141C2B", highlightbackground=PALETTE["accent"], highlightthickness=1)
         c_cap.pack(fill="x", pady=(0, 10))
         tk.Label(
-            c_cap, text="2. Apprentissage à la volée — Appuyez physiquement sur n'importe quel bouton ou chapeau POV de votre HOTAS",
+            c_cap, text="2. Apprentissage à la volée — Appuyez sur un bouton, chapeau POV, gâchette Xbox ou palette/axe en butée",
             bg="#141C2B", fg=PALETTE["accent"], font=("Segoe UI", 10, "bold"),
         ).pack(anchor="w", padx=12, pady=(8, 4))
 
         row_cap = tk.Frame(c_cap, bg="#141C2B")
         row_cap.pack(fill="x", padx=12, pady=(2, 6))
         self.lbl_detecte = tk.Label(
-            row_cap, text="En attente d'un appui HOTAS...",
+            row_cap, text="En attente d'un appui HOTAS / Manette...",
             bg="#0E1420", fg="#7EC8FF", font=("Consolas", 10, "bold"),
             padx=12, pady=6, anchor="w", width=36,
         )
@@ -461,6 +463,7 @@ class HotasNamingDialog(tk.Toplevel):
     def _fermer(self):
         try:
             self.hotas.retirer_callback_down(self._sur_bouton_hotas_thread)
+            self.hotas.activer_detection_axes(False)
         except Exception:
             pass
         self.destroy()
@@ -484,6 +487,7 @@ class CapturePrimaryDialog(tk.Toplevel):
         binds_manager: BindsManager | None = None,
         modifs_primary: dict | None = None,
         modifs_secondary: dict | None = None,
+        boutons_ptt: list[tuple[str, str]] | None = None,
     ):
         super().__init__(parent)
         self.title(f"Modifier <Primary> — {nom_fr}")
@@ -499,6 +503,7 @@ class CapturePrimaryDialog(tk.Toplevel):
         self.bm = binds_manager
         self.modifs_primary = modifs_primary or {}
         self.modifs_secondary = modifs_secondary or {}
+        self.boutons_ptt = list(boutons_ptt or [])
 
         self.resultat_slot: InputSlot | None = InputSlot(
             device=slot_actuel.device,
@@ -517,6 +522,8 @@ class CapturePrimaryDialog(tk.Toplevel):
         _centrer_sur_parent(self, parent, 650, 468)
 
         self.hotas.demarrer()
+        self.hotas.activer_detection_axes(True)
+        self.hotas.reinitialiser_repos_axes()
         self.hotas.ajouter_callback_down(self._sur_hotas_down_thread)
         self.hotas.ajouter_callback_up(self._sur_hotas_up_thread)
         self.bind("<KeyPress>", self._sur_touche_clavier)
@@ -541,7 +548,7 @@ class CapturePrimaryDialog(tk.Toplevel):
         box.pack(fill="x", padx=18, pady=4)
 
         self.lbl_etat_ecoute = tk.Label(
-            box, text="⏳ En écoute directe — Appuyez sur un bouton HOTAS, un combo SHIFT+bouton, ou une touche clavier (Échap = annuler)",
+            box, text="⏳ En écoute directe — Appuyez sur un bouton HOTAS / Manette Xbox, une palette en butée, un combo SHIFT+bouton ou une touche clavier (Échap = annuler)",
             bg="#142033", fg="#FFC857", font=("Segoe UI", 9, "bold"),
             wraplength=590, justify="left", anchor="w", padx=12, pady=6,
         )
@@ -614,9 +621,24 @@ class CapturePrimaryDialog(tk.Toplevel):
     def _verifier_conflits_actuels(self) -> list[dict]:
         if self.bm is None or self.resultat_slot is None or self.resultat_slot.est_vide:
             return []
-        return self.bm.verifier_conflit_primary(
+        conflits = list(self.bm.verifier_conflit_primary(
             self.tag, self.resultat_slot, self.modifs_primary, self.modifs_secondary
-        )
+        ))
+        # Vérifier aussi le conflit direct avec les boutons micro PTT (principal & alternatif Manette Xbox)
+        if self.resultat_slot.est_joystick and not self.resultat_slot.modifiers and self.boutons_ptt:
+            paire = (self.resultat_slot.device.upper(), self.resultat_slot.key)
+            for p_dev, p_key in self.boutons_ptt:
+                if (p_dev.upper(), p_key) == paire:
+                    conflits.insert(0, {
+                        "tag": "__COM_IA__",
+                        "nom_fr": "COM IA — Micro PTT",
+                        "slot": "Push-To-Talk",
+                        "domaine": "Global",
+                        "categorie": "Copilote IA",
+                        "meme_contexte": True,
+                    })
+                    break
+        return conflits
 
     def _rafraichir_apercu(self):
         if self.resultat_slot is None or self.resultat_slot.est_vide:
@@ -658,8 +680,9 @@ class CapturePrimaryDialog(tk.Toplevel):
             return
         self._capture_active = True
         self._enfonces_capture = []
+        self.hotas.reinitialiser_repos_axes()
         self.lbl_etat_ecoute.config(
-            text="🔴 EN ÉCOUTE — Appuyez sur 1 bouton HOTAS, un combo SHIFT+bouton, ou une touche clavier (Échap = annuler)",
+            text="🔴 EN ÉCOUTE — Appuyez sur 1 bouton HOTAS / Manette Xbox, une palette en butée, un combo SHIFT+bouton ou une touche clavier (Échap = annuler)",
             bg="#2A1C10", fg="#FFC857",
         )
         self.focus_set()
@@ -768,6 +791,7 @@ class CapturePrimaryDialog(tk.Toplevel):
         try:
             self.hotas.retirer_callback_down(self._sur_hotas_down_thread)
             self.hotas.retirer_callback_up(self._sur_hotas_up_thread)
+            self.hotas.activer_detection_axes(False)
         except Exception:
             pass
         if self.winfo_exists():
@@ -1121,7 +1145,7 @@ class EditSecondaryDialog(tk.Toplevel):
 class BindsEditorWindow(tk.Toplevel):
     """Atelier graphique complet 5 onglets (Général, Vaisseau, VRS, À pied, Caméra) x 2 sous-onglets."""
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, ptt_config_override: dict | None = None):
         if parent is None:
             self._root_autonome = tk.Tk()
             self._root_autonome.withdraw()
@@ -1129,6 +1153,7 @@ class BindsEditorWindow(tk.Toplevel):
         else:
             self._root_autonome = None
             super().__init__(parent)
+        self._ptt_config_override = dict(ptt_config_override) if ptt_config_override is not None else None
 
         self.title("IA_Elite — Atelier Commandes & Binds Elite Dangerous")
         self.minsize(980, 620)
@@ -1571,17 +1596,27 @@ class BindsEditorWindow(tk.Toplevel):
         self._actions_modifiees = True
         self._tags_actions_modifies.add(tag)
 
-    def _lire_bouton_ptt_actif(self) -> tuple[str, str]:
-        """Lit le bouton HOTAS PTT actuellement configuré dans config_oscar.json (si actif)."""
+    def _lire_boutons_ptt_actifs(self) -> list[tuple[str, str]]:
+        """Lit les boutons HOTAS / Manette PTT actifs (override mémoire Paramétreur ou config_oscar.json)."""
+        res: list[tuple[str, str]] = []
         try:
-            if FICHIER_CONFIG.is_file():
+            if self._ptt_config_override is not None:
+                ptt = self._ptt_config_override
+            elif FICHIER_CONFIG.is_file():
                 cfg = json.loads(FICHIER_CONFIG.read_text(encoding="utf-8"))
                 ptt = cfg.get("ptt") or {}
-                if ptt.get("hotas_actif", True) and ptt.get("hotas_key") and not ptt.get("hotas_modifier_key"):
-                    return (str(ptt.get("hotas_device") or "").strip(), str(ptt.get("hotas_key") or "").strip())
+            else:
+                ptt = {}
+            if ptt.get("hotas_actif", True):
+                for suf in ("", "_2"):
+                    k = str(ptt.get(f"hotas_key{suf}") or "").strip()
+                    d = str(ptt.get(f"hotas_device{suf}") or "").strip()
+                    mk = str(ptt.get(f"hotas_modifier_key{suf}") or "").strip()
+                    if d and k and not mk:
+                        res.append((d, k))
         except Exception:
             pass
-        return ("", "")
+        return res
 
     def _recalculer_alertes_voix(self):
         """Recalcule les conflits vocaux par domaine (Niveau 1) et les conflits PTT sur <Primary>."""
@@ -1592,20 +1627,15 @@ class BindsEditorWindow(tk.Toplevel):
                 par_tag.setdefault(t, []).append(al)
         self._alertes_voix_par_tag = par_tag
 
-        # Détecter toutes les commandes <Primary> du catalogue qui partagent directement le bouton PTT HOTAS
+        # Détecter toutes les commandes <Primary> du catalogue qui partagent directement un bouton PTT (principal ou alternatif)
         conflits_ptt: set[str] = set()
-        ptt_dev, ptt_key = self._lire_bouton_ptt_actif()
-        if ptt_dev and ptt_key:
-            ptt_dev_up = ptt_dev.upper()
+        ptt_paires = [(d.upper(), k) for d, k in self._lire_boutons_ptt_actifs()]
+        if ptt_paires:
             for tag in self.bm.catalogue.keys():
                 slot_p = self._slot_primary_effectif(tag)
-                if (
-                    slot_p.est_joystick
-                    and not slot_p.modifiers
-                    and slot_p.device.upper() == ptt_dev_up
-                    and slot_p.key == ptt_key
-                ):
-                    conflits_ptt.add(tag)
+                if slot_p.est_joystick and not slot_p.modifiers:
+                    if (slot_p.device.upper(), slot_p.key) in ptt_paires:
+                        conflits_ptt.add(tag)
         self._tags_conflit_ptt = conflits_ptt
 
         # Détecter les vrais conflits de touches clavier <Secondary> (hors sous-modes exclusifs ACS/DSS/Caméra/UI)
@@ -1777,7 +1807,9 @@ class BindsEditorWindow(tk.Toplevel):
         from modules.binds_cards import generer_toutes_les_fiches
         ptt_cfg = {}
         try:
-            if FICHIER_CONFIG.is_file():
+            if self._ptt_config_override is not None:
+                ptt_cfg = dict(self._ptt_config_override)
+            elif FICHIER_CONFIG.is_file():
                 ptt_cfg = (json.loads(FICHIER_CONFIG.read_text(encoding="utf-8")).get("ptt") or {})
         except Exception:
             pass
@@ -1842,6 +1874,7 @@ class BindsEditorWindow(tk.Toplevel):
             binds_manager=self.bm,
             modifs_primary=self.modifs_primary,
             modifs_secondary=self.modifs_secondary,
+            boutons_ptt=self._lire_boutons_ptt_actifs(),
         )
         self.wait_window(dlg)
         if dlg.valide:
@@ -1979,8 +2012,8 @@ class BindsEditorWindow(tk.Toplevel):
         alertes = analyser_conflits_ordres(self.actions, self.bm.catalogue)
         lignes: list[str] = []
         if self._tags_conflit_ptt:
-            ptt_dev, ptt_key = self._lire_bouton_ptt_actif()
-            lignes.append(f"Conflits bouton micro PTT ({ptt_dev}:{ptt_key}) sur <Primary> :")
+            ptt_str = ", ".join(f"{d}:{k}" for d, k in self._lire_boutons_ptt_actifs())
+            lignes.append(f"Conflits bouton micro PTT ({ptt_str}) sur <Primary> :")
             for t in sorted(self._tags_conflit_ptt):
                 meta = self.bm.catalogue.get(t, {})
                 dom = LIBELLES_DOMAINES.get(meta.get("domaine", ""), meta.get("domaine", ""))

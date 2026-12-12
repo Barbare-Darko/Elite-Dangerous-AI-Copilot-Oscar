@@ -1,0 +1,598 @@
+{
+  "version": "19.2",
+  "ingenieurs": [
+    {
+      "nom": "Felicity Farseer",
+      "systeme": "Deciat",
+      "base": "Farseer Inc",
+      "categorie": "vaisseau",
+      "region": "Bulle",
+      "specialites": ["FSD (G5)", "Propulseurs (G3)", "Capteurs (G3)", "DSS (G3)", "Générateur (G1)"],
+      "decouverte": "Publique dès le départ",
+      "invitation": "Rang Exploration Éclaireur (Scout) ou supérieur",
+      "deblocage": "Livrer 1 Meta-Alliage (Meta-Alloy) à Farseer Inc"
+    },
+    {
+      "nom": "Elvira Martuuk",
+      "systeme": "Khun",
+      "base": "Long Sight Base",
+      "categorie": "vaisseau",
+      "region": "Bulle",
+      "specialites": ["FSD (G5)", "Générateur de bouclier (G3)", "Propulseurs (G2)", "Cellules de bouclier (G1)"],
+      "decouverte": "Publique dès le départ",
+      "invitation": "Parcourir au moins 300 années-lumière depuis votre système de départ",
+      "deblocage": "Livrer 3 Reliques de Soontill (Soontill Relics, achetables à Ngurii — Cheranovsky City)"
+    },
+    {
+      "nom": "Tod 'The Blaster' McQuinn",
+      "systeme": "Wolf 397",
+      "base": "Trophy Camp",
+      "categorie": "vaisseau",
+      "region": "Bulle",
+      "specialites": ["Multi-canons (G5)", "Canons électriques / Railguns (G5)", "Canons à fragments (G3)"],
+      "decouverte": "Publique dès le départ",
+      "invitation": "Encaisser au moins 15 primes de combat",
+      "deblocage": "Livrer 100 000 crédits de bons de prime de l'Alliance à Trophy Camp"
+    },
+    {
+      "nom": "The Dweller",
+      "systeme": "Wyrd",
+      "base": "Black Hide",
+      "categorie": "vaisseau",
+      "region": "Bulle",
+      "specialites": ["Répartiteur de puissance (G5)", "Lasers à impulsions (G4)", "Lasers à rafales / faisceaux (G3)"],
+      "decouverte": "Publique dès le départ",
+      "invitation": "Commercer sur 5 marchés noirs différents",
+      "deblocage": "Verser 500 000 crédits à Black Hide"
+    },
+    {
+      "nom": "Liz Ryder",
+      "systeme": "Eurybia",
+      "base": "Demolition Unlimited",
+      "categorie": "vaisseau",
+      "region": "Bulle",
+      "specialites": ["Missiles / Torpilles (G5)", "Coque et Renforts de coque (G1)"],
+      "decouverte": "Publique dès le départ",
+      "invitation": "Devenir Cordial avec la faction Eurybia Blue Mafia",
+      "deblocage": "Livrer 200 tonnes de mines terrestres (Landmines)"
+    },
+    {
+      "nom": "Hera Tani",
+      "systeme": "Kuwemaki",
+      "base": "The Jet's Hole",
+      "categorie": "vaisseau",
+      "region": "Bulle",
+      "specialites": ["Générateur (G5)", "DSS (G5)", "Répartiteur de puissance (G3)", "Capteurs (G3)"],
+      "decouverte": "Via Liz Ryder (Rang 3-4)",
+      "invitation": "Rang Impérial Outsider ou supérieur",
+      "deblocage": "Livrer 50 tonnes de Cigares de Kamitra (Kamitra — Hammel Terminal)"
+    },
+    {
+      "nom": "Lei Chung",
+      "systeme": "Laksak",
+      "base": "Trader's Rest",
+      "categorie": "vaisseau",
+      "region": "Bulle",
+      "specialites": ["Générateur de bouclier (G5)", "Capteurs (G5)", "Survolteurs de bouclier (G3)", "DSS (G5)"],
+      "decouverte": "Via The Dweller (Rang 3-4)",
+      "invitation": "Commercer sur 50 marchés différents",
+      "deblocage": "Livrer 200 tonnes d'Or (Gold)"
+    },
+    {
+      "nom": "Marco Qwent",
+      "systeme": "Sirius",
+      "base": "Qwent Research Base",
+      "categorie": "vaisseau",
+      "region": "Bulle",
+      "specialites": ["Générateur (G4)", "Répartiteur de puissance (G3)"],
+      "decouverte": "Via Elvira Martuuk (Rang 3-4)",
+      "invitation": "Obtenir le permis du système Sirius (Allié avec Sirius Corporation)",
+      "deblocage": "Livrer 25 Terminaux Modulaires (Modular Terminals, récompenses de missions)"
+    },
+    {
+      "nom": "Professor Palin",
+      "systeme": "Arque",
+      "base": "Abel Laboratory",
+      "categorie": "vaisseau",
+      "region": "Bulle",
+      "specialites": ["Propulseurs (G5)", "FSD (G3)"],
+      "decouverte": "Via Marco Qwent (Rang 3-4)",
+      "invitation": "Atteindre 5 000 années-lumière de distance maximale de votre point de départ",
+      "deblocage": "Livrer 25 Fragments de Capteurs (Sensor Fragments)"
+    },
+    {
+      "nom": "Chloe Sedesi",
+      "systeme": "Shenve",
+      "base": "Cinder Dock",
+      "categorie": "vaisseau",
+      "region": "Bulle",
+      "specialites": ["Propulseurs (G5)", "FSD (G3)"],
+      "decouverte": "Via Marco Qwent (Rang 3-4)",
+      "invitation": "Atteindre 5 000 années-lumière de distance maximale",
+      "deblocage": "Livrer 25 Fragments de Capteurs (Sensor Fragments)"
+    },
+    {
+      "nom": "Selene Jean",
+      "systeme": "Kuk",
+      "base": "Prospector's Rest",
+      "categorie": "vaisseau",
+      "region": "Bulle",
+      "specialites": ["Coque (G5)", "Renforts de coque (G5)"],
+      "decouverte": "Via Tod McQuinn (Rang 3-4)",
+      "invitation": "Miner et raffiner 500 tonnes de minerais",
+      "deblocage": "Livrer 10 tonnes de Painite"
+    },
+    {
+      "nom": "Didi Vatermann",
+      "systeme": "Leesti",
+      "base": "Vatermann LLC",
+      "categorie": "vaisseau",
+      "region": "Bulle",
+      "specialites": ["Survolteurs de bouclier (G5)", "Générateur de bouclier (G3)"],
+      "decouverte": "Via Selene Jean (Rang 3-4)",
+      "invitation": "Rang Commerce Marchand (Merchant) ou supérieur",
+      "deblocage": "Livrer 50 tonnes de Brandy de Lave (Lave — Lave Station)"
+    },
+    {
+      "nom": "Zacariah Nemo",
+      "systeme": "Yoru",
+      "base": "Nemo Cyber Party Base",
+      "categorie": "vaisseau",
+      "region": "Bulle",
+      "specialites": ["Canons à fragments (G5)", "Multi-canons (G3)", "Accélérateurs à plasma (G2)"],
+      "decouverte": "Via Elvira Martuuk (Rang 3-4)",
+      "invitation": "Invitation de la Party of Yoru",
+      "deblocage": "Livrer 25 tonnes de Cigares de Xihe (Xihe Biomorphic Companions)"
+    },
+    {
+      "nom": "Bill Turner",
+      "systeme": "Alioth",
+      "base": "Turner Metallics Inc",
+      "categorie": "vaisseau",
+      "region": "Bulle",
+      "specialites": ["Accélérateurs à plasma (G5)", "Capteurs (G5)", "Survie (G3)", "DSS (G5)", "Raffinerie / Réparateur"],
+      "decouverte": "Via Selene Jean (Rang 3-4)",
+      "invitation": "Obtenir le permis d'Alioth (Allié avec Alioth Independents)",
+      "deblocage": "Livrer 50 tonnes de Bromellite (minage en anneaux glacés)"
+    },
+    {
+      "nom": "Broo Tarquin",
+      "systeme": "Muang",
+      "base": "Broo's Legacy",
+      "categorie": "vaisseau",
+      "region": "Bulle",
+      "specialites": ["Lasers à impulsions, rafales et faisceaux (G5)"],
+      "decouverte": "Via Hera Tani (Rang 3-4)",
+      "invitation": "Rang Combat Compétent ou supérieur",
+      "deblocage": "Livrer 50 tonnes de Thé de Fujin (Fujin — Futen Spaceport)"
+    },
+    {
+      "nom": "Juri Ishmaak",
+      "systeme": "Giryak",
+      "base": "Pater's Memorial",
+      "categorie": "vaisseau",
+      "region": "Bulle",
+      "specialites": ["Capteurs (G5)", "DSS (G5)", "Lanceurs de mines (G5)", "Détecteur de sillage / prime"],
+      "decouverte": "Via Felicity Farseer (Rang 3-4)",
+      "invitation": "Encaisser 50 bons de combat (Combat Bonds)",
+      "deblocage": "Livrer 100 000 crédits de bons de combat fédéraux"
+    },
+    {
+      "nom": "Ram Tah",
+      "systeme": "Meene",
+      "base": "Phoenix Base",
+      "categorie": "vaisseau",
+      "region": "Bulle",
+      "specialites": ["Dissipateurs thermiques (G5)", "Paillettes (G5)", "Défense ponctuelle (G5)", "Contrôleurs de drones (G5)"],
+      "decouverte": "Via Lei Chung (Rang 3-4)",
+      "invitation": "Rang Exploration Arpenteur (Surveyor) ou supérieur",
+      "deblocage": "Livrer 50 Données classifiées de scan (Classified Scan Databanks)"
+    },
+    {
+      "nom": "The Sarge",
+      "systeme": "Beta-3 Tucani",
+      "base": "The Beach",
+      "categorie": "vaisseau",
+      "region": "Bulle",
+      "specialites": ["Canons (G5)", "Contrôleurs de drones (G5)"],
+      "decouverte": "Via Juri Ishmaak (Rang 3-4)",
+      "invitation": "Rang Fédéral Midshipman ou supérieur",
+      "deblocage": "Livrer 50 Émissions de bouclier aberrantes (Aberrant Shield Pattern Analysis)"
+    },
+    {
+      "nom": "Lori Jameson",
+      "systeme": "Shinrarta Dezhra",
+      "base": "Jameson Base",
+      "categorie": "vaisseau",
+      "region": "Bulle",
+      "specialites": ["Survie (G4)", "Récupérateur de carburant (G5)", "DSS (G5)", "Cellules de bouclier (G3)", "Capteurs (G5)"],
+      "decouverte": "Via Marco Qwent (Rang 3-4)",
+      "invitation": "Rang Combat Dangereux + permis Shinrarta Dezhra (1 rang Élite)",
+      "deblocage": "Livrer 25 tonnes de Kongga Ale"
+    },
+    {
+      "nom": "Tiana Fortune",
+      "systeme": "Achenar",
+      "base": "Fortune's Loss",
+      "categorie": "vaisseau",
+      "region": "Bulle",
+      "specialites": ["Capteurs (G5)", "Contrôleurs de drones (G5)", "FSD Interdictor (G5)", "DSS (G5)"],
+      "decouverte": "Via Hera Tani (Rang 3-4)",
+      "invitation": "Allié avec l'Empire + permis Achenar",
+      "deblocage": "Livrer 50 Données décodées d'émission (Decoded Emission Data)"
+    },
+    {
+      "nom": "Colonel Bris Dekker",
+      "systeme": "Sol",
+      "base": "Dekker's Yard",
+      "categorie": "vaisseau",
+      "region": "Bulle",
+      "specialites": ["FSD Interdictor (G4)", "FSD (G3)"],
+      "decouverte": "Via Juri Ishmaak (Rang 3-4)",
+      "invitation": "Cordial avec la Fédération + permis de Sol",
+      "deblocage": "Livrer 1 000 000 crédits de bons de combat fédéraux"
+    },
+    {
+      "nom": "Mel Brandon",
+      "systeme": "Luchtaine",
+      "base": "The Brig",
+      "categorie": "vaisseau",
+      "region": "Colonia",
+      "specialites": ["FSD (G5)", "Propulseurs (G5)", "Générateur de bouclier (G5)", "Survolteurs (G5)", "Cellules (G4)"],
+      "decouverte": "Via Elvira Martuuk (Rang 3-4)",
+      "invitation": "Invitation du Colonia Council",
+      "deblocage": "Livrer 100 000 crédits de bons de prime"
+    },
+    {
+      "nom": "Etienne Dorn",
+      "systeme": "Los",
+      "base": "Kraken's Retreat",
+      "categorie": "vaisseau",
+      "region": "Colonia",
+      "specialites": ["Survie (G5)", "Générateur (G5)", "Répartiteur (G5)", "Capteurs (G5)", "Accélérateurs à plasma (G5)"],
+      "decouverte": "Via Liz Ryder (Rang 3-4)",
+      "invitation": "Rang Commerce Marchand",
+      "deblocage": "Livrer 25 nacelles de sauvetage occupées (Occupied Escape Pods)"
+    },
+    {
+      "nom": "Domino Green",
+      "systeme": "Orishis",
+      "base": "The Jackrabbit",
+      "categorie": "odyssey",
+      "region": "Bulle",
+      "specialites": ["Combinaisons : Réserve sprint, Saut assisté, Batterie, Vision nocturne (non)", "Armes : Rechargement rapide, Stabilité"],
+      "decouverte": "Publique dès le départ (Odyssey)",
+      "invitation": "Parcourir 100 années-lumière en navette Apex Interstellar",
+      "deblocage": "Vendre 5 Push au barman de votre choix"
+    },
+    {
+      "nom": "Jude Navarro",
+      "systeme": "Aurai",
+      "base": "Marshall's Drift",
+      "categorie": "odyssey",
+      "region": "Bulle",
+      "specialites": ["Combinaisons : Sac à dos agrandi, Réserve d'air, Résistance dégâts", "Armes : Portée étendue, Chargeur agrandi"],
+      "decouverte": "Publique dès le départ (Odyssey)",
+      "invitation": "Compléter 10 missions de restauration ou réactivation à pied",
+      "deblocage": "Livrer 5 Échantillons génétiques (Genetic Repair Meds)"
+    },
+    {
+      "nom": "Hero Ferrari",
+      "systeme": "Siris",
+      "base": "Nevermore Terrace",
+      "categorie": "odyssey",
+      "region": "Bulle",
+      "specialites": ["Combinaisons : Résistance dégâts, Réserve d'air, Sprint, Saut assisté", "Armes : Tir rapide, Vitesse de maniement"],
+      "decouverte": "Publique dès le départ (Odyssey)",
+      "invitation": "Compléter 10 zones de conflit terrestres de faible intensité",
+      "deblocage": "Livrer 15 Plans de défense de colonie (Settlement Defence Plans)"
+    },
+    {
+      "nom": "Kit Fowler",
+      "systeme": "Capoya",
+      "base": "The Last Call",
+      "categorie": "odyssey",
+      "region": "Bulle",
+      "specialites": ["Combinaisons : Réduction bruit de pas, Sac à dos agrandi", "Armes : Chargeur agrandi, Masquage sonore"],
+      "decouverte": "Via Domino Green",
+      "invitation": "Vendre 5 sondages d'opinion (Opinion Polls) au barman",
+      "deblocage": "Livrer 5 Plans de sécurité (Surveillance Equipment)"
+    },
+    {
+      "nom": "Oden Geiger",
+      "systeme": "Ankh",
+      "base": "Ankh's Promise",
+      "categorie": "odyssey",
+      "region": "Bulle",
+      "specialites": ["Combinaisons : Vision nocturne, Radar amélioré", "Armes : Lunette, Masquage sonore, Silencieux"],
+      "decouverte": "Via Terra Velasquez",
+      "invitation": "Livrer des données d'employé génétiques / biologiques",
+      "deblocage": "Livrer 20 Données biologiques, chimiques ou d'employé génétique"
+    },
+    {
+      "nom": "Terra Velasquez",
+      "systeme": "Shou Xing",
+      "base": "Rascal's Choice",
+      "categorie": "odyssey",
+      "region": "Bulle",
+      "specialites": ["Combinaisons : Vision nocturne, Consommation outil réduite", "Armes : Silencieux (Suppression audio), Masquage sonore"],
+      "decouverte": "Via Jude Navarro",
+      "invitation": "Compléter 6 missions de vol ou braquage discret à pied",
+      "deblocage": "Livrer 15 Rapports financiers / données secrètes"
+    },
+    {
+      "nom": "Wellington Beck",
+      "systeme": "Jolapa",
+      "base": "Beck's Facility",
+      "categorie": "odyssey",
+      "region": "Bulle",
+      "specialites": ["Combinaisons : Radar amélioré, Batterie améliorée", "Armes : Portée étendue, Lunette, Stabilité"],
+      "decouverte": "Via Hero Ferrari",
+      "invitation": "Vendre 25 médias classiques / multimédia / divertissement au barman",
+      "deblocage": "Livrer 15 Données multimédia"
+    },
+    {
+      "nom": "Uma Laszlo",
+      "systeme": "Xuane",
+      "base": "Laszlo's Resolve",
+      "categorie": "odyssey",
+      "region": "Bulle",
+      "specialites": ["Combinaisons : Régénération bouclier plus rapide, Résistance dégâts", "Armes : Tir à la hanche, Stabilité"],
+      "decouverte": "Via Wellington Beck",
+      "invitation": "Devenir Hostile avec Sirius Corporation",
+      "deblocage": "Livrer 100 000 crédits de bons de prime"
+    },
+    {
+      "nom": "Yarden Bond",
+      "systeme": "Bayan",
+      "base": "Salamander Bank",
+      "categorie": "odyssey",
+      "region": "Bulle",
+      "specialites": ["Combinaisons : Bruit de pas réduit, Saut assisté", "Armes : Suppression audio (Silencieux), Vitesse de maniement"],
+      "decouverte": "Via Kit Fowler",
+      "invitation": "Vendre 8 Campagnes de diffamation (Smear Campaigns) au barman",
+      "deblocage": "Livrer 8 Campagnes de diffamation"
+    }
+  ],
+  "recettes_vaisseaux": {
+    "fsd_portee_augmentee": {
+      "nom_fr": "FSD — Portée augmentée (Increased Range)",
+      "alias": ["fsd", "portee fsd", "portee augmentee", "frame shift drive", "saut"],
+      "ingenieurs": ["Felicity Farseer (Deciat)", "Elvira Martuuk (Khun)", "Mel Brandon (Colonia)"],
+      "grades": {
+        "G1": {"disruptedwakeechoes": 1},
+        "G2": {"disruptedwakeechoes": 1, "chemicalprocessors": 1},
+        "G3": {"phosphorus": 1, "chemicalprocessors": 1, "strangewakesolutions": 1},
+        "G4": {"manganese": 1, "chemicaldistillery": 1, "eccentrichyperspace": 1},
+        "G5": {"arsenic": 1, "chemicalmanipulators": 1, "dataminedwake": 1}
+      },
+      "effet_experimental_recommande": {
+        "nom": "Gestionnaire de masse (Mass Manager)",
+        "materiaux": {"disruptedwakeechoes": 5, "galvanisingalloys": 3, "eccentrichyperspace": 1}
+      }
+    },
+    "propulseurs_moteurs_sales": {
+      "nom_fr": "Propulseurs — Moteurs sales (Dirty Drive Tuning)",
+      "alias": ["propulseurs", "moteurs sales", "dirty drive", "dirty drives", "thrusters"],
+      "ingenieurs": ["Professor Palin (Arque)", "Chloe Sedesi (Shenve)", "Mel Brandon (Colonia)"],
+      "grades": {
+        "G1": {"mechanicalscrap": 1},
+        "G2": {"mechanicalscrap": 1, "conductivecomponents": 1},
+        "G3": {"mechanicalcomponents": 1, "chromium": 1, "specialisedlegacyfirmware": 1},
+        "G4": {"mechanicalequipment": 1, "selenium": 1, "crackedindustrialfirmware": 1},
+        "G5": {"pharmaceuticalisolators": 1, "cadmium": 1, "crackedindustrialfirmware": 1}
+      },
+      "effet_experimental_recommande": {
+        "nom": "Propulseurs surchargés (Drag Drives)",
+        "materiaux": {"carbon": 5, "mechanicalscrap": 3, "shieldemitters": 1}
+      }
+    },
+    "generateur_blinde": {
+      "nom_fr": "Générateur — Blindé (Armoured Power Plant)",
+      "alias": ["generateur blinde", "armoured power plant", "generateur", "power plant"],
+      "ingenieurs": ["Hera Tani (Kuwemaki)", "Etienne Dorn (Los)"],
+      "grades": {
+        "G1": {"wornshieldemitters": 1},
+        "G2": {"carbon": 1, "shieldemitters": 1},
+        "G3": {"carbon": 1, "highdensitycomposites": 1, "vanadium": 1},
+        "G4": {"molybdenum": 1, "proprietarycomposites": 1, "vanadium": 1},
+        "G5": {"protoheatradiators": 1, "tungsten": 1, "vanadium": 1}
+      },
+      "effet_experimental_recommande": {
+        "nom": "Épandage thermique (Thermal Spread)",
+        "materiaux": {"iron": 5, "heatconductionwiring": 3, "heatdispersionplate": 1}
+      }
+    },
+    "repartiteur_charge_amelioree": {
+      "nom_fr": "Répartiteur de puissance — Charge améliorée (Charge Enhanced)",
+      "alias": ["repartiteur", "distributeur", "charge amelioree", "charge enhanced", "power distributor"],
+      "ingenieurs": ["The Dweller (Wyrd)", "Etienne Dorn (Los)"],
+      "grades": {
+        "G1": {"modifiedconsumerfirmware": 1},
+        "G2": {"chemicalprocessors": 1, "specialisedlegacyfirmware": 1},
+        "G3": {"chemicaldistillery": 1, "crackedindustrialfirmware": 1, "selenium": 1},
+        "G4": {"chemicalmanipulators": 1, "securityfirmwarepatch": 1, "cadmium": 1},
+        "G5": {"exquisitefocuscrystals": 1, "embeddedfirmware": 1, "cadmium": 1}
+      },
+      "effet_experimental_recommande": {
+        "nom": "Super conduits",
+        "materiaux": {"nickel": 5, "conductivecomponents": 3, "conductiveceramics": 1}
+      }
+    },
+    "dss_portee_etendue": {
+      "nom_fr": "Détecteur de surface détaillé (DSS) — Rayon sondes étendu",
+      "alias": ["dss", "detecteur de surface", "sonde", "sondes", "surface scanner"],
+      "ingenieurs": ["Felicity Farseer (G3)", "Lei Chung (G5)", "Hera Tani (G5)", "Bill Turner (G5)", "Lori Jameson (G5)"],
+      "grades": {
+        "G1": {"phosphorus": 1},
+        "G2": {"mechanicalscrap": 1, "manganese": 1},
+        "G3": {"mechanicalequipment": 1, "niobium": 1, "germanium": 1},
+        "G4": {"mechanicalcomponents": 1, "tin": 1, "niobium": 1},
+        "G5": {"configurablecomponents": 1, "tin": 1, "niobium": 1}
+      }
+    },
+    "capteurs_alleges": {
+      "nom_fr": "Capteurs — Allégés (Lightweight Sensors)",
+      "alias": ["capteurs", "capteurs alleges", "lightweight sensors", "sensors"],
+      "ingenieurs": ["Lei Chung (G5)", "Bill Turner (G5)", "Juri Ishmaak (G5)", "Lori Jameson (G5)"],
+      "grades": {
+        "G1": {"phosphorus": 1},
+        "G2": {"manganese": 1, "salvagedalloys": 1},
+        "G3": {"manganese": 1, "salvagedalloys": 1, "conductivecomponents": 1},
+        "G4": {"phasealloys": 1, "conductiveceramics": 1, "tin": 1},
+        "G5": {"protolightalloys": 1, "conductivepolymers": 1, "tin": 1}
+      }
+    }
+  },
+  "recettes_odyssey": {
+    "combinaison_g2": {
+      "nom_fr": "Combinaison Odyssey — Amélioration Grade 1 vers Grade 2",
+      "alias": ["combinaison g2", "combinaison grade 2", "artemis g2", "maverick g2", "dominator g2"],
+      "materiaux": {"suitschematic": 1, "healthmonitor": 1, "manufacturinginstructions": 1, "carbonfibreplating": 5, "graphene": 5}
+    },
+    "combinaison_g3": {
+      "nom_fr": "Combinaison Odyssey — Amélioration Grade 2 vers Grade 3",
+      "alias": ["combinaison g3", "combinaison grade 3", "artemis g3", "maverick g3", "dominator g3"],
+      "materiaux": {"suitschematic": 3, "healthmonitor": 3, "manufacturinginstructions": 3, "carbonfibreplating": 10, "graphene": 10, "aerogel": 5, "powerregulator": 1}
+    },
+    "combinaison_g4": {
+      "nom_fr": "Combinaison Odyssey — Amélioration Grade 3 vers Grade 4",
+      "alias": ["combinaison g4", "combinaison grade 4", "artemis g4", "maverick g4", "dominator g4"],
+      "materiaux": {"suitschematic": 5, "healthmonitor": 5, "manufacturinginstructions": 5, "carbonfibreplating": 15, "graphene": 15, "aerogel": 10, "powerregulator": 2}
+    },
+    "combinaison_g5": {
+      "nom_fr": "Combinaison Odyssey — Amélioration Grade 4 vers Grade 5",
+      "alias": ["combinaison g5", "combinaison grade 5", "artemis g5", "maverick g5", "dominator g5"],
+      "materiaux": {"suitschematic": 10, "healthmonitor": 10, "manufacturinginstructions": 10, "carbonfibreplating": 25, "graphene": 25, "aerogel": 15, "powerregulator": 3}
+    },
+    "arme_plasma_g2": {
+      "nom_fr": "Arme Plasma (Manticore) — Amélioration Grade 1 vers Grade 2",
+      "alias": ["arme plasma g2", "manticore g2", "tormentor g2", "oppressor g2", "executioner g2", "intimidator g2"],
+      "materiaux": {"weaponschematic": 1, "manufacturinginstructions": 1, "ionisedgas": 5, "electricalfuse": 5}
+    },
+    "arme_plasma_g3": {
+      "nom_fr": "Arme Plasma (Manticore) — Amélioration Grade 2 vers Grade 3",
+      "alias": ["arme plasma g3", "manticore g3", "tormentor g3", "oppressor g3", "executioner g3", "intimidator g3"],
+      "materiaux": {"weaponschematic": 3, "manufacturinginstructions": 3, "ionisedgas": 10, "electricalfuse": 10, "microsupercapacitor": 5, "weaponcomponent": 3}
+    },
+    "arme_plasma_g4": {
+      "nom_fr": "Arme Plasma (Manticore) — Amélioration Grade 3 vers Grade 4",
+      "alias": ["arme plasma g4", "manticore g4", "tormentor g4", "oppressor g4", "executioner g4", "intimidator g4"],
+      "materiaux": {"weaponschematic": 5, "manufacturinginstructions": 5, "ionisedgas": 15, "electricalfuse": 15, "microsupercapacitor": 10, "weaponcomponent": 5}
+    },
+    "arme_plasma_g5": {
+      "nom_fr": "Arme Plasma (Manticore) — Amélioration Grade 4 vers Grade 5",
+      "alias": ["arme plasma g5", "manticore g5", "tormentor g5", "oppressor g5", "executioner g5", "intimidator g5"],
+      "materiaux": {"weaponschematic": 10, "manufacturinginstructions": 10, "ionisedgas": 25, "electricalfuse": 25, "microsupercapacitor": 15, "weaponcomponent": 10}
+    },
+    "mod_vision_nocturne": {
+      "nom_fr": "Mod Combinaison — Vision nocturne (Night Vision)",
+      "alias": ["vision nocturne", "night vision", "mod vision nocturne"],
+      "ingenieurs": ["Oden Geiger (Ankh)", "Terra Velasquez (Shou Xing)"],
+      "materiaux": {"surveillanceequipment": 5, "circuitboard": 10, "electricalwiring": 10, "encryptedmemorychip": 5, "patrolroutes": 5}
+    },
+    "mod_sac_a_dos_agrandi": {
+      "nom_fr": "Mod Combinaison — Sac à dos agrandi (Extra Backpack Capacity)",
+      "alias": ["sac a dos", "sac a dos agrandi", "extra backpack", "capacite sac"],
+      "ingenieurs": ["Jude Navarro (Aurai)", "Kit Fowler (Capoya)"],
+      "materiaux": {"weaponinventory": 10, "chemicalinventory": 10, "memorychip": 10, "titaniumplating": 10}
+    },
+    "mod_batterie_amelioree": {
+      "nom_fr": "Mod Combinaison — Batterie améliorée (Improved Battery Capacity)",
+      "alias": ["batterie amelioree", "capacite batterie", "improved battery"],
+      "ingenieurs": ["Domino Green (Orishis)", "Wellington Beck (Jolapa)"],
+      "materiaux": {"electricalwiring": 10, "microelectrode": 10, "microsupercapacitor": 5, "radioactivitydata": 5}
+    },
+    "mod_silencieux_audio": {
+      "nom_fr": "Mod Arme — Suppression audio / Silencieux (Audio Masking / Noise Suppressor)",
+      "alias": ["silencieux", "suppression audio", "masquage sonore", "noise suppressor", "audio masking"],
+      "ingenieurs": ["Terra Velasquez (Shou Xing)", "Oden Geiger (Ankh)", "Yarden Bond (Bayan)"],
+      "materiaux": {"atmosphericdata": 10, "soundproofing": 10, "microtransformer": 10, "aerogel": 5}
+    }
+  },
+  "traductions_materiaux": {
+    "iron": "Fer",
+    "carbon": "Carbone",
+    "nickel": "Nickel",
+    "phosphorus": "Phosphore",
+    "sulphur": "Soufre",
+    "arsenic": "Arsenic",
+    "chromium": "Chrome",
+    "germanium": "Germanium",
+    "manganese": "Manganèse",
+    "vanadium": "Vanadium",
+    "zinc": "Zinc",
+    "zirconium": "Zirconium",
+    "cadmium": "Cadmium",
+    "mercury": "Mercure",
+    "molybdenum": "Molybdène",
+    "niobium": "Niobium",
+    "tin": "Étain",
+    "tungsten": "Tungstène",
+    "antimony": "Antimoine",
+    "polonium": "Polonium",
+    "ruthenium": "Ruthénium",
+    "selenium": "Sélénium",
+    "technetium": "Technétium",
+    "tellurium": "Tellure",
+    "yttrium": "Yttrium",
+    "disruptedwakeechoes": "Échos de sillage atypiques",
+    "strangewakesolutions": "Solutions de sillage étranges",
+    "eccentrichyperspace": "Trajectoires hyperespace excentriques",
+    "dataminedwake": "Exceptions de sillage (Datamined Wake Exceptions)",
+    "chemicalprocessors": "Processeurs chimiques",
+    "chemicaldistillery": "Distillerie chimique",
+    "chemicalmanipulators": "Manipulateurs chimiques",
+    "mechanicalscrap": "Ferraille mécanique",
+    "mechanicalcomponents": "Composants mécaniques",
+    "mechanicalequipment": "Équipement mécanique",
+    "configurablecomponents": "Composants configurables",
+    "conductivecomponents": "Composants conducteurs",
+    "conductiveceramics": "Céramiques conductrices",
+    "conductivepolymers": "Polymères conducteurs",
+    "pharmaceuticalisolators": "Isolateurs pharmaceutiques",
+    "exquisitefocuscrystals": "Cristaux de focalisation sans défaut",
+    "embeddedfirmware": "Micrologiciel intégré modifié",
+    "crackedindustrialfirmware": "Micrologiciel industriel piraté",
+    "specialisedlegacyfirmware": "Ancien micrologiciel spécialisé",
+    "modifiedconsumerfirmware": "Micrologiciel grand public modifié",
+    "securityfirmwarepatch": "Correctif de micrologiciel de sécurité",
+    "galvanisingalloys": "Alliages de galvanisation",
+    "salvagedalloys": "Alliages récupérés",
+    "phasealloys": "Alliages de phase",
+    "protolightalloys": "Alliages proto-légers",
+    "protoheatradiators": "Radiateurs thermiques prototypes",
+    "wornshieldemitters": "Émetteurs de bouclier usés",
+    "shieldemitters": "Émetteurs de bouclier",
+    "highdensitycomposites": "Composites haute densité",
+    "proprietarycomposites": "Composites brevetés",
+    "heatconductionwiring": "Câblage thermoconducteur",
+    "heatdispersionplate": "Plaque de dispersion thermique",
+    "suitschematic": "Schéma de combinaison",
+    "weaponschematic": "Schéma d'arme",
+    "manufacturinginstructions": "Instructions de fabrication",
+    "healthmonitor": "Moniteur de santé",
+    "carbonfibreplating": "Plaque en fibre de carbone",
+    "graphene": "Graphène",
+    "aerogel": "Aérogel",
+    "powerregulator": "Régulateur de puissance",
+    "ionisedgas": "Gaz ionisé",
+    "electricalfuse": "Fusible électrique",
+    "electricalwiring": "Câblage électrique",
+    "microsupercapacitor": "Micro-supercondensateur",
+    "microelectrode": "Micro-électrode",
+    "microtransformer": "Micro-transformateur",
+    "weaponcomponent": "Composant d'arme",
+    "surveillanceequipment": "Équipement de surveillance",
+    "circuitboard": "Carte de circuit imprimé",
+    "encryptedmemorychip": "Puce mémoire chiffrée",
+    "memorychip": "Puce mémoire",
+    "patrolroutes": "Itinéraires de patrouille",
+    "weaponinventory": "Inventaire d'armes",
+    "chemicalinventory": "Inventaire chimique",
+    "titaniumplating": "Placage en titane",
+    "radioactivitydata": "Données de radioactivité",
+    "atmosphericdata": "Données atmosphériques",
+    "soundproofing": "Matériau insonorisant"
+  }
+}

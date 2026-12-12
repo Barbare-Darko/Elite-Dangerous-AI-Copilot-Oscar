@@ -1,4 +1,4 @@
-"""Paramétreur graphique Windows pour IA_Elite (v19.0 — Autonome sans VoiceAttack, 10 onglets)."""
+"""Paramétreur graphique Windows pour IA_Elite (v19.2 — Autonome, Multi-IA & Manette Xbox, 10 onglets)."""
 
 import copy
 import glob
@@ -43,7 +43,9 @@ from modules.gui_helpers import (
     sauvegarder_commandes_vaisseau,
     sauvegarder_personnalites,
     tester_cle_edsm,
+    tester_cle_gemini,
     tester_cle_openai,
+    tester_fournisseur_compat,
     tester_ollama_local,
     tester_voix_edge_tts,
 )
@@ -56,6 +58,12 @@ from modules.gui_popups import (
     dialogue_choix_sombre,
 )
 from modules.hotas_input import HotasListener
+from modules.tts_engine import (
+    VOIX_PIPER_FR,
+    etat_tts_local,
+    installer_tts_local,
+    synthetiser_et_jouer_apercu_local,
+)
 
 
 def _charger_json_complet(chemin: Path, defaut: dict) -> dict:
@@ -76,7 +84,17 @@ def _charger_json_complet(chemin: Path, defaut: dict) -> dict:
 
 
 class ParametreurIAElite(tk.Tk):
-    """Fenêtre principale du paramétreur graphique IA_Elite (v19.0)."""
+    """Fenêtre principale du paramétreur graphique IA_Elite (v19.2)."""
+
+    _FOURNISSEURS_UI = [
+        ("openai", "OpenAI"),
+        ("gemini", "Google Gemini"),
+        ("ollama", "Ollama (local 0 €)"),
+        ("mistral", "Mistral AI"),
+        ("groq", "Groq"),
+        ("openrouter", "OpenRouter"),
+        ("custom", "Custom (OpenAI)"),
+    ]
 
     def __init__(self):
         super().__init__()
@@ -323,15 +341,36 @@ class ParametreurIAElite(tk.Tk):
 
         # Carte 1 : Clés API & CMDR
         c1 = self._creer_carte(body, "Clés API & Compte Commandant")
+        _bouton(
+            c1.master._header_frame,
+            "⚙ Autres fournisseurs IA (Mistral / Groq / OpenRouter / Ollama)...",
+            self._ouvrir_autres_cles_ia,
+        ).pack(side="right")
+
         self.var_openai = tk.StringVar()
+        self.var_gemini = tk.StringVar()
+        self.var_mistral = tk.StringVar()
+        self.var_groq = tk.StringVar()
+        self.var_openrouter = tk.StringVar()
+        self.var_custom_llm_key = tk.StringVar()
+        self.var_ollama_llm_url = tk.StringVar(value="http://127.0.0.1:11434")
+        self.var_custom_llm_url = tk.StringVar()
         self.var_edsm = tk.StringVar()
         self.var_cmdr = tk.StringVar()
-        for v in (self.var_openai, self.var_edsm, self.var_cmdr):
+        for v in (
+            self.var_openai, self.var_gemini, self.var_mistral, self.var_groq,
+            self.var_openrouter, self.var_custom_llm_key, self.var_ollama_llm_url,
+            self.var_custom_llm_url, self.var_edsm, self.var_cmdr,
+        ):
             v.trace_add("write", lambda *_: self._marquer_modifie(0))
 
         self.lbl_stat_openai = self._ligne_champ_tab1(
-            c1, "Clé API OpenAI *", self.var_openai, secret=True,
-            btn_action=("Tester la clé", self._tester_openai_async)
+            c1, "Clé API OpenAI (Copilote standard / Vision)", self.var_openai, secret=True,
+            btn_action=("Tester OpenAI", self._tester_openai_async)
+        )
+        self.lbl_stat_gemini = self._ligne_champ_tab1(
+            c1, "Clé API Google Gemini (optionnel — Google AI Studio + Recherche Web)", self.var_gemini, secret=True,
+            btn_action=("Tester Gemini", self._tester_gemini_async)
         )
         self.lbl_stat_edsm = self._ligne_champ_tab1(
             c1, "Clé API EDSM (optionnel)", self.var_edsm, secret=True,
@@ -421,6 +460,113 @@ class ParametreurIAElite(tk.Tk):
             ))
         threading.Thread(target=_run, daemon=True).start()
 
+    def _tester_gemini_async(self):
+        cle = self.var_gemini.get().strip()
+        self.lbl_stat_gemini.config(text="Test en cours...", fg=PALETTE["muted"])
+        def _run():
+            ok, msg, modeles = tester_cle_gemini(cle)
+            def _fin():
+                self.lbl_stat_gemini.config(
+                    text=f"● {msg}", fg=PALETTE["success_fg"] if ok else PALETTE["danger_fg"]
+                )
+                if ok and modeles:
+                    ex = self._modeles_par_fournisseur.get("gemini", [])
+                    connus = {c for c, _ in ex}
+                    enrichis = list(ex)
+                    for m in modeles:
+                        if m not in connus:
+                            enrichis.append([m, f"{m}  (détecté sur votre clé Gemini)"])
+                    self._modeles_par_fournisseur["gemini"] = enrichis
+                    self._rafraichir_combos_modeles_llm()
+            self.after(0, _fin)
+        threading.Thread(target=_run, daemon=True).start()
+
+    def _ouvrir_autres_cles_ia(self):
+        """Pop-up sombre pour configurer Mistral, Groq, OpenRouter, Ollama local et serveur Custom."""
+        win = tk.Toplevel(self)
+        win.title("Autres fournisseurs IA (Multi-IA)")
+        win.configure(bg=PALETTE["bg"])
+        win.resizable(False, False)
+        win.transient(self)
+        win.grab_set()
+        activer_barre_titre_sombre(win)
+
+        hdr = tk.Frame(win, bg=PALETTE["sidebar"])
+        hdr.pack(fill="x")
+        tk.Label(
+            hdr, text="Autres fournisseurs IA (optionnels)",
+            bg=PALETTE["sidebar"], fg=PALETTE["accent"], font=("Segoe UI", 12, "bold"),
+        ).pack(anchor="w", padx=16, pady=(10, 2))
+        tk.Label(
+            hdr,
+            text="Les clés sont stockées uniquement dans secrets.json. Ollama local fonctionne à 0 € sur 127.0.0.1.",
+            bg=PALETTE["sidebar"], fg=PALETTE["muted"], font=("Segoe UI", 8),
+        ).pack(anchor="w", padx=16, pady=(0, 8))
+        tk.Frame(win, bg=PALETTE["accent"], height=2).pack(fill="x")
+
+        foot = tk.Frame(win, bg=PALETTE["sidebar"])
+        foot.pack(fill="x", side="bottom")
+        _bouton(foot, "Fermer", win.destroy, accent=True).pack(side="right", padx=14, pady=10)
+
+        body = tk.Frame(win, bg=PALETTE["bg"])
+        body.pack(fill="both", expand=True, padx=16, pady=10)
+
+        def _row_key(titre, var, secret=True, test_fn=None):
+            f_hdr = tk.Frame(body, bg=PALETTE["bg"])
+            f_hdr.pack(fill="x", pady=(6, 1))
+            tk.Label(f_hdr, text=titre, bg=PALETTE["bg"], fg=PALETTE["text"], font=("Segoe UI", 9, "bold")).pack(side="left")
+            st = tk.Label(f_hdr, text="", bg=PALETTE["bg"], fg=PALETTE["muted"], font=("Segoe UI", 8))
+            st.pack(side="right")
+            r = tk.Frame(body, bg=PALETTE["bg"])
+            r.pack(fill="x", pady=(0, 2))
+            e = self._entry(r, var, show="•" if secret else "")
+            e.pack(side="left", fill="x", expand=True, ipady=4, padx=(0, 6))
+            if secret:
+                def _tg(ent=e):
+                    h = ent.cget("show") == "•"
+                    ent.config(show="" if h else "•")
+                    b_o.config(text="Masquer" if h else "Afficher")
+                b_o = _bouton(r, "Afficher", _tg)
+                b_o.pack(side="left", padx=(0, 6))
+            if test_fn:
+                _bouton(r, "Tester", lambda s=st: test_fn(s)).pack(side="right")
+
+        def _test_compat_async(url, var_cle, lbl_st):
+            lbl_st.config(text="Test...", fg=PALETTE["muted"])
+            def _run():
+                ok, msg = tester_fournisseur_compat(url, var_cle.get().strip())
+                win.after(0, lambda: win.winfo_exists() and lbl_st.config(
+                    text=f"● {msg}", fg=PALETTE["success_fg"] if ok else PALETTE["danger_fg"]
+                ))
+            threading.Thread(target=_run, daemon=True).start()
+
+        def _test_ollama_llm_async(lbl_st):
+            lbl_st.config(text="Test...", fg=PALETTE["muted"])
+            def _run():
+                ok, msg, mods = tester_ollama_local(self.var_ollama_llm_url.get().strip())
+                def _fin():
+                    if not win.winfo_exists():
+                        return
+                    lbl_st.config(text=f"● {msg}", fg=PALETTE["success_fg"] if ok else PALETTE["danger_fg"])
+                    if ok and mods:
+                        self._modeles_par_fournisseur["ollama"] = [[m, f"{m}  (installé sur Ollama local)"] for m in mods]
+                        self._rafraichir_combos_modeles_llm()
+                win.after(0, _fin)
+            threading.Thread(target=_run, daemon=True).start()
+
+        _row_key("Clé API Mistral AI", self.var_mistral, True, lambda s: _test_compat_async("https://api.mistral.ai/v1", self.var_mistral, s))
+        _row_key("Clé API Groq", self.var_groq, True, lambda s: _test_compat_async("https://api.groq.com/openai/v1", self.var_groq, s))
+        _row_key("Clé API OpenRouter", self.var_openrouter, True, lambda s: _test_compat_async("https://openrouter.ai/api/v1", self.var_openrouter, s))
+        _row_key("URL Ollama local (127.0.0.1 uniquement)", self.var_ollama_llm_url, False, _test_ollama_llm_async)
+        _row_key("URL Serveur Custom compatible OpenAI (ex: https://.../v1)", self.var_custom_llm_url, False)
+        _row_key("Clé API Serveur Custom (optionnel)", self.var_custom_llm_key, True, lambda s: _test_compat_async(self.var_custom_llm_url.get().strip(), self.var_custom_llm_key, s))
+
+        win.update_idletasks()
+        w, h = 640, 480
+        x = self.winfo_rootx() + max(20, (self.winfo_width() - w) // 2)
+        y = self.winfo_rooty() + max(20, (self.winfo_height() - h) // 2)
+        win.geometry(f"{w}x{h}+{x}+{y}")
+
     def _tester_edsm_async(self):
         cle = self.var_edsm.get().strip()
         cmdr = self.var_cmdr.get().strip()
@@ -502,50 +648,93 @@ class ParametreurIAElite(tk.Tk):
         self.txt_perso.pack(fill="x", pady=(4, 6))
         self.txt_perso.bind("<KeyRelease>", lambda _e: self._marquer_modifie(1))
 
-        # Modèle LLM Copilote standard (vol quotidien)
+        # Modèle LLM Copilote standard (vol quotidien — Multi-IA)
         self._llm_map = self.i18n.get("modeles_openai_cerveau", [
-            ["gpt-4o-mini", "gpt-4o-mini  (ultra-économe, rapide — ~0,15 $/1M)"],
-            ["gpt-4.1-mini", "gpt-4.1-mini  (recommandé — malin & rapide — ~0,40 $/1M)"],
-            ["gpt-4.1", "gpt-4.1  (expert tactique & science — ~2,00 $/1M)"],
-            ["gpt-5-mini", "gpt-5-mini  (raisonnement avancé — ~0,25 $/1M)"],
-            ["gpt-5", "gpt-5  (raisonnement maximal — ~1,25 $/1M)"],
+            ["gpt-4o-mini", "gpt-4o-mini  (recommandé — rapide & ultra-économe — ~100-200 h / 1 €)"],
+            ["gpt-4.1-mini", "gpt-4.1-mini  (malin, un peu plus lent — ~30-40 h / 1 €)"],
+            ["gpt-4.1", "gpt-4.1  (expert tactique & science — ~6-10 h / 1 €)"],
+            ["gpt-5-mini", "gpt-5-mini  (raisonnement avancé — ~45-60 h / 1 €)"],
+            ["gpt-5", "gpt-5  (raisonnement maximal — ~8-12 h / 1 €)"],
         ])
+        self._modeles_par_fournisseur = copy.deepcopy(self.i18n.get("modeles_par_fournisseur", {
+            "openai": self._llm_map,
+            "gemini": [["gemini-3.5-flash-lite", "gemini-3.5-flash-lite  (rapide & économe)"], ["gemini-3.8-flash", "gemini-3.8-flash  (expert)"]],
+            "ollama": [["qwen2.5:7b", "qwen2.5:7b  (local 0 €)"]],
+            "mistral": [["mistral-small-latest", "mistral-small-latest"]],
+            "groq": [["llama-3.1-8b-instant", "llama-3.1-8b-instant"]],
+            "openrouter": [["openai/gpt-4o-mini", "openai/gpt-4o-mini"]],
+            "custom": [["gpt-4o-mini", "gpt-4o-mini"]],
+        }))
         llm_std_row = tk.Frame(c1, bg=PALETTE["card"])
         llm_std_row.pack(fill="x", pady=(0, 4))
         tk.Label(
-            llm_std_row, text="Modèle LLM (Copilote standard)",
+            llm_std_row, text="Cerveau IA standard :",
             bg=PALETTE["card"], fg=PALETTE["text"], font=("Segoe UI", 9, "bold"),
-        ).pack(side="left", padx=(0, 10))
-        self.var_llm_std_label = tk.StringVar()
-        cb_std = ttk.Combobox(
-            llm_std_row, textvariable=self.var_llm_std_label,
-            values=[lbl for _, lbl in self._llm_map], style="Dark.TCombobox",
+        ).pack(side="left", padx=(0, 8))
+        self.var_fourn_std_label = tk.StringVar(value="OpenAI")
+        self.cb_fourn_std = ttk.Combobox(
+            llm_std_row, textvariable=self.var_fourn_std_label,
+            values=[lbl for _, lbl in self._FOURNISSEURS_UI],
+            state="readonly", width=18, style="Dark.TCombobox",
         )
-        cb_std.pack(side="left", fill="x", expand=True, ipady=2)
-        cb_std.bind("<<ComboboxSelected>>", lambda _e: self._marquer_modifie(1))
+        self.cb_fourn_std.pack(side="left", padx=(0, 8), ipady=2)
+        self.cb_fourn_std.bind("<<ComboboxSelected>>", lambda _e: self._sur_changement_fournisseur("std"))
+
+        self.var_llm_std_label = tk.StringVar()
+        self.cb_llm_std = ttk.Combobox(
+            llm_std_row, textvariable=self.var_llm_std_label,
+            values=[lbl for _, lbl in self._modeles_par_fournisseur.get("openai", self._llm_map)],
+            style="Dark.TCombobox",
+        )
+        self.cb_llm_std.pack(side="left", fill="x", expand=True, ipady=2)
+        self.cb_llm_std.bind("<<ComboboxSelected>>", lambda _e: self._marquer_modifie(1))
         self.var_llm_std_label.trace_add("write", lambda *_: self._marquer_modifie(1))
 
         tk.Label(
             c1,
-            text="(i) Les ordres cockpit directs sont exécutés localement (0 jeton). Pour un second modèle plus évolué + prompt dédié, voir l'onglet 10 « IA évoluée ».",
+            text="(i) Ordres cockpit directs à 0 jeton. Choisissez OpenAI, Gemini, Ollama (local 0 €)... Pour un 2e cerveau + Recherche Web, voir l'onglet 10.",
             bg=PALETTE["card"], fg=PALETTE["muted"], font=("Segoe UI", 8)
         ).pack(anchor="w")
 
-        # Carte 2 : Voix francophone Edge-TTS
-        c2 = self._creer_carte(body, "Voix de synthèse francophone (Microsoft Edge-TTS)")
-        tk.Label(c2, text="Voix neurale francophone (FR / CA / BE / CH)", bg=PALETTE["card"], fg=PALETTE["text"], font=("Segoe UI", 9, "bold")).pack(anchor="w")
-        v_row = tk.Frame(c2, bg=PALETTE["card"])
-        v_row.pack(fill="x", pady=(2, 10))
+        # Carte 2 : Voix francophone (Choix Microsoft Edge-TTS Cloud OU Piper TTS 100 % Local)
+        c2 = self._creer_carte(body, "Voix de synthèse francophone (Edge-TTS Cloud ou Piper Local)")
+        self.var_tts_moteur = tk.StringVar(value="edge")
         self._voix_map = self.i18n.get("voix_fr", [["fr-FR-HenriNeural", "fr-FR-HenriNeural (Homme — France)"]])
+        self._voix_locales_map = [[k, meta["label"]] for k, meta in VOIX_PIPER_FR.items()]
+        self._voix_edge_sel = "fr-FR-HenriNeural"
+        self._voix_locale_sel = "fr_FR-tom-medium"
+
+        r_mot = tk.Frame(c2, bg=PALETTE["card"])
+        r_mot.pack(fill="x", pady=(0, 6))
+        tk.Label(r_mot, text="Moteur vocal :", bg=PALETTE["card"], fg=PALETTE["text"], font=("Segoe UI", 9, "bold")).pack(side="left", padx=(0, 10))
+        tk.Radiobutton(
+            r_mot, text="Microsoft Edge-TTS (Cloud, gratuit)", value="edge", variable=self.var_tts_moteur,
+            command=self._sur_changement_moteur_tts,
+            bg=PALETTE["card"], fg=PALETTE["text"], selectcolor=PALETTE["input"], activebackground=PALETTE["card"], font=("Segoe UI", 9),
+        ).pack(side="left", padx=(0, 14))
+        tk.Radiobutton(
+            r_mot, text="Piper TTS Local (Hors-ligne, < 150 ms, 0 VRAM)", value="local", variable=self.var_tts_moteur,
+            command=self._sur_changement_moteur_tts,
+            bg=PALETTE["card"], fg="#4CE08A", selectcolor=PALETTE["input"], activebackground=PALETTE["card"], font=("Segoe UI", 9, "bold"),
+        ).pack(side="left")
+
+        v_row = tk.Frame(c2, bg=PALETTE["card"])
+        v_row.pack(fill="x", pady=(0, 4))
         self.var_voix_label = tk.StringVar()
         self.cb_voix = ttk.Combobox(
             v_row, textvariable=self.var_voix_label,
             values=[lbl for _, lbl in self._voix_map], style="Dark.TCombobox"
         )
         self.cb_voix.pack(side="left", fill="x", expand=True, padx=(0, 8), ipady=3)
-        self.cb_voix.bind("<<ComboboxSelected>>", lambda _e: self._marquer_modifie(1))
+        self.cb_voix.bind("<<ComboboxSelected>>", self._sur_selection_voix_tts)
+        self.btn_dl_tts_local = _bouton(v_row, "⬇ Installer voix locale", self._installer_tts_local_async)
         self.btn_test_voix = _bouton(v_row, "> Tester la voix", self._tester_voix, accent=True)
         self.btn_test_voix.pack(side="right")
+
+        self.lbl_stat_tts_local = tk.Label(
+            c2, text="", bg=PALETTE["card"], fg=PALETTE["muted"], font=("Segoe UI", 8), anchor="w",
+        )
+        self.lbl_stat_tts_local.pack(fill="x", pady=(0, 4))
 
         vit_hdr = tk.Frame(c2, bg=PALETTE["card"])
         vit_hdr.pack(fill="x")
@@ -631,12 +820,85 @@ class ParametreurIAElite(tk.Tk):
             self._rafraichir_combo_profils(select_nom=self.profils_perso[0]["nom"])
             self._on_select_profil_perso()
 
-    def _extraire_code_voix(self) -> str:
+    def _extraire_code_voix(self, moteur: str | None = None) -> str:
+        mot = (moteur or self.var_tts_moteur.get() or "edge").strip().lower()
         val = self.var_voix_label.get().strip()
-        for code, lbl in self._voix_map:
+        table = self._voix_locales_map if mot == "local" else self._voix_map
+        for code, lbl in table:
             if val == lbl or val == code:
                 return code
-        return val.split()[0] if val else "fr-FR-HenriNeural"
+        if val:
+            return val.split()[0]
+        return "fr_FR-tom-medium" if mot == "local" else "fr-FR-HenriNeural"
+
+    def _sur_selection_voix_tts(self, _evt=None):
+        mot = self.var_tts_moteur.get()
+        code = self._extraire_code_voix(mot)
+        if mot == "local":
+            self._voix_locale_sel = code
+        else:
+            self._voix_edge_sel = code
+        self._maj_etat_tts_ui()
+        self._marquer_modifie(1)
+
+    def _sur_changement_moteur_tts(self):
+        mot = self.var_tts_moteur.get()
+        table = self._voix_locales_map if mot == "local" else self._voix_map
+        cible = self._voix_locale_sel if mot == "local" else self._voix_edge_sel
+        self.cb_voix.config(values=[lbl for _, lbl in table])
+        self.var_voix_label.set(next((lbl for c, lbl in table if c == cible), table[0][1]))
+        self._maj_etat_tts_ui()
+        self._marquer_modifie(1)
+
+    def _maj_etat_tts_ui(self):
+        mot = self.var_tts_moteur.get()
+        if mot == "local":
+            vid = self._extraire_code_voix("local")
+            st = etat_tts_local(vid)
+            if st["pret"]:
+                self.btn_dl_tts_local.pack_forget()
+                self.lbl_stat_tts_local.config(
+                    text=f"● Piper TTS local prêt ({vid}) — synthèse hors-ligne < 150 ms, 0 VRAM.",
+                    fg=PALETTE["success_fg"],
+                )
+            else:
+                self.btn_dl_tts_local.pack(side="right", padx=(0, 6))
+                manque = "moteur Piper (21 Mo) + voix (~60 Mo)" if not st["moteur_ok"] else f"voix {vid} (~60 Mo)"
+                self.lbl_stat_tts_local.config(
+                    text=f"⚠ À télécharger une seule fois : {manque} (repli auto sur Edge-TTS en attendant).",
+                    fg=PALETTE["warn_fg"],
+                )
+        else:
+            self.btn_dl_tts_local.pack_forget()
+            self.lbl_stat_tts_local.config(
+                text="(i) Voix Microsoft Edge-TTS via Internet. Passez sur « Piper TTS Local » pour supprimer les délais serveur.",
+                fg=PALETTE["muted"],
+            )
+
+    def _installer_tts_local_async(self):
+        vid = self._extraire_code_voix("local")
+        self.btn_dl_tts_local.config(state="disabled", text="Téléchargement...")
+        self.btn_test_voix.config(state="disabled")
+        self.lbl_stat_tts_local.config(text="Préparation du téléchargement Piper...", fg="#7EC8FF")
+
+        def _on_st(msg):
+            self.after(0, lambda m=msg: self.winfo_exists() and self.lbl_stat_tts_local.config(text=f"⏳ {m}", fg="#7EC8FF"))
+
+        def _run():
+            ok, msg = installer_tts_local(vid, on_status=_on_st)
+            def _fin():
+                if not self.winfo_exists():
+                    return
+                self.btn_dl_tts_local.config(state="normal", text="⬇ Installer voix locale")
+                self.btn_test_voix.config(state="normal")
+                self._maj_etat_tts_ui()
+                if ok:
+                    self.lbl_stat_tts_local.config(text=f"● {msg} Cliquez sur « Tester la voix » !", fg=PALETTE["success_fg"])
+                else:
+                    self.lbl_stat_tts_local.config(text=f"⛔ {msg}", fg=PALETTE["danger_fg"])
+            self.after(0, _fin)
+
+        threading.Thread(target=_run, daemon=True).start()
 
     def _on_vitesse_change(self, val):
         n = int(float(val))
@@ -644,12 +906,45 @@ class ParametreurIAElite(tk.Tk):
         self._marquer_modifie(1)
 
     def _tester_voix(self):
-        voix = self._extraire_code_voix()
+        mot = self.var_tts_moteur.get()
         vitesse = f"{self.var_vitesse_num.get():+d}%"
         nom_ia = self.var_nom_ia.get().strip() or "Oscar"
+        if mot == "local":
+            vid = self._extraire_code_voix("local")
+            if not etat_tts_local(vid)["pret"]:
+                self._installer_tts_local_async()
+                return
+            self.btn_test_voix.config(state="disabled", text="Synthèse locale...")
+            phrase = f"Systèmes en ligne, Commandant. {nom_ia} vous parle désormais en synthèse vocale locale ultra-rapide."
+            def _run_loc():
+                try:
+                    ok, msg = synthetiser_et_jouer_apercu_local(vid, vitesse, phrase)
+                except Exception as e:
+                    ok, msg = False, str(e)
+                def _fin_loc():
+                    if not self.winfo_exists():
+                        return
+                    self.btn_test_voix.config(state="normal", text="> Tester la voix")
+                    if ok:
+                        self.lbl_stat_tts_local.config(text=f"● {msg} ({vid})", fg=PALETTE["success_fg"])
+                    else:
+                        dialogue_choix_sombre(
+                            self,
+                            titre="Aperçu vocal local",
+                            entete="⚠ Synthèse locale interrompue",
+                            message=msg,
+                            boutons=[("ok", "OK", "accent")],
+                            couleur_entete="#FFC857",
+                            largeur=480,
+                        )
+                self.after(0, _fin_loc)
+            threading.Thread(target=_run_loc, daemon=True).start()
+            return
+
+        voix = self._extraire_code_voix("edge")
         self.btn_test_voix.config(state="disabled", text="Génération audio...")
         def _fin(ok, msg):
-            self.after(0, lambda: self.btn_test_voix.config(state="normal", text="> Tester la voix"))
+            self.after(0, lambda: self.winfo_exists() and self.btn_test_voix.config(state="normal", text="> Tester la voix"))
             if not ok:
                 self.after(0, lambda: messagebox.showwarning("Aperçu vocal", msg, parent=self))
         tester_voix_edge_tts(voix, vitesse, nom_ia, on_done=_fin)
@@ -662,35 +957,61 @@ class ParametreurIAElite(tk.Tk):
 
         c1 = self._creer_carte(body, "Déclenchement micro (Push-To-Talk HOTAS)")
 
-        # 1. Bouton HOTAS natif (DirectInput 8)
+        # 1. Boutons HOTAS / Manette Xbox natifs (DirectInput 8 + XInput)
         self.var_ptt_hotas_actif = tk.BooleanVar(value=True)
         self.var_ptt_hotas_dev = tk.StringVar()
         self.var_ptt_hotas_key = tk.StringVar()
         self.var_ptt_hotas_mod_dev = tk.StringVar()
         self.var_ptt_hotas_mod_key = tk.StringVar()
+        self.var_ptt_hotas_dev2 = tk.StringVar()
+        self.var_ptt_hotas_key2 = tk.StringVar()
+        self.var_ptt_hotas_mod_dev2 = tk.StringVar()
+        self.var_ptt_hotas_mod_key2 = tk.StringVar()
         self.var_ptt_mode = tk.StringVar(value="hold")
         self.var_ptt_ml_actif = tk.BooleanVar(value=False)
 
         for v in (self.var_ptt_hotas_actif, self.var_ptt_hotas_dev, self.var_ptt_hotas_key,
-                  self.var_ptt_hotas_mod_dev, self.var_ptt_hotas_mod_key, self.var_ptt_mode, self.var_ptt_ml_actif):
+                  self.var_ptt_hotas_mod_dev, self.var_ptt_hotas_mod_key,
+                  self.var_ptt_hotas_dev2, self.var_ptt_hotas_key2,
+                  self.var_ptt_hotas_mod_dev2, self.var_ptt_hotas_mod_key2,
+                  self.var_ptt_mode, self.var_ptt_ml_actif):
             v.trace_add("write", lambda *_: self._marquer_modifie(2))
 
         tk.Checkbutton(
-            c1, text="Activer le bouton Push-To-Talk natif sur mon HOTAS / Joystick / Manette (recommandé)",
+            c1, text="Activer le Push-To-Talk natif sur HOTAS / Joystick / Manette Xbox (recommandé)",
             variable=self.var_ptt_hotas_actif, bg=PALETTE["card"], fg=PALETTE["text"],
             selectcolor=PALETTE["input"], activebackground=PALETTE["card"], font=("Segoe UI", 9, "bold"),
         ).pack(anchor="w", pady=(0, 6))
 
         r_hotas = tk.Frame(c1, bg=PALETTE["card"])
-        r_hotas.pack(fill="x", pady=(0, 6))
+        r_hotas.pack(fill="x", pady=(0, 4))
+        tk.Label(
+            r_hotas, text="Principal :", bg=PALETTE["card"], fg=PALETTE["muted"],
+            font=("Segoe UI", 9, "bold"), width=11, anchor="w",
+        ).pack(side="left")
         self.lbl_ptt_hotas = tk.Label(
             r_hotas, text="Aucun bouton HOTAS configuré", bg="#0F1319", fg="#7EC8FF",
-            font=("Consolas", 10, "bold"), padx=12, pady=6, anchor="w", width=38,
+            font=("Consolas", 9, "bold"), padx=10, pady=5, anchor="w", width=41,
         )
         self.lbl_ptt_hotas.pack(side="left", padx=(0, 8))
-        self.btn_cap_hotas = _bouton(r_hotas, "● Capturer bouton HOTAS...", self._capturer_ptt_hotas, accent=True)
+        self.btn_cap_hotas = _bouton(r_hotas, "● Capturer...", lambda: self._capturer_ptt_hotas(1), accent=True)
         self.btn_cap_hotas.pack(side="left", padx=(0, 6))
-        _bouton(r_hotas, "Effacer", self._effacer_ptt_hotas, danger=True).pack(side="left")
+        _bouton(r_hotas, "Effacer", lambda: self._effacer_ptt_hotas(1), danger=True).pack(side="left")
+
+        r_hotas2 = tk.Frame(c1, bg=PALETTE["card"])
+        r_hotas2.pack(fill="x", pady=(0, 6))
+        tk.Label(
+            r_hotas2, text="Alternatif :", bg=PALETTE["card"], fg=PALETTE["muted"],
+            font=("Segoe UI", 9, "bold"), width=11, anchor="w",
+        ).pack(side="left")
+        self.lbl_ptt_hotas2 = tk.Label(
+            r_hotas2, text="Optionnel (ex : Manette Xbox à pied)", bg="#0F1319", fg=PALETTE["muted"],
+            font=("Consolas", 9, "bold"), padx=10, pady=5, anchor="w", width=41,
+        )
+        self.lbl_ptt_hotas2.pack(side="left", padx=(0, 8))
+        self.btn_cap_hotas2 = _bouton(r_hotas2, "● Capturer...", lambda: self._capturer_ptt_hotas(2), accent=True)
+        self.btn_cap_hotas2.pack(side="left", padx=(0, 6))
+        _bouton(r_hotas2, "Effacer", lambda: self._effacer_ptt_hotas(2), danger=True).pack(side="left")
 
         # 2. Mode Maintien vs Bascule (Toggle)
         r_mode = tk.Frame(c1, bg=PALETTE["card"])
@@ -780,28 +1101,38 @@ class ParametreurIAElite(tk.Tk):
             lbl_s.pack(side="right", padx=(8, 0))
 
     def _maj_label_ptt_hotas(self):
-        dev = self.var_ptt_hotas_dev.get().strip()
-        key = self.var_ptt_hotas_key.get().strip()
-        if not key:
-            self.lbl_ptt_hotas.config(text="Aucun bouton HOTAS configuré", fg=PALETTE["muted"])
-            return
         labels = charger_hotas_labels(FICHIER_HOTAS_LABELS)
-        hum = traduire_bouton_humain(dev or "HOTAS", key, labels)
-        mod_k = self.var_ptt_hotas_mod_key.get().strip()
-        if mod_k:
-            mod_d = self.var_ptt_hotas_mod_dev.get().strip() or dev
-            hum = f"{traduire_bouton_humain(mod_d, mod_k, labels)} + {hum}"
-        self.lbl_ptt_hotas.config(text=f"{hum}  ({dev}:{key})", fg="#4CE08A")
+        for lbl_w, v_dev, v_key, v_mdev, v_mkey, vide_txt in (
+            (self.lbl_ptt_hotas, self.var_ptt_hotas_dev, self.var_ptt_hotas_key,
+             self.var_ptt_hotas_mod_dev, self.var_ptt_hotas_mod_key, "Aucun bouton HOTAS configuré"),
+            (self.lbl_ptt_hotas2, self.var_ptt_hotas_dev2, self.var_ptt_hotas_key2,
+             self.var_ptt_hotas_mod_dev2, self.var_ptt_hotas_mod_key2, "Optionnel (ex : Manette Xbox à pied)"),
+        ):
+            dev = v_dev.get().strip()
+            key = v_key.get().strip()
+            if not key:
+                lbl_w.config(text=vide_txt, fg=PALETTE["muted"])
+                continue
+            hum = traduire_bouton_humain(dev or "HOTAS", key, labels)
+            mod_k = v_mkey.get().strip()
+            if mod_k:
+                mod_d = v_mdev.get().strip() or dev
+                hum = f"{traduire_bouton_humain(mod_d, mod_k, labels)} + {hum}"
+            lbl_w.config(text=f"{hum}  ({dev}:{key})", fg="#4CE08A")
 
-    def _capturer_ptt_hotas(self):
-        self.btn_cap_hotas.config(text="⏳ Appuyez sur votre bouton HOTAS (10s)...", state="disabled")
+    def _capturer_ptt_hotas(self, slot: int = 1):
+        btn_cible = self.btn_cap_hotas if slot == 1 else self.btn_cap_hotas2
+        btn_autre = self.btn_cap_hotas2 if slot == 1 else self.btn_cap_hotas
+        btn_cible.config(text="⏳ Appuyez (10s)...", state="disabled")
+        btn_autre.config(state="disabled")
         def _tache():
             hl = HotasListener()
             hl.demarrer()
-            ev = hl.capturer_prochain_bouton(timeout_s=10.0)
+            ev = hl.capturer_prochain_bouton(timeout_s=10.0, inclure_axes=True)
             hl.arreter()
             def _fin():
-                self.btn_cap_hotas.config(text="● Capturer bouton HOTAS...", state="normal")
+                btn_cible.config(text="● Capturer...", state="normal")
+                btn_autre.config(state="normal")
                 if ev is None:
                     messagebox.showinfo("Capture HOTAS", "Aucun appui détecté dans le délai imparti.", parent=self)
                     return
@@ -881,19 +1212,31 @@ class ParametreurIAElite(tk.Tk):
                             )
 
                 self.var_ptt_hotas_actif.set(True)
-                self.var_ptt_hotas_dev.set(ev.device_ed)
-                self.var_ptt_hotas_key.set(ev.key_ed)
-                self.var_ptt_hotas_mod_dev.set("")
-                self.var_ptt_hotas_mod_key.set("")
+                if slot == 1:
+                    self.var_ptt_hotas_dev.set(ev.device_ed)
+                    self.var_ptt_hotas_key.set(ev.key_ed)
+                    self.var_ptt_hotas_mod_dev.set("")
+                    self.var_ptt_hotas_mod_key.set("")
+                else:
+                    self.var_ptt_hotas_dev2.set(ev.device_ed)
+                    self.var_ptt_hotas_key2.set(ev.key_ed)
+                    self.var_ptt_hotas_mod_dev2.set("")
+                    self.var_ptt_hotas_mod_key2.set("")
                 self._maj_label_ptt_hotas()
             self.after(0, _fin)
         threading.Thread(target=_tache, daemon=True).start()
 
-    def _effacer_ptt_hotas(self):
-        self.var_ptt_hotas_dev.set("")
-        self.var_ptt_hotas_key.set("")
-        self.var_ptt_hotas_mod_dev.set("")
-        self.var_ptt_hotas_mod_key.set("")
+    def _effacer_ptt_hotas(self, slot: int = 1):
+        if slot == 1:
+            self.var_ptt_hotas_dev.set("")
+            self.var_ptt_hotas_key.set("")
+            self.var_ptt_hotas_mod_dev.set("")
+            self.var_ptt_hotas_mod_key.set("")
+        else:
+            self.var_ptt_hotas_dev2.set("")
+            self.var_ptt_hotas_key2.set("")
+            self.var_ptt_hotas_mod_dev2.set("")
+            self.var_ptt_hotas_mod_key2.set("")
         self._maj_label_ptt_hotas()
 
     def _capturer_ptt(self):
@@ -1940,7 +2283,20 @@ class ParametreurIAElite(tk.Tk):
 
     def _ouvrir_editeur_binds_v19(self):
         from binds_editor_gui import BindsEditorWindow
-        win = BindsEditorWindow(parent=self)
+        ptt_live = {
+            "hotas_actif": bool(self.var_ptt_hotas_actif.get()),
+            "hotas_device": self.var_ptt_hotas_dev.get().strip(),
+            "hotas_key": self.var_ptt_hotas_key.get().strip(),
+            "hotas_modifier_device": self.var_ptt_hotas_mod_dev.get().strip(),
+            "hotas_modifier_key": self.var_ptt_hotas_mod_key.get().strip(),
+            "hotas_device_2": self.var_ptt_hotas_dev2.get().strip(),
+            "hotas_key_2": self.var_ptt_hotas_key2.get().strip(),
+            "hotas_modifier_device_2": self.var_ptt_hotas_mod_dev2.get().strip(),
+            "hotas_modifier_key_2": self.var_ptt_hotas_mod_key2.get().strip(),
+            "mode": self.var_ptt_mode.get().strip() or "hold",
+            "clavier_secours": self.var_ptt.get().strip() or "ctrl+shift+f9",
+        }
+        win = BindsEditorWindow(parent=self, ptt_config_override=ptt_live)
         self.wait_window(win)
         self._rafraichir_tab9()
         self._maj_label_ptt_hotas()
@@ -1963,6 +2319,10 @@ class ParametreurIAElite(tk.Tk):
             "hotas_key": self.var_ptt_hotas_key.get().strip(),
             "hotas_modifier_device": self.var_ptt_hotas_mod_dev.get().strip(),
             "hotas_modifier_key": self.var_ptt_hotas_mod_key.get().strip(),
+            "hotas_device_2": self.var_ptt_hotas_dev2.get().strip(),
+            "hotas_key_2": self.var_ptt_hotas_key2.get().strip(),
+            "hotas_modifier_device_2": self.var_ptt_hotas_mod_dev2.get().strip(),
+            "hotas_modifier_key_2": self.var_ptt_hotas_mod_key2.get().strip(),
             "mode": self.var_ptt_mode.get().strip() or "hold",
             "clavier_secours": self.var_ptt.get().strip() or "ctrl+shift+f9",
         }
@@ -2008,81 +2368,183 @@ class ParametreurIAElite(tk.Tk):
             pass
 
     # ==========================================================================
-    # ONGLET 10 — IA ÉVOLUÉE (MODE SCIENTIFIQUE & CONSEILLER)
+    # ONGLET 10 — IA ÉVOLUÉE (MODE SCIENTIFIQUE, MULTI-IA, WEB & CONTEXTE EXTERNE)
     # ==========================================================================
+    def _code_fournisseur(self, label_ou_code: str) -> str:
+        v = str(label_ou_code or "").strip()
+        for code, lbl in self._FOURNISSEURS_UI:
+            if v == lbl or v.lower() == code:
+                return code
+        return "openai"
+
+    def _label_fournisseur(self, code: str) -> str:
+        c = str(code or "openai").strip().lower()
+        for k, lbl in self._FOURNISSEURS_UI:
+            if k == c:
+                return lbl
+        return "OpenAI"
+
+    def _rafraichir_combos_modeles_llm(self):
+        """Met à jour les listes déroulantes de modèles selon le fournisseur choisi (Onglet 2 & Onglet 10)."""
+        f_std = self._code_fournisseur(self.var_fourn_std_label.get())
+        mods_std = self._modeles_par_fournisseur.get(f_std) or self._llm_map
+        if hasattr(self, "cb_llm_std"):
+            self.cb_llm_std.config(values=[lbl for _, lbl in mods_std])
+        f_sci = self._code_fournisseur(self.var_fourn_sci_label.get()) if hasattr(self, "var_fourn_sci_label") else "openai"
+        mods_sci = self._modeles_par_fournisseur.get(f_sci) or self._llm_map
+        if hasattr(self, "cb_llm_sci"):
+            self.cb_llm_sci.config(values=[lbl for _, lbl in mods_sci])
+        self._maj_info_web_sci()
+
+    def _sur_changement_fournisseur(self, cible: str):
+        is_std = cible == "std"
+        f_code = self._code_fournisseur(self.var_fourn_std_label.get() if is_std else self.var_fourn_sci_label.get())
+        mods = self._modeles_par_fournisseur.get(f_code) or self._llm_map
+        cb = self.cb_llm_std if is_std else self.cb_llm_sci
+        var_m = self.var_llm_std_label if is_std else self.var_llm_sci_label
+        cb.config(values=[lbl for _, lbl in mods])
+        if mods:
+            # Choisir le modèle par défaut du fournisseur (dernier/expert pour scientifique si plusieurs)
+            idx_def = 0 if is_std else min(len(mods) - 1, 2 if f_code == "gemini" else (3 if f_code == "openai" else len(mods) - 1))
+            var_m.set(mods[idx_def][1])
+        self._marquer_modifie(1 if is_std else 9)
+        if not is_std:
+            self._maj_info_web_sci()
+
+    def _maj_info_web_sci(self):
+        if not hasattr(self, "lbl_web_sci_info"):
+            return
+        f_sci = self._code_fournisseur(self.var_fourn_sci_label.get())
+        if f_sci == "gemini":
+            self.lbl_web_sci_info.config(
+                text="✓ Google Search Grounding natif (5 000 requêtes/mois gratuites sur API Niveau 1, +1 à 3 s si recherche Web).",
+                fg=PALETTE["success_fg"],
+            )
+        elif f_sci == "openai":
+            self.lbl_web_sci_info.config(
+                text="✓ OpenAI Web Search natif (API Responses, ~0,01 $ / recherche déclenchée, +1 à 3 s si recherche Web).",
+                fg="#7EC8FF",
+            )
+        else:
+            self.lbl_web_sci_info.config(
+                text="⚠ Recherche Web native disponible uniquement avec Google Gemini ou OpenAI.",
+                fg=PALETTE["warn_fg"],
+            )
+
+    def _ajouter_fichier_contexte_externe(self):
+        chemins = filedialog.askopenfilenames(
+            title="Sélectionnez un ou plusieurs fichiers de contexte (.md / .txt, lecture seule)",
+            filetypes=[("Markdown / Texte", "*.md *.txt"), ("Tous les fichiers", "*.*")],
+            parent=self,
+        )
+        if not chemins:
+            return
+        existants = [x.strip() for x in self.var_ctx_ext_fichiers.get().split(";") if x.strip()]
+        for ch in chemins:
+            ch_norm = str(Path(ch))
+            if ch_norm not in existants:
+                existants.append(ch_norm)
+        self.var_ctx_ext_fichiers.set(" ; ".join(existants))
+        self.var_ctx_ext_actif.set(True)
+        self._marquer_modifie(9)
+
     def _build_tab10_ia_evoluee(self):
         body = self._creer_page("tab10")
 
-        # Carte 1 : Modèle LLM Scientifique / Conseiller
-        c1 = self._creer_carte(body, "Modèle LLM — Copilote scientifique / conseiller")
+        # Carte 1 : Modèle LLM Scientifique / Conseiller (Multi-IA) & Recherche Web temps réel
+        c1 = self._creer_carte(body, "Cerveau IA évolué (Mode Scientifique / Conseiller) & Recherche Web")
+        row_sci = tk.Frame(c1, bg=PALETTE["card"])
+        row_sci.pack(fill="x", pady=(0, 6))
         tk.Label(
-            c1,
-            text="Modèle OpenAI utilisé uniquement lorsque vous activez le Mode Scientifique / Conseiller à la voix",
+            row_sci, text="Fournisseur / Modèle :",
             bg=PALETTE["card"], fg=PALETTE["text"], font=("Segoe UI", 9, "bold"),
-        ).pack(anchor="w")
-        self.var_llm_sci_label = tk.StringVar()
-        cb_sci = ttk.Combobox(
-            c1, textvariable=self.var_llm_sci_label,
-            values=[lbl for _, lbl in self._llm_map], style="Dark.TCombobox",
+        ).pack(side="left", padx=(0, 8))
+        self.var_fourn_sci_label = tk.StringVar(value="OpenAI")
+        self.cb_fourn_sci = ttk.Combobox(
+            row_sci, textvariable=self.var_fourn_sci_label,
+            values=[lbl for _, lbl in self._FOURNISSEURS_UI],
+            state="readonly", width=18, style="Dark.TCombobox",
         )
-        cb_sci.pack(fill="x", pady=(4, 6), ipady=3)
-        cb_sci.bind("<<ComboboxSelected>>", lambda _e: self._marquer_modifie(9))
+        self.cb_fourn_sci.pack(side="left", padx=(0, 8), ipady=2)
+        self.cb_fourn_sci.bind("<<ComboboxSelected>>", lambda _e: self._sur_changement_fournisseur("sci"))
+
+        self.var_llm_sci_label = tk.StringVar()
+        self.cb_llm_sci = ttk.Combobox(
+            row_sci, textvariable=self.var_llm_sci_label,
+            values=[lbl for _, lbl in self._modeles_par_fournisseur.get("openai", self._llm_map)],
+            style="Dark.TCombobox",
+        )
+        self.cb_llm_sci.pack(side="left", fill="x", expand=True, ipady=2)
+        self.cb_llm_sci.bind("<<ComboboxSelected>>", lambda _e: self._marquer_modifie(9))
         self.var_llm_sci_label.trace_add("write", lambda *_: self._marquer_modifie(9))
-        tk.Label(
+
+        self.var_web_sci_actif = tk.BooleanVar(value=False)
+        self.var_web_sci_actif.trace_add("write", lambda *_: self._marquer_modifie(9))
+        tk.Checkbutton(
             c1,
-            text=(
-                "(i) Astuce budget : gardez gpt-4o-mini sur l'onglet 2 pour le vol quotidien, et choisissez gpt-4.1-mini ou gpt-4.1 ici — "
-                "vous ne payez le modèle évolué QUE lorsque vous demandez des conseils approfondis !"
-            ),
-            bg=PALETTE["card"], fg=PALETTE["muted"], font=("Segoe UI", 8), justify="left", wraplength=820,
+            text="🌐 Autoriser la recherche Web en direct en Mode Scientifique (actualité, météo, patchs récents Elite)",
+            variable=self.var_web_sci_actif, bg=PALETTE["card"], fg=PALETTE["text"],
+            selectcolor=PALETTE["input"], activebackground=PALETTE["card"], font=("Segoe UI", 9, "bold"),
         ).pack(anchor="w")
+        self.lbl_web_sci_info = tk.Label(
+            c1, text="", bg=PALETTE["card"], fg=PALETTE["muted"], font=("Segoe UI", 8), anchor="w",
+        )
+        self.lbl_web_sci_info.pack(fill="x", pady=(1, 0))
+        self._maj_info_web_sci()
 
         # Carte 2 : Prompt spécifique du Mode Scientifique
         c2 = self._creer_carte(body, "Consignes & personnalité spécifiques du Mode Scientifique")
         hdr_ps = tk.Frame(c2, bg=PALETTE["card"])
         hdr_ps.pack(fill="x")
         tk.Label(
-            hdr_ps, text="Prompt système spécifique (remplace la limite des 2 phrases lorsque ce mode est actif)",
+            hdr_ps, text="Prompt système dédié (lève la limite des 2 phrases lorsque ce mode est actif)",
             bg=PALETTE["card"], fg=PALETTE["text"], font=("Segoe UI", 9, "bold"),
         ).pack(side="left")
-        _bouton(hdr_ps, "Restaurer texte par défaut", self._restaurer_prompt_sci_defaut).pack(side="right")
+        _bouton(hdr_ps, "Restaurer défaut", self._restaurer_prompt_sci_defaut).pack(side="right")
 
         self.txt_prompt_sci = tk.Text(
-            c2, height=4, wrap="word", bg=PALETTE["input"], fg=PALETTE["text"],
+            c2, height=3, wrap="word", bg=PALETTE["input"], fg=PALETTE["text"],
             insertbackground=PALETTE["text"], relief="flat", highlightthickness=1,
             highlightbackground=PALETTE["border"], font=("Segoe UI", 9),
         )
-        self.txt_prompt_sci.pack(fill="x", pady=(6, 4))
+        self.txt_prompt_sci.pack(fill="x", pady=(4, 0))
         self.txt_prompt_sci.bind("<KeyRelease>", lambda _e: self._marquer_modifie(9))
-        tk.Label(
-            c2,
-            text="(i) Garde la complicité et le fil conversationnel de votre copilote, sur Elite Dangerous comme sur tous sujets (sciences, philo, culture…).",
-            bg=PALETTE["card"], fg=PALETTE["muted"], font=("Segoe UI", 8),
-        ).pack(anchor="w")
 
-        # Carte 3 : Commandes vocales personnalisables de bascule (0 jeton)
+        # Carte 3 : Commandes vocales personnalisables de bascule (0 jeton — 2 colonnes compactes)
         c3 = self._creer_carte(body, "Phrases vocales de bascule (0 jeton — séparées par des virgules)")
-        tk.Label(
-            c3, text="Activer le Mode Scientifique / Conseiller :",
-            bg=PALETTE["card"], fg=PALETTE["text"], font=("Segoe UI", 9, "bold"),
-        ).pack(anchor="w")
+        cols_sci = tk.Frame(c3, bg=PALETTE["card"])
+        cols_sci.pack(fill="x")
+        col_g = tk.Frame(cols_sci, bg=PALETTE["card"])
+        col_g.pack(side="left", fill="x", expand=True, padx=(0, 8))
+        tk.Label(col_g, text="Activer le Mode Scientifique :", bg=PALETTE["card"], fg=PALETTE["text"], font=("Segoe UI", 8, "bold")).pack(anchor="w")
         self.var_sci_activer = tk.StringVar()
         self.var_sci_activer.trace_add("write", lambda *_: self._marquer_modifie(9))
-        self._entry(c3, self.var_sci_activer).pack(fill="x", ipady=4, pady=(2, 6))
+        self._entry(col_g, self.var_sci_activer).pack(fill="x", ipady=3, pady=(2, 0))
 
-        tk.Label(
-            c3, text="Revenir au Mode Copilote standard :",
-            bg=PALETTE["card"], fg=PALETTE["text"], font=("Segoe UI", 9, "bold"),
-        ).pack(anchor="w")
+        col_d = tk.Frame(cols_sci, bg=PALETTE["card"])
+        col_d.pack(side="left", fill="x", expand=True)
+        tk.Label(col_d, text="Revenir au Mode Copilote standard :", bg=PALETTE["card"], fg=PALETTE["text"], font=("Segoe UI", 8, "bold")).pack(anchor="w")
         self.var_sci_desactiver = tk.StringVar()
         self.var_sci_desactiver.trace_add("write", lambda *_: self._marquer_modifie(9))
-        self._entry(c3, self.var_sci_desactiver).pack(fill="x", ipady=4, pady=(2, 6))
+        self._entry(col_d, self.var_sci_desactiver).pack(fill="x", ipady=3, pady=(2, 0))
 
-        tk.Label(
-            c3,
-            text="(i) Mode conversationnel actif (vous pouvez rebondir sur ses réponses) • Appuyez sur le PTT à tout moment pour interrompre net (< 50 ms).",
-            bg=PALETTE["card"], fg=PALETTE["success_fg"], font=("Segoe UI", 8), justify="left", wraplength=820,
-        ).pack(anchor="w")
+        # Carte 4 : Contexte externe (lecture seule, optionnel — générique lore / notes personnelles)
+        c4 = self._creer_carte(body, "Contexte externe en lecture seule (optionnel — notes / lore)")
+        self.var_ctx_ext_actif = tk.BooleanVar(value=False)
+        self.var_ctx_ext_fichiers = tk.StringVar()
+        for v in (self.var_ctx_ext_actif, self.var_ctx_ext_fichiers):
+            v.trace_add("write", lambda *_: self._marquer_modifie(9))
+        tk.Checkbutton(
+            c4,
+            text="📄 Injecter des fichiers Markdown / texte (.md, .txt) en lecture seule (Mode Scientifique uniquement, rechargé auto)",
+            variable=self.var_ctx_ext_actif, bg=PALETTE["card"], fg=PALETTE["text"],
+            selectcolor=PALETTE["input"], activebackground=PALETTE["card"], font=("Segoe UI", 9, "bold"),
+        ).pack(anchor="w", pady=(0, 4))
+        row_ctx = tk.Frame(c4, bg=PALETTE["card"])
+        row_ctx.pack(fill="x")
+        self._entry(row_ctx, self.var_ctx_ext_fichiers).pack(side="left", fill="x", expand=True, ipady=4, padx=(0, 6))
+        _bouton(row_ctx, "+ Ajouter...", self._ajouter_fichier_contexte_externe, accent=True).pack(side="left", padx=(0, 6))
+        _bouton(row_ctx, "Vider", lambda: (self.var_ctx_ext_fichiers.set(""), self.var_ctx_ext_actif.set(False)), danger=True).pack(side="left")
 
     def _restaurer_prompt_sci_defaut(self):
         self.txt_prompt_sci.delete("1.0", "end")
@@ -2095,21 +2557,35 @@ class ParametreurIAElite(tk.Tk):
     def _charger_valeurs_dans_ui(self):
         # Tab 1
         self.var_openai.set(self.secrets_mem.get("openai_api_key", ""))
+        self.var_gemini.set(self.secrets_mem.get("gemini_api_key", ""))
+        self.var_mistral.set(self.secrets_mem.get("mistral_api_key", ""))
+        self.var_groq.set(self.secrets_mem.get("groq_api_key", ""))
+        self.var_openrouter.set(self.secrets_mem.get("openrouter_api_key", ""))
+        self.var_custom_llm_key.set(self.secrets_mem.get("custom_llm_api_key", ""))
         self.var_edsm.set(self.secrets_mem.get("edsm_api_key", ""))
         self.var_cmdr.set(self.secrets_mem.get("cmdr_name", ""))
         ch = self.secrets_mem.get("chemins", {})
         self.var_path_ed.set(ch.get("dossier_journaux_ed", ""))
         self._maj_badges_chemins()
 
-        # Tab 2
+        # Tab 2 & Tab 10 (Cerveau Multi-IA, Recherche Web & Contexte externe)
         self.var_nom_ia.set(self.config_mem.get("nom_ia", "Oscar"))
         self.txt_perso.delete("1.0", "end")
         self.txt_perso.insert("1.0", nettoyer_queue_technique_prompt(self.config_mem.get("personnalite_ia", "")))
         self._rafraichir_combo_profils()
-        tts = self.config_mem.get("tts", {})
-        v_code = tts.get("voix", "fr-FR-HenriNeural")
-        match_lbl = next((lbl for c, lbl in self._voix_map if c == v_code), v_code)
+        tts = {**_CONFIG_DEFAUT["tts"], **(self.config_mem.get("tts") or {})}
+        mot_tts = str(tts.get("moteur") or "edge").strip().lower()
+        if mot_tts not in ("edge", "local"):
+            mot_tts = "edge"
+        self._voix_edge_sel = str(tts.get("voix") or "fr-FR-HenriNeural").strip()
+        self._voix_locale_sel = str(tts.get("voix_locale") or "fr_FR-tom-medium").strip()
+        self.var_tts_moteur.set(mot_tts)
+        table_v = self._voix_locales_map if mot_tts == "local" else self._voix_map
+        v_code = self._voix_locale_sel if mot_tts == "local" else self._voix_edge_sel
+        self.cb_voix.config(values=[lbl for _, lbl in table_v])
+        match_lbl = next((lbl for c, lbl in table_v if c == v_code), v_code)
         self.var_voix_label.set(match_lbl)
+        self._maj_etat_tts_ui()
         try:
             vit = int(str(tts.get("vitesse", "+8%")).replace("%", "").replace("+", "").strip())
         except Exception:
@@ -2117,17 +2593,33 @@ class ParametreurIAElite(tk.Tk):
         self.var_vitesse_num.set(max(-30, min(40, vit)))
         self.lbl_vitesse_val.config(text=f"{self.var_vitesse_num.get():+d} %")
         cerv = self.config_mem.get("cerveau_ia") if isinstance(self.config_mem.get("cerveau_ia"), dict) else {}
+        f_std = str(cerv.get("fournisseur_standard") or "openai").strip().lower()
+        f_sci = str(cerv.get("fournisseur_scientifique") or "openai").strip().lower()
         m_std = str(cerv.get("modele_standard") or "gpt-4o-mini").strip()
         m_sci = str(cerv.get("modele_scientifique") or "gpt-4.1-mini").strip()
         p_sci = str(cerv.get("prompt_scientifique") or PROMPT_SCIENTIFIQUE_DEFAUT).strip()
         cmd_on = cerv.get("commandes_activer") or COMMANDES_SCI_ACTIVER_DEFAUT
         cmd_off = cerv.get("commandes_desactiver") or COMMANDES_SCI_DESACTIVER_DEFAUT
-        self.var_llm_std_label.set(next((lbl for c, lbl in self._llm_map if c == m_std), m_std))
-        self.var_llm_sci_label.set(next((lbl for c, lbl in self._llm_map if c == m_sci), m_sci))
+
+        self.var_ollama_llm_url.set(str(cerv.get("ollama_url") or "http://127.0.0.1:11434"))
+        self.var_custom_llm_url.set(str(cerv.get("custom_base_url") or ""))
+        self.var_fourn_std_label.set(self._label_fournisseur(f_std))
+        self.var_fourn_sci_label.set(self._label_fournisseur(f_sci))
+        self._rafraichir_combos_modeles_llm()
+
+        mods_std = self._modeles_par_fournisseur.get(f_std) or self._llm_map
+        mods_sci = self._modeles_par_fournisseur.get(f_sci) or self._llm_map
+        self.var_llm_std_label.set(next((lbl for c, lbl in mods_std if c == m_std), m_std))
+        self.var_llm_sci_label.set(next((lbl for c, lbl in mods_sci if c == m_sci), m_sci))
+        self.var_web_sci_actif.set(bool(cerv.get("recherche_web_scientifique", False)))
+        self.var_ctx_ext_actif.set(bool(cerv.get("contexte_externe_actif", False)))
+        ctx_list = cerv.get("contexte_externe_fichiers") or []
+        self.var_ctx_ext_fichiers.set(" ; ".join(str(x).strip() for x in ctx_list if str(x).strip()))
         self.txt_prompt_sci.delete("1.0", "end")
         self.txt_prompt_sci.insert("1.0", p_sci)
         self.var_sci_activer.set(", ".join(str(x).strip() for x in cmd_on if str(x).strip()))
         self.var_sci_desactiver.set(", ".join(str(x).strip() for x in cmd_off if str(x).strip()))
+        self._maj_info_web_sci()
 
         # Tab 3 (PTT HOTAS natif + clavier secours + mains libres + délais)
         ptt = {**_CONFIG_DEFAUT["ptt"], **(self.config_mem.get("ptt") or {})}
@@ -2136,6 +2628,10 @@ class ParametreurIAElite(tk.Tk):
         self.var_ptt_hotas_key.set(str(ptt.get("hotas_key", "")))
         self.var_ptt_hotas_mod_dev.set(str(ptt.get("hotas_modifier_device", "")))
         self.var_ptt_hotas_mod_key.set(str(ptt.get("hotas_modifier_key", "")))
+        self.var_ptt_hotas_dev2.set(str(ptt.get("hotas_device_2", "")))
+        self.var_ptt_hotas_key2.set(str(ptt.get("hotas_key_2", "")))
+        self.var_ptt_hotas_mod_dev2.set(str(ptt.get("hotas_modifier_device_2", "")))
+        self.var_ptt_hotas_mod_key2.set(str(ptt.get("hotas_modifier_key_2", "")))
         self.var_ptt_mode.set(str(ptt.get("mode", "hold")))
         self.var_ptt_ml_actif.set(bool(ptt.get("mains_libres_actif", False)))
         self.var_ptt.set(str(ptt.get("clavier_secours") or self.config_mem.get("raccourci_ptt", "ctrl+shift+f9")))
@@ -2222,34 +2718,60 @@ class ParametreurIAElite(tk.Tk):
         self._maj_badges_chemins()
 
     def _collecter_ui_vers_memoire(self):
-        # Secrets
+        # Secrets (Multi-IA + EDSM + CMDR)
         self.secrets_mem["openai_api_key"] = self.var_openai.get().strip()
+        self.secrets_mem["gemini_api_key"] = self.var_gemini.get().strip()
+        self.secrets_mem["mistral_api_key"] = self.var_mistral.get().strip()
+        self.secrets_mem["groq_api_key"] = self.var_groq.get().strip()
+        self.secrets_mem["openrouter_api_key"] = self.var_openrouter.get().strip()
+        self.secrets_mem["custom_llm_api_key"] = self.var_custom_llm_key.get().strip()
         self.secrets_mem["edsm_api_key"] = self.var_edsm.get().strip()
         self.secrets_mem["cmdr_name"] = self.var_cmdr.get().strip() or "Commandant"
         self.secrets_mem["chemins"] = {
             "dossier_journaux_ed": self.var_path_ed.get().strip(),
         }
 
-        # Identité, Cerveau LLM & Voix
+        # Identité, Cerveau Multi-IA & Voix
         self.config_mem["nom_ia"] = self.var_nom_ia.get().strip() or "Oscar"
         self.config_mem["personnalite_ia"] = self.txt_perso.get("1.0", "end").strip()
-        def _extraire_modele_llm(val_lbl: str, defaut: str) -> str:
+        f_std = self._code_fournisseur(self.var_fourn_std_label.get())
+        f_sci = self._code_fournisseur(self.var_fourn_sci_label.get())
+
+        def _extraire_modele_llm(fourn: str, val_lbl: str, defaut: str) -> str:
             v = str(val_lbl or "").strip()
-            for code, lbl in self._llm_map:
+            for code, lbl in (self._modeles_par_fournisseur.get(fourn) or self._llm_map):
                 if v == lbl or v == code:
                     return code
             return v.split()[0] if v else defaut
+
         lst_on = [x.strip() for x in self.var_sci_activer.get().split(",") if x.strip()] or list(COMMANDES_SCI_ACTIVER_DEFAUT)
         lst_off = [x.strip() for x in self.var_sci_desactiver.get().split(",") if x.strip()] or list(COMMANDES_SCI_DESACTIVER_DEFAUT)
+        ctx_fichiers = [x.strip() for x in self.var_ctx_ext_fichiers.get().split(";") if x.strip()]
+        cerv_prev = self.config_mem.get("cerveau_ia") if isinstance(self.config_mem.get("cerveau_ia"), dict) else {}
         self.config_mem["cerveau_ia"] = {
-            "modele_standard": _extraire_modele_llm(self.var_llm_std_label.get(), "gpt-4o-mini"),
-            "modele_scientifique": _extraire_modele_llm(self.var_llm_sci_label.get(), "gpt-4.1-mini"),
+            "fournisseur_standard": f_std,
+            "modele_standard": _extraire_modele_llm(f_std, self.var_llm_std_label.get(), "gpt-4o-mini"),
+            "fournisseur_scientifique": f_sci,
+            "modele_scientifique": _extraire_modele_llm(f_sci, self.var_llm_sci_label.get(), "gpt-4.1-mini"),
             "prompt_scientifique": self.txt_prompt_sci.get("1.0", "end").strip() or PROMPT_SCIENTIFIQUE_DEFAUT,
             "commandes_activer": lst_on,
             "commandes_desactiver": lst_off,
+            "recherche_web_scientifique": bool(self.var_web_sci_actif.get()),
+            "contexte_externe_actif": bool(self.var_ctx_ext_actif.get()),
+            "contexte_externe_fichiers": ctx_fichiers,
+            "contexte_externe_max_car": int(cerv_prev.get("contexte_externe_max_car", 12000) or 12000),
+            "ollama_url": self.var_ollama_llm_url.get().strip() or "http://127.0.0.1:11434",
+            "custom_base_url": self.var_custom_llm_url.get().strip(),
         }
+        mot_tts = (self.var_tts_moteur.get() or "edge").strip().lower()
+        if mot_tts == "local":
+            self._voix_locale_sel = self._extraire_code_voix("local")
+        else:
+            self._voix_edge_sel = self._extraire_code_voix("edge")
         self.config_mem["tts"] = {
-            "voix": self._extraire_code_voix(),
+            "moteur": mot_tts,
+            "voix": self._voix_edge_sel or "fr-FR-HenriNeural",
+            "voix_locale": self._voix_locale_sel or "fr_FR-tom-medium",
             "vitesse": f"{self.var_vitesse_num.get():+d}%",
         }
 
@@ -2264,6 +2786,10 @@ class ParametreurIAElite(tk.Tk):
             "hotas_key": self.var_ptt_hotas_key.get().strip(),
             "hotas_modifier_device": self.var_ptt_hotas_mod_dev.get().strip(),
             "hotas_modifier_key": self.var_ptt_hotas_mod_key.get().strip(),
+            "hotas_device_2": self.var_ptt_hotas_dev2.get().strip(),
+            "hotas_key_2": self.var_ptt_hotas_key2.get().strip(),
+            "hotas_modifier_device_2": self.var_ptt_hotas_mod_dev2.get().strip(),
+            "hotas_modifier_key_2": self.var_ptt_hotas_mod_key2.get().strip(),
             "clavier_secours": rac_clav,
             "mains_libres_actif": bool(self.var_ptt_ml_actif.get()),
         })
@@ -2369,10 +2895,14 @@ class ParametreurIAElite(tk.Tk):
             self._rafraichir_tab9()
         elif idx == 9:
             cerv = dict(self.config_mem.get("cerveau_ia") or {})
+            cerv["fournisseur_scientifique"] = "openai"
             cerv["modele_scientifique"] = "gpt-4.1-mini"
             cerv["prompt_scientifique"] = PROMPT_SCIENTIFIQUE_DEFAUT
             cerv["commandes_activer"] = list(COMMANDES_SCI_ACTIVER_DEFAUT)
             cerv["commandes_desactiver"] = list(COMMANDES_SCI_DESACTIVER_DEFAUT)
+            cerv["recherche_web_scientifique"] = False
+            cerv["contexte_externe_actif"] = False
+            cerv["contexte_externe_fichiers"] = []
             self.config_mem["cerveau_ia"] = cerv
             self._charger_valeurs_dans_ui()
         self._loading = False
@@ -2383,9 +2913,26 @@ class ParametreurIAElite(tk.Tk):
 
     def _verifier_avant_enregistrement(self) -> list[str]:
         problemes = []
-        cle = self.var_openai.get().strip()
-        if not cle or "VOTRE_CLE" in cle or not cle.startswith("sk-"):
-            problemes.append("• Clé API OpenAI manquante ou invalide (doit commencer par sk-...).")
+        f_std = self._code_fournisseur(self.var_fourn_std_label.get())
+        if f_std == "openai":
+            cle = self.var_openai.get().strip()
+            if not cle or "VOTRE_CLE" in cle or not cle.startswith("sk-"):
+                problemes.append("• Clé API OpenAI manquante ou invalide (doit commencer par sk-..., ou choisissez Ollama / Gemini dans l'onglet 2).")
+        elif f_std == "gemini":
+            if not self.var_gemini.get().strip():
+                problemes.append("• Clé API Google Gemini manquante dans l'onglet 1.")
+        elif f_std == "mistral":
+            if not self.var_mistral.get().strip():
+                problemes.append("• Clé API Mistral manquante (Onglet 1 -> Autres fournisseurs IA).")
+        elif f_std == "groq":
+            if not self.var_groq.get().strip():
+                problemes.append("• Clé API Groq manquante (Onglet 1 -> Autres fournisseurs IA).")
+        elif f_std == "openrouter":
+            if not self.var_openrouter.get().strip():
+                problemes.append("• Clé API OpenRouter manquante (Onglet 1 -> Autres fournisseurs IA).")
+        elif f_std == "custom":
+            if not self.var_custom_llm_url.get().strip():
+                problemes.append("• URL du serveur Custom manquante (Onglet 1 -> Autres fournisseurs IA).")
         d_ed = os.path.expandvars(self.var_path_ed.get().strip())
         if not d_ed or not os.path.isdir(d_ed):
             problemes.append("• Dossier des journaux Elite Dangerous introuvable.")

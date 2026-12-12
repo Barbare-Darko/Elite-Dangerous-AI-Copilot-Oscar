@@ -182,10 +182,65 @@ def _nom_peripherique_defaut(device_ed: str) -> str:
     return d or "Joystick"
 
 
+# Traductions FR des boutons, croix, gâchettes et sticks Manette Xbox / XInput (Device="GamePad")
+_LIBELLES_GAMEPAD_FR = {
+    "GamePad_FaceDown": "bouton A",
+    "GamePad_FaceRight": "bouton B",
+    "GamePad_FaceLeft": "bouton X",
+    "GamePad_FaceUp": "bouton Y",
+    "GamePad_LBumper": "LB",
+    "GamePad_RBumper": "RB",
+    "GamePad_Back": "Affichage (Back)",
+    "GamePad_Start": "Menu (Start)",
+    "GamePad_LThumb": "clic stick G (L3)",
+    "GamePad_RThumb": "clic stick D (R3)",
+    "GamePad_DPadUp": "croix haut",
+    "GamePad_DPadDown": "croix bas",
+    "GamePad_DPadLeft": "croix gauche",
+    "GamePad_DPadRight": "croix droite",
+    "Pos_GamePad_LTrigger": "gâchette LT",
+    "Pos_GamePad_RTrigger": "gâchette RT",
+    "GamePad_LTrigger": "gâchette LT",
+    "GamePad_RTrigger": "gâchette RT",
+    "Pos_GamePad_LStickX": "stick G droite",
+    "Neg_GamePad_LStickX": "stick G gauche",
+    "Pos_GamePad_LStickY": "stick G haut",
+    "Neg_GamePad_LStickY": "stick G bas",
+    "Pos_GamePad_RStickX": "stick D droite",
+    "Neg_GamePad_RStickX": "stick D gauche",
+    "Pos_GamePad_RStickY": "stick D haut",
+    "Neg_GamePad_RStickY": "stick D bas",
+    "GamePad_LStickX": "stick G horizontal",
+    "GamePad_LStickY": "stick G vertical",
+    "GamePad_RStickX": "stick D horizontal",
+    "GamePad_RStickY": "stick D vertical",
+    # Alias courts tolérés
+    "Pad_A": "bouton A",
+    "Pad_B": "bouton B",
+    "Pad_X": "bouton X",
+    "Pad_Y": "bouton Y",
+    "Pad_LBumper": "LB",
+    "Pad_RBumper": "RB",
+    "Pad_Back": "Affichage (Back)",
+    "Pad_Start": "Menu (Start)",
+    "Pad_LThumb": "clic stick G (L3)",
+    "Pad_RThumb": "clic stick D (R3)",
+    "Pad_DPadUp": "croix haut",
+    "Pad_DPadDown": "croix bas",
+    "Pad_DPadLeft": "croix gauche",
+    "Pad_DPadRight": "croix droite",
+    "Pad_LTrigger": "gâchette LT",
+    "Pad_RTrigger": "gâchette RT",
+}
+
+
 def _nom_touche_joy_defaut(key_ed: str) -> str:
     k = str(key_ed or "").strip()
     if not k:
         return ""
+    # Manette Xbox / XInput (GamePad_* / Pos_GamePad_* / Neg_GamePad_* / Pad_*)
+    if k in _LIBELLES_GAMEPAD_FR:
+        return _LIBELLES_GAMEPAD_FR[k]
     # Chapeau POV : Joy_POV1Up -> chapeau haut
     m_pov = re.match(r"^Joy_POV(\d+)(Up|Down|Left|Right)$", k, flags=re.IGNORECASE)
     if m_pov:
@@ -198,11 +253,12 @@ def _nom_touche_joy_defaut(key_ed: str) -> str:
     m_btn = re.match(r"^Joy_(\d+)$", k, flags=re.IGNORECASE)
     if m_btn:
         return f"bouton {m_btn.group(1)}"
-    # Axe numérique : Pos_Joy_RZAxis -> axe RZ +
+    # Axe numérique en butée : Pos_Joy_RZAxis -> axe RZ +
     m_ax = re.match(r"^(Pos|Neg)_Joy_(.+)$", k, flags=re.IGNORECASE)
     if m_ax:
         signe = "+" if m_ax.group(1).lower() == "pos" else "-"
-        return f"axe {m_ax.group(2)} {signe}"
+        nom_ax = re.sub(r"Axis$", "", m_ax.group(2), flags=re.IGNORECASE)
+        return f"axe {nom_ax} {signe}"
     # Souris : Mouse_1 -> clic gauche
     if k == "Mouse_1":
         return "clic gauche"
@@ -566,29 +622,39 @@ def construire_fiche_mode(
     par_categorie: dict[str, list[dict]] = {}
     modificateurs_mode: list[str] = []
 
-    # Ajouter COM IA (PTT) en tête
-    if ptt_config and ptt_config.get("hotas_actif", True) and ptt_config.get("hotas_key"):
-        dev = str(ptt_config.get("hotas_device") or "T16000M")
-        cle = str(ptt_config.get("hotas_key") or "")
-        lbl_ptt = traduire_bouton_humain(dev, cle, labels)
-        if ptt_config.get("hotas_modifier_key"):
-            m_lbl = traduire_bouton_humain(
-                str(ptt_config.get("hotas_modifier_device") or dev),
-                str(ptt_config.get("hotas_modifier_key")),
-                labels,
-            )
-            lbl_ptt = f"{m_lbl} + {lbl_ptt}"
-        mode_ptt = "Maintenir" if str(ptt_config.get("mode", "hold")) == "hold" else "Bascule"
-        par_categorie.setdefault("Copilote IA", []).append({
-            "tag": "__COM_IA__",
-            "nom_fr": "COM IA (Micro Copilote)",
-            "hotas": lbl_ptt,
-            "clavier": str(ptt_config.get("clavier_secours") or "").upper() if inclure_clavier_secondaire else "",
-            "ordre_vocal": f"Push-To-Talk ({mode_ptt})",
-            "a_modifier": bool(ptt_config.get("hotas_modifier_key")),
-            "critique": False,
-            "special": "COM_IA",
-        })
+    # Ajouter COM IA (PTT principal + éventuel PTT secondaire Manette Xbox) en tête
+    if ptt_config and ptt_config.get("hotas_actif", True):
+        lbls_ptt: list[str] = []
+        a_mod_ptt = False
+        for suf in ("", "_2"):
+            cle = str(ptt_config.get(f"hotas_key{suf}") or "").strip()
+            if not cle:
+                continue
+            dev = str(ptt_config.get(f"hotas_device{suf}") or ("T16000M" if not suf else "GamePad")).strip()
+            lbl_one = traduire_bouton_humain(dev, cle, labels)
+            mod_k = str(ptt_config.get(f"hotas_modifier_key{suf}") or "").strip()
+            if mod_k:
+                a_mod_ptt = True
+                m_lbl = traduire_bouton_humain(
+                    str(ptt_config.get(f"hotas_modifier_device{suf}") or dev),
+                    mod_k,
+                    labels,
+                )
+                lbl_one = f"{m_lbl} + {lbl_one}"
+            if lbl_one and lbl_one not in lbls_ptt:
+                lbls_ptt.append(lbl_one)
+        if lbls_ptt:
+            mode_ptt = "Maintenir" if str(ptt_config.get("mode", "hold")) == "hold" else "Bascule"
+            par_categorie.setdefault("Copilote IA", []).append({
+                "tag": "__COM_IA__",
+                "nom_fr": "COM IA (Micro Copilote)",
+                "hotas": " / ".join(lbls_ptt),
+                "clavier": str(ptt_config.get("clavier_secours") or "").upper() if inclure_clavier_secondaire else "",
+                "ordre_vocal": f"Push-To-Talk ({mode_ptt})",
+                "a_modifier": a_mod_ptt,
+                "critique": False,
+                "special": "COM_IA",
+            })
 
     for tag, meta in catalogue.items():
         if not _correspond_mode(meta):
