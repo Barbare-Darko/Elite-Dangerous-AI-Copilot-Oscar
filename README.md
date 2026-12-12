@@ -12,10 +12,23 @@
 [![Whisper GPU/CPU](https://img.shields.io/badge/STT-Faster--Whisper%20CUDA%20%2F%20CPU-green.svg)](https://github.com/SYSTRAN/faster-whisper)
 [![OpenAI](https://img.shields.io/badge/Brain-Dual%20LLM%20OpenAI-orange.svg)](https://openai.com/)
 [![TTS](https://img.shields.io/badge/TTS-Edge--TTS%20Neural-teal.svg)](https://github.com/rany2/edge-tts)
+[![Démo YouTube](https://img.shields.io/badge/YouTube-Démo%20en%20vol%20(9%20min)-FF0000.svg?logo=youtube&logoColor=white)](https://youtu.be/dJTXlntZj_0)
 
 **IA_Elite** *(dont le copilote par défaut se prénomme **Oscar**, entièrement renommable et personnalisable)* est un copilote vocal intelligent, sarcastique et **100 % autonome (zéro VoiceAttack !)** conçu pour les commandants d'**Elite Dangerous** (*écran plat + Tobii Eye Tracker 5* ou *VR Meta Quest 3*). Connecté en direct à vos périphériques HOTAS (**DirectInput 8**), à vos fichiers `.binds`, à la télémétrie locale du jeu et aux bases galactiques (**Spansh**, **EDSM**, **EDAstro**), il pilote votre vaisseau, votre VRS et votre combinaison à la voix, vous rappelle vos boutons HOTAS en vol, surveille vos constantes vitales, analyse vos systèmes d'exploration et observe votre écran — le tout **sans aucun droit Administrateur** et sans jamais écraser vos commandes HOTAS.
 
 > 💡 **Budget :** Tous les logiciels sont désormais **100 % gratuits** (projet open-source, installeur Windows, moteur HOTAS & DirectInput natif, Faster-Whisper CUDA/CPU, Edge-TTS, HUD, Atelier Commandes, Fiches Mémo, APIs galactiques — **plus besoin d'acheter VoiceAttack !**). Seul le crédit prépayé **API OpenAI `gpt-4o-mini`** est facturé à l'usage (~0,05 à 0,15 € par heure de jeu actif). **Sans clé OpenAI**, IA_Elite démarre tout de même en **mode local 0 €** (Atelier Commandes, Fiches Mémo, Antisèche vocale & HUD Mode B, HUD Overlay, Mode Photo, Alertes vitales, Navigation proactive et Dictée/Épellation — voir [Section 2.1 de la documentation](DOCUMENTATION_FR.md#21-utiliser-ia_elite-sans-clé-api-openai-mode-local-gratuit)).
+
+---
+
+### 🎬 Vidéo de démonstration en vol (9 min — Chapitrée, sous-titres FR & EN)
+
+<p align="center">
+  <a href="https://youtu.be/dJTXlntZj_0" target="_blank">
+    <img src="https://img.youtube.com/vi/dJTXlntZj_0/maxresdefault.jpg" alt="Démo en vol OSCAR (IA_Elite v19.1) — Elite Dangerous" width="760">
+  </a>
+  <br>
+  <em>▶️ <a href="https://youtu.be/dJTXlntZj_0">Regarder la démonstration sur YouTube</a> — Commandes vocales, anti-toggle, sécurité 2 temps, HUD & antisèche HOTAS, Exploration/FSS, Flotte & Spansh, Vision IA (« Regarde ! »), Mode Scientifique et Paramétreur 10 onglets.</em>
+</p>
 
 ---
 
@@ -158,6 +171,7 @@ Elite Dangerous est une marque déposée de Frontier Developments plc.
 [![Whisper GPU/CPU](https://img.shields.io/badge/STT-Faster--Whisper%20CUDA%20%2F%20CPU-green.svg)](https://github.com/SYSTRAN/faster-whisper)
 [![OpenAI](https://img.shields.io/badge/Brain-GPT--4o--mini-orange.svg)](https://openai.com/)
 [![TTS](https://img.shields.io/badge/TTS-Edge--TTS%20Neural-teal.svg)](https://github.com/rany2/edge-tts)
+[![YouTube Demo](https://img.shields.io/badge/YouTube-In--Flight%20Demo%20(EN%20Subs)-FF0000.svg?logo=youtube&logoColor=white)](https://youtu.be/dJTXlntZj_0)
 
 **IA_Elite** *(whose default copilot is named **Oscar**, fully renameable and customizable)* is an intelligent, sarcastic, and **100% standalone (zero VoiceAttack!)** AI voice copilot designed for **Elite Dangerous** commanders (*flat screen + Tobii Eye Tracker 5* or *Meta Quest 3 VR*). Connected natively to your HOTAS (**DirectInput 8**), your active `.binds` files, live game telemetry, and community galactic databases (**Spansh**, **EDSM**, **EDAstro**), it pilots your ship, SRV, and Odyssey suit by voice, reminds you of your HOTAS bindings in flight, monitors your vitals, analyzes explored systems, and inspects your screen — **with zero Administrator privileges** and without ever overwriting your original HOTAS bindings.
 
@@ -169,6 +183,18 @@ Elite Dangerous est une marque déposée de Frontier Developments plc.
 > 🚧 **English Version Coming in v20.0!**  
 > For now, **only the French version of IA_Elite (voice commands, prompts, GUI, and full documentation) is available**. A complete, native **English version (v20.0)** — alongside a local ultra-fast TTS option (Kokoro / Piper) — is the very next milestone on the roadmap!  
 > 🔔 **Want to be notified when it lands?** Click **Watch → Custom → Releases** (and **Star** the repo) at the top of this GitHub page.
+
+### 🎬 In-Flight Demo Video (9 min — French audio with full English subtitles)
+
+<p align="center">
+  <a href="https://youtu.be/dJTXlntZj_0" target="_blank">
+    <img src="https://img.youtube.com/vi/dJTXlntZj_0/maxresdefault.jpg" alt="OSCAR (IA_Elite v19.1) In-Flight Demo — Elite Dangerous" width="760">
+  </a>
+  <br>
+  <em>▶️ <a href="https://youtu.be/dJTXlntZj_0">Watch the demo on YouTube (turn on CC for English subtitles!)</a> — Voice commands, real-time anti-toggle, critical confirmations, HUD & HOTAS cheat sheet, Exploration/FSS, Fleet & Spansh, Cockpit AI Vision, Scientific Mode, and 10-tab configurator.</em>
+</p>
+
+---
 
 ### 📚 Complete Documentation (All-in-One)
 
