@@ -317,7 +317,8 @@ def analyser_journaux_locaux(nb_journaux=25) -> dict:
                                 "modele": modele,
                                 "nom": nom_perso,
                                 "identifiant": ev.get("ShipIdent", ""),
-                                "portee_saut_max": round(ev.get("MaxJumpRange", 0), 2)
+                                "portee_saut_max": round(ev.get("MaxJumpRange", 0), 2),
+                                "capacite_soute_tonnes": ev.get("CargoCapacity", 0),
                             }
 
                         if event_type in ["Location", "FSDJump", "CarrierJump"]:
@@ -727,6 +728,14 @@ def lire_systeme_actuel_rapide() -> str:
     return ""
 
 
+def est_evenement_attaque_reelle(ev: dict) -> bool:
+    """Retourne True uniquement pour un événement Journal `UnderAttack` visant le joueur (jamais un astéroïde)."""
+    if not isinstance(ev, dict) or ev.get("event") != "UnderAttack":
+        return False
+    cible = str(ev.get("Target") or "").strip().lower()
+    return cible in ("", "you", "mothership")
+
+
 def surveiller_alertes_autonomes(
     get_mode_actuel_func=None,
     on_alerte_hud_func=None,
@@ -959,28 +968,53 @@ def surveiller_alertes_autonomes(
 
         threading.Thread(target=_tache_honk, daemon=True).start()
 
-    repliques_alertes = {
-        "bouclier_tombe": [
-            "Alerte Commandant, nos boucliers viennent de tomber !",
-            "Boucliers hors ligne ! La coque est exposée."
-        ],
-        "surchauffe": [
-            "Alerte thermique ! Température critique, lancez un dissipateur !",
-            "Surchauffe en cours ! Éloignez-vous de la source de chaleur !"
-        ],
-        "carburant_bas": [
-            "Alerte carburant bas ! Trouvez une étoile ou une station rapidement.",
-            "Réservoir critique, Commandant."
-        ],
-        "interdiction": [
-            "Alerte, tentative d'interdiction en cours ! Gardez le vecteur aligné !",
-            "Interdiction détectée, Commandant !"
-        ],
-        "danger": [
-            "Alerte combat, nous sommes sous le feu ennemi !",
-            "Systèmes en alerte rouge, nous sommes attaqués !"
-        ]
-    }
+    from modules.i18n import est_en, tr
+    if est_en():
+        repliques_alertes = {
+            "bouclier_tombe": [
+                "Alert Commander, shields are offline!",
+                "Shields down! Hull is exposed."
+            ],
+            "surchauffe": [
+                "Thermal alert! Critical heat level, deploy a heat sink!",
+                "Overheating! Move away from the heat source!"
+            ],
+            "carburant_bas": [
+                "Low fuel alert! Find a scoopable star or station quickly.",
+                "Fuel reserves critical, Commander."
+            ],
+            "interdiction": [
+                "Alert, interdiction detected! Align with the escape vector!",
+                "Interdiction in progress, Commander!"
+            ],
+            "danger": [
+                "Combat alert, we are under enemy fire!",
+                "Red alert, we are under attack!"
+            ]
+        }
+    else:
+        repliques_alertes = {
+            "bouclier_tombe": [
+                "Alerte Commandant, nos boucliers viennent de tomber !",
+                "Boucliers hors ligne ! La coque est exposée."
+            ],
+            "surchauffe": [
+                "Alerte thermique ! Température critique, lancez un dissipateur !",
+                "Surchauffe en cours ! Éloignez-vous de la source de chaleur !"
+            ],
+            "carburant_bas": [
+                "Alerte carburant bas ! Trouvez une étoile ou une station rapidement.",
+                "Réservoir critique, Commandant."
+            ],
+            "interdiction": [
+                "Alerte, tentative d'interdiction en cours ! Gardez le vecteur aligné !",
+                "Interdiction détectée, Commandant !"
+            ],
+            "danger": [
+                "Alerte combat, nous sommes sous le feu ennemi !",
+                "Systèmes en alerte rouge, nous sommes attaqués !"
+            ]
+        }
 
     def declencher_alerte(cle_alerte, message_direct=None, detail_hud=None):
         if get_mode_actuel_func and get_mode_actuel_func() != "NORMAL":
@@ -1032,15 +1066,21 @@ def surveiller_alertes_autonomes(
                         pct_o = int(round(float(oxy) * 100)) if isinstance(oxy, (int, float)) else 15
                         declencher_alerte(
                             "oxygene_critique",
-                            f"Alerte critique oxygène à {pct_o} pour cent ! Remontez immédiatement dans le VRS ou le vaisseau !",
-                            detail_hud=f"Oxygene: {pct_o}%"
+                            tr(
+                                f"Alerte critique oxygène à {pct_o} pour cent ! Remontez immédiatement dans le VRS ou le vaisseau !",
+                                f"Critical oxygen alert at {pct_o} percent! Return to your SRV or ship immediately!",
+                            ),
+                            detail_hud=f"{tr('Oxygene', 'Oxygen')}: {pct_o}%"
                         )
                     elif oxy_bas and not precedent_oxy_bas:
                         pct_o = int(round(float(oxy) * 100)) if isinstance(oxy, (int, float)) else 30
                         declencher_alerte(
                             "oxygene_bas",
-                            f"Attention Commandant, oxygène de combinaison bas à {pct_o} pour cent !",
-                            detail_hud=f"Oxygene: {pct_o}%"
+                            tr(
+                                f"Attention Commandant, oxygène de combinaison bas à {pct_o} pour cent !",
+                                f"Warning Commander, suit oxygen low at {pct_o} percent!",
+                            ),
+                            detail_hud=f"{tr('Oxygene', 'Oxygen')}: {pct_o}%"
                         )
                     precedent_oxy_bas = oxy_bas
                     precedent_oxy_crit = oxy_crit
@@ -1049,8 +1089,11 @@ def surveiller_alertes_autonomes(
                         pct_s = int(round(float(sante_pied) * 100)) if isinstance(sante_pied, (int, float)) else 40
                         declencher_alerte(
                             "sante_basse",
-                            f"Attention Commandant, santé à pied descendue à {pct_s} pour cent !",
-                            detail_hud=f"Sante: {pct_s}%"
+                            tr(
+                                f"Attention Commandant, santé à pied descendue à {pct_s} pour cent !",
+                                f"Warning Commander, health down to {pct_s} percent!",
+                            ),
+                            detail_hud=f"{tr('Sante', 'Health')}: {pct_s}%"
                         )
                     precedent_sante_basse = sante_basse
                 else:
@@ -1063,7 +1106,6 @@ def surveiller_alertes_autonomes(
                     surchauffe = bool(flags & 1048576)
                     carburant_bas = bool(flags & 33554432)
                     interdiction = bool(flags & 8388608)
-                    danger = bool(flags & 4194304)  # Bit 22 = BeingInDanger (Bit 26 = 67108864 est InSRV)
 
                     if precedent_bouclier is True and not bouclier_actif:
                         declencher_alerte("bouclier_tombe")
@@ -1080,10 +1122,8 @@ def surveiller_alertes_autonomes(
                     if interdiction and not precedent_interdiction:
                         declencher_alerte("interdiction")
                     precedent_interdiction = interdiction
-
-                    if danger and not precedent_danger:
-                        declencher_alerte("danger")
-                    precedent_danger = danger
+                    # Note v20 : le Bit 22 (IsInDanger) se déclenche aussi en minage (laser/sismique sur astéroïde) ;
+                    # l'alerte combat "danger" est désormais déclenchée uniquement par l'événement réel Journal `UnderAttack`.
                 else:
                     precedent_bouclier = None
 
@@ -1101,7 +1141,10 @@ def surveiller_alertes_autonomes(
                             pct = round(sante * 100)
                             declencher_alerte(
                                 f"mod_{slot}",
-                                f"Attention Commandant, la santé du module {nom_fr} est tombée à {pct} pour cent !",
+                                tr(
+                                    f"Attention Commandant, la santé du module {nom_fr} est tombée à {pct} pour cent !",
+                                    f"Warning Commander, {nom_fr} integrity dropped to {pct} percent!",
+                                ),
                                 detail_hud=f"{nom_fr}: {pct}%"
                             )
                     elif sante >= 0.50 and slot in modules_deja_alertes:
@@ -1126,20 +1169,34 @@ def surveiller_alertes_autonomes(
                                 ev = json.loads(l)
                                 etype = ev.get("event")
                                 if etype == "HeatWarning":
-                                    declencher_alerte("surchauffe", "Alerte thermique précoce ! La température approche du seuil critique !")
+                                    declencher_alerte(
+                                        "surchauffe",
+                                        tr(
+                                            "Alerte thermique précoce ! La température approche du seuil critique !",
+                                            "Early thermal warning! Temperature approaching critical!",
+                                        ),
+                                    )
+                                elif est_evenement_attaque_reelle(ev):
+                                    declencher_alerte("danger")
                                 elif etype == "HullDamage":
                                     sante = round(ev.get("Health", 1) * 100)
                                     declencher_alerte(
                                         "coque",
-                                        f"Alerte critique ! Intégrité de la coque descendue à {sante} pour cent !",
-                                        detail_hud=f"Integrite: {sante}%"
+                                        tr(
+                                            f"Alerte critique ! Intégrité de la coque descendue à {sante} pour cent !",
+                                            f"Critical alert! Hull integrity down to {sante} percent!",
+                                        ),
+                                        detail_hud=f"{tr('Integrite', 'Hull')}: {sante}%"
                                     )
                                 elif etype == "ModuleMalfunction":
                                     mod = traduire_nom_module(ev.get("Module", "inconnu"))
                                     declencher_alerte(
                                         "module",
-                                        f"Attention, dysfonctionnement critique du module {mod} !",
-                                        detail_hud=f"Panne: {mod}"
+                                        tr(
+                                            f"Attention, dysfonctionnement critique du module {mod} !",
+                                            f"Warning, critical malfunction on module {mod}!",
+                                        ),
+                                        detail_hud=f"{tr('Panne', 'Malfunction')}: {mod}"
                                     )
                                 elif etype == "FSDJump":
                                     traiter_arrivee_systeme(ev)

@@ -1,0 +1,113 @@
+{
+  "version": "1.0",
+  "macros": [
+    {
+      "id": "pip_combat",
+      "nom": "Combat Mode (PIP 2-0-4)",
+      "description": "Power distributor: 2 Systems, 0 Engines, 4 Weapons.",
+      "domaine": "Vaisseau",
+      "actif": true,
+      "phrases": ["combat mode", "full weapons", "all power to weapons", "pip combat", "weapons max"],
+      "reponse_vocale": "Combat mode engaged: four pips to weapons, two to shields.",
+      "etapes": [
+        {"type": "pip", "sys": 2, "eng": 0, "wep": 4}
+      ]
+    },
+    {
+      "id": "pip_moteurs",
+      "nom": "Full Engines (PIP 2-4-0)",
+      "description": "Power distributor: 2 Systems, 4 Engines, 0 Weapons.",
+      "domaine": "Vaisseau",
+      "actif": true,
+      "phrases": ["full engines", "all power to engines", "max engines", "pip engines", "speed mode"],
+      "reponse_vocale": "Full power to engines, two pips to shields.",
+      "etapes": [
+        {"type": "pip", "sys": 2, "eng": 4, "wep": 0}
+      ]
+    },
+    {
+      "id": "pip_defense",
+      "nom": "Max Shields (PIP 4-2-0)",
+      "description": "Power distributor: 4 Systems, 2 Engines, 0 Weapons.",
+      "domaine": "Vaisseau",
+      "actif": true,
+      "phrases": ["max shields", "full shields", "all power to shields", "defense mode", "pip shields"],
+      "reponse_vocale": "Maximum defense: four pips to shields, two to engines.",
+      "etapes": [
+        {"type": "pip", "sys": 4, "eng": 2, "wep": 0}
+      ]
+    },
+    {
+      "id": "pip_equilibre",
+      "nom": "Balance Power (PIP 2-2-2)",
+      "description": "Reset power distributor (2-2-2).",
+      "domaine": "Vaisseau",
+      "actif": true,
+      "phrases": ["balance power", "balanced power", "reset pips", "equal power"],
+      "reponse_vocale": "Power distributor balanced.",
+      "etapes": [
+        {"type": "pip", "sys": 2, "eng": 2, "wep": 2}
+      ]
+    },
+    {
+      "id": "prep_atterrissage",
+      "nom": "Landing Prep",
+      "description": "Throttle zero + deploy landing gear (anti-toggle) + PIP 4-2-0.",
+      "domaine": "Vaisseau",
+      "actif": true,
+      "phrases": ["landing prep", "prepare for landing", "landing sequence", "landing checklist"],
+      "reponse_vocale": "Landing sequence engaged: throttle zero, landing gear deployed, shields maximized.",
+      "etapes": [
+        {"type": "tag", "tag": "SetSpeedZero", "repetitions": 1},
+        {"type": "pause", "ms": 150},
+        {"type": "tag", "tag": "LandingGearToggle", "repetitions": 1, "mode_etat": "activer"},
+        {"type": "pause", "ms": 150},
+        {"type": "pip", "sys": 4, "eng": 2, "wep": 0}
+      ]
+    },
+    {
+      "id": "demande_appontage",
+      "nom": "Request Docking",
+      "description": "Left panel -> Contacts -> Request Docking (leave left panel on Navigation; editable in Workshop).",
+      "domaine": "Vaisseau",
+      "actif": true,
+      "phrases": ["request docking", "ask for docking", "docking permission", "docking request"],
+      "reponse_vocale": "Docking request sent, Commander.",
+      "etapes": [
+        {"type": "tag", "tag": "FocusLeftPanel", "repetitions": 1},
+        {"type": "pause", "ms": 450},
+        {"type": "tag", "tag": "CycleNextPanel", "repetitions": 2},
+        {"type": "pause", "ms": 220},
+        {"type": "tag", "tag": "UI_Right", "repetitions": 1},
+        {"type": "pause", "ms": 120},
+        {"type": "tag", "tag": "UI_Select", "repetitions": 1},
+        {"type": "pause", "ms": 150},
+        {"type": "tag", "tag": "CyclePreviousPanel", "repetitions": 2},
+        {"type": "pause", "ms": 150},
+        {"type": "tag", "tag": "FocusLeftPanel", "repetitions": 1}
+      ]
+    },
+    {
+      "id": "bascule_atterrissage_auto",
+      "nom": "Auto-Dock Toggle (ON/OFF)",
+      "description": "Right panel -> Ship -> Flight Assistance -> toggle Auto-Dock (leave right panel on Home; editable).",
+      "domaine": "Vaisseau",
+      "actif": true,
+      "phrases": ["toggle auto dock", "auto dock", "auto landing", "disable auto dock", "enable auto dock"],
+      "reponse_vocale": "Auto-dock setting toggled.",
+      "etapes": [
+        {"type": "tag", "tag": "FocusRightPanel", "repetitions": 1},
+        {"type": "pause", "ms": 450},
+        {"type": "tag", "tag": "CycleNextPanel", "repetitions": 3},
+        {"type": "pause", "ms": 220},
+        {"type": "tag", "tag": "UI_Down", "repetitions": 2},
+        {"type": "pause", "ms": 120},
+        {"type": "tag", "tag": "UI_Select", "repetitions": 1},
+        {"type": "pause", "ms": 150},
+        {"type": "tag", "tag": "CyclePreviousPanel", "repetitions": 3},
+        {"type": "pause", "ms": 150},
+        {"type": "tag", "tag": "FocusRightPanel", "repetitions": 1}
+      ]
+    }
+  ]
+}

@@ -6,6 +6,10 @@ import re
 import shutil
 from pathlib import Path
 
+# Version centralisée de l'application (source unique pour toutes les fenêtres et bannières)
+APP_VERSION = "v20.0"
+APP_VERSION_COURTE = "V20"
+
 # Répertoire racine du code de l'application
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -43,6 +47,7 @@ FICHIER_FLOTTE = DOSSIER_DATA / "flotte_cmdr.json"
 FICHIER_COMMANDES = DOSSIER_DATA / "commandes_vaisseau.txt"
 FICHIER_CATALOGUE_ED = BASE_DIR / "data" / "catalogue_ed.json"
 FICHIER_ACTIONS_ED = DOSSIER_DATA / "actions_ed.json"
+FICHIER_MACROS_ED = DOSSIER_DATA / "macros_ed.json"
 FICHIER_HOTAS_LABELS = DOSSIER_DATA / "hotas_labels.json"
 DOSSIER_TTS_LOCAL = DOSSIER_DATA / "tts_local"
 FICHIER_POSITIONS_HUD = DOSSIER_DATA / "hud_positions.json"
@@ -55,6 +60,7 @@ FICHIER_I18N_GUI = DOSSIER_I18N / "gui_fr.json"
 
 # Valeurs par défaut de secours
 _CONFIG_DEFAUT = {
+    "langue": "fr",
     "nom_ia": "Oscar",
     "personnalite_ia": "Tu es Oscar, copilote sarcastique et concis.",
     "tts": {
@@ -103,6 +109,7 @@ _CONFIG_DEFAUT = {
         "nb_caracteres_ligne": 25,
         "nb_lignes_max": 10,
         "inclinaison_cockpit": False,
+        "perspective_auto": True,
         "angle_cockpit_degres": 3.5,
         "perspective_cockpit": 0.07,
         "positions_par_vue": {
@@ -129,6 +136,7 @@ _CONFIG_DEFAUT = {
         "actif": False,
         "photo_active": True,
         "moteur": "ollama",
+        "fournisseur_cloud": "openai",
         "modele_openai": "gpt-4o-mini",
         "detail_openai": "high",
         "ollama_url": "http://127.0.0.1:11434",
@@ -264,11 +272,21 @@ COMMANDES_SCI_DESACTIVER_DEFAUT: list[str] = [
     "fin des conseils",
     "quitte le mode scientifique",
 ]
+ACCUSE_SCI_ACTIVER_DEFAUT: str = "Mode scientifique activé. Je t'écoute Commandant, tu peux me couper au PTT à tout moment."
+ACCUSE_SCI_DESACTIVER_DEFAUT: str = "Retour en mode copilote classique, Commandant."
 _cerveau_defaut = {
     "fournisseur_standard": "openai",
     "modele_standard": "gpt-4o-mini",
     "fournisseur_scientifique": "openai",
     "modele_scientifique": "gpt-4.1-mini",
+    "nom_scientifique": "",
+    "voix_scientifique_mode": "identique",
+    "voix_scientifique": "fr-FR-RemyMultilingualNeural",
+    "voix_locale_scientifique": "fr_FR-tom-medium",
+    "vitesse_scientifique": "+8%",
+    "accuse_activer": ACCUSE_SCI_ACTIVER_DEFAUT,
+    "accuse_desactiver": ACCUSE_SCI_DESACTIVER_DEFAUT,
+    "accuse_par_ia": False,
     "prompt_scientifique": PROMPT_SCIENTIFIQUE_DEFAUT,
     "commandes_activer": list(COMMANDES_SCI_ACTIVER_DEFAUT),
     "commandes_desactiver": list(COMMANDES_SCI_DESACTIVER_DEFAUT),
@@ -285,6 +303,24 @@ FOURNISSEUR_IA_STANDARD: str = str(CERVEAU_IA_CONFIG.get("fournisseur_standard")
 MODELE_IA_STANDARD: str = str(CERVEAU_IA_CONFIG.get("modele_standard") or "gpt-4o-mini").strip()
 FOURNISSEUR_IA_SCIENTIFIQUE: str = str(CERVEAU_IA_CONFIG.get("fournisseur_scientifique") or "openai").strip().lower()
 MODELE_IA_SCIENTIFIQUE: str = str(CERVEAU_IA_CONFIG.get("modele_scientifique") or "gpt-4.1-mini").strip()
+NOM_IA_SCIENTIFIQUE: str = str(CERVEAU_IA_CONFIG.get("nom_scientifique") or "").strip()
+VOIX_SCIENTIFIQUE_MODE: str = str(CERVEAU_IA_CONFIG.get("voix_scientifique_mode") or "identique").strip().lower()
+if VOIX_SCIENTIFIQUE_MODE not in ("identique", "edge", "local"):
+    VOIX_SCIENTIFIQUE_MODE = "identique"
+VOIX_SCIENTIFIQUE_EDGE: str = str(CERVEAU_IA_CONFIG.get("voix_scientifique") or "fr-FR-RemyMultilingualNeural").strip()
+VOIX_SCIENTIFIQUE_LOCALE: str = str(CERVEAU_IA_CONFIG.get("voix_locale_scientifique") or "fr_FR-tom-medium").strip()
+VITESSE_SCIENTIFIQUE: str = str(CERVEAU_IA_CONFIG.get("vitesse_scientifique") or "").strip()
+ACCUSE_SCI_ACTIVER: str = str(
+    CERVEAU_IA_CONFIG.get("accuse_activer")
+    if "accuse_activer" in _cerveau_raw
+    else ACCUSE_SCI_ACTIVER_DEFAUT
+).strip()
+ACCUSE_SCI_DESACTIVER: str = str(
+    CERVEAU_IA_CONFIG.get("accuse_desactiver")
+    if "accuse_desactiver" in _cerveau_raw
+    else ACCUSE_SCI_DESACTIVER_DEFAUT
+).strip()
+ACCUSE_SCI_PAR_IA: bool = bool(CERVEAU_IA_CONFIG.get("accuse_par_ia", False))
 PROMPT_IA_SCIENTIFIQUE: str = str(CERVEAU_IA_CONFIG.get("prompt_scientifique") or PROMPT_SCIENTIFIQUE_DEFAUT).strip()
 RECHERCHE_WEB_SCIENTIFIQUE: bool = bool(CERVEAU_IA_CONFIG.get("recherche_web_scientifique", False))
 CONTEXTE_EXTERNE_ACTIF: bool = bool(CERVEAU_IA_CONFIG.get("contexte_externe_actif", False))
@@ -308,6 +344,11 @@ COMMANDES_SCI_ACTIVER: list[str] = [
 COMMANDES_SCI_DESACTIVER: list[str] = [
     str(x).strip() for x in (CERVEAU_IA_CONFIG.get("commandes_desactiver") or COMMANDES_SCI_DESACTIVER_DEFAUT) if str(x).strip()
 ]
+
+# Langue active ('fr' ou 'en', choisie à l'installation, surchargeable par IA_ELITE_LANG)
+_lang_env = os.environ.get("IA_ELITE_LANG", "").strip().lower()
+LANGUE: str = "en" if (_lang_env.startswith("en") or (not _lang_env and str(config_data.get("langue", "fr")).strip().lower().startswith("en"))) else "fr"
+FICHIER_I18N_GUI = DOSSIER_I18N / ("gui_en.json" if LANGUE == "en" else "gui_fr.json")
 
 # Synthèse vocale TTS (Edge-TTS Cloud ou Piper Local ultra-rapide)
 TTS_CONFIG = {**_CONFIG_DEFAUT["tts"], **(config_data.get("tts") or {})}

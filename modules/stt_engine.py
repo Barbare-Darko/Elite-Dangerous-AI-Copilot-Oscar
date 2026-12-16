@@ -44,6 +44,9 @@ def _est_hallucination_whisper(texte: str, prompt_initial: str = "") -> bool:
         "merci d'avoir regardé", "merci d'avoir visionné",
         "glossaire français elite dangerous",
         "ordres vocaux français elite dangerous",
+        "thank you for watching", "thanks for watching",
+        "subtitles by", "please subscribe",
+        "elite dangerous cockpit voice commands",
     )
     if any(h in t_low for h in hallucinations):
         return True
@@ -106,6 +109,40 @@ def _corriger_termes_ed(texte: str) -> str:
     return texte
 
 
+PROMPTS_WHISPER_EN = {
+    "NORMAL": "Elite Dangerous cockpit voice commands: FSS, DSS, SRV, FSD, Supercruise, Chaff, Heat Sink, Silent Running, Landing Gear, Cargo Scoop, Pips, GalNet, Oscar, Jarvis.",
+    "DICTEE": "English dictation for Elite Dangerous in-game chat.",
+    "EPELLATION": "NATO phonetic alphabet: Alpha, Bravo, Charlie, Delta, Echo, Foxtrot, Oliver, Omega, Dash, Space.",
+}
+
+
+def corriger_phonetique_en(texte: str) -> str:
+    """Corrige les confusions phonétiques classiques de Whisper en anglais dans Elite Dangerous."""
+    if not texte:
+        return ""
+    # F.S.S. / D.S.S. / S.R.V. / F.S.D. avec points ou espaces
+    texte = re.sub(r"\bf\.?\s*s\.?\s*s\.?\b", "FSS", texte, flags=re.IGNORECASE)
+    texte = re.sub(r"\bd\.?\s*s\.?\s*s\.?\b", "DSS", texte, flags=re.IGNORECASE)
+    texte = re.sub(r"\bs\.?\s*r\.?\s*v\.?\b", "SRV", texte, flags=re.IGNORECASE)
+    texte = re.sub(r"\bf\.?\s*s\.?\s*d\.?\b", "FSD", texte, flags=re.IGNORECASE)
+    # Confusions fréquentes : chaff <-> shaft/chef
+    texte = re.sub(r"\b(fire|deploy|launch|pop)\s+(?:shaft|chef|chaf)\b", r"\1 chaff", texte, flags=re.IGNORECASE)
+    # Confusions FSS/DSS : "open excess/assess" -> "open FSS", "exit thesis" -> "exit DSS"
+    texte = re.sub(r"\b(open|enter|exit|close|leave)\s+(?:excess|assess|f\s+s\s+s)\b", r"\1 FSS", texte, flags=re.IGNORECASE)
+    texte = re.sub(r"\b(exit|close|leave)\s+(?:thesis|d\s+s\s+s)\b", r"\1 DSS", texte, flags=re.IGNORECASE)
+    # Heat sink / heat sync / heatsink
+    texte = re.sub(r"\b(?:heatsink|heat\s+sync)\b", "heat sink", texte, flags=re.IGNORECASE)
+    # Pips / peeps / peps
+    texte = re.sub(r"\b(reset|balance|divert|max|full)\s+peeps\b", r"\1 pips", texte, flags=re.IGNORECASE)
+    # Cargo scoop / cargo scope
+    texte = re.sub(r"\bcargo\s+scope\b", "cargo scoop", texte, flags=re.IGNORECASE)
+    # Supercruise / GalNet / Jarvis
+    texte = re.sub(r"\bsuper\s+cruise\b", "Supercruise", texte, flags=re.IGNORECASE)
+    texte = re.sub(r"\bgal\s+net\b", "GalNet", texte, flags=re.IGNORECASE)
+    texte = re.sub(r"\b(?:jervis|garvis)\b", "Jarvis", texte, flags=re.IGNORECASE)
+    return texte
+
+
 def initialiser_whisper(model_size="large-v3-turbo", device="cuda", compute_type="float16") -> WhisperModel:
     """Initialise et met en cache le modèle Faster-Whisper (GPU NVIDIA CUDA, fallback auto CPU)."""
     global _modele_whisper
@@ -144,12 +181,15 @@ def transcrire_audio_buffer(
     audio_prep = np.concatenate([pad_sil, audio_prep, pad_sil])
 
     modele = initialiser_whisper()
-    initial_prompt = PROMPTS_WHISPER.get(mode_actuel, None)
+    from modules.i18n import obtenir_langue
+    lang_active = obtenir_langue()
+    prompts_map = PROMPTS_WHISPER_EN if lang_active == "en" else PROMPTS_WHISPER
+    initial_prompt = prompts_map.get(mode_actuel, None)
 
     try:
         segments_iter, _ = modele.transcribe(
             audio_prep,
-            language="fr",
+            language=lang_active,
             task="transcribe",
             beam_size=5,
             initial_prompt=initial_prompt,
@@ -162,7 +202,7 @@ def transcrire_audio_buffer(
     except Exception:
         segments_iter, _ = modele.transcribe(
             audio_prep,
-            language="fr",
+            language=lang_active,
             task="transcribe",
             beam_size=5,
             initial_prompt=initial_prompt,
@@ -207,7 +247,7 @@ def extraire_apres_mot_eveil(texte: str, nom_ia: str = "Oscar", exiger_mot_eveil
         return ""
     nom_clean = re.escape(nom_ia.strip().lower())
     m_eveil = re.match(
-        rf"^(?:hey\s+|h[eé]\s+|ok\s+|dis\s+|salut\s+|bonjour\s+)?{nom_clean}(?:[\s,.:!?-]+(.*))?$",
+        rf"^(?:hey\s+|hi\s+|hello\s+|yo\s+|h[eé]\s+|ok\s+|dis\s+|salut\s+|bonjour\s+)?{nom_clean}(?:[\s,.:!?-]+(.*))?$",
         t,
         flags=re.IGNORECASE,
     )
@@ -237,9 +277,10 @@ def _filtrer_et_normaliser_texte(texte: str, nom_ia: str, mode_actuel: str, exig
     if not texte:
         return ""
 
-    # Correction phonétique ciblée en mode normal (ex: "la TH" / "la cache" -> "l'ATH")
+    # Correction phonétique ciblée en mode normal (FR ou EN)
     if mode_actuel == "NORMAL":
-        texte = _corriger_termes_ed(texte)
+        from modules.i18n import est_en
+        texte = corriger_phonetique_en(texte) if est_en() else _corriger_termes_ed(texte)
 
     return texte
 

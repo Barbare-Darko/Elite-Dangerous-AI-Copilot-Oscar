@@ -1,0 +1,125 @@
+{
+  "langue": "en",
+  "onglets": [
+    "1. Account & Paths",
+    "2. Co-Pilot Setup",
+    "3. Push-To-Talk & Keys",
+    "4. HUD Overlay",
+    "5. Vision & Photo Mode",
+    "6. Proactive Navigation",
+    "7. Synonyms & Speech",
+    "8. Ship Catalogue",
+    "9. Ship Commands",
+    "10. Science Officer\n      Setup"
+  ],
+  "fournisseurs_ia": [
+    ["openai", "OpenAI"],
+    ["gemini", "Google Gemini"],
+    ["ollama", "Ollama (Local $0)"],
+    ["mistral", "Mistral AI"],
+    ["groq", "Groq"],
+    ["openrouter", "OpenRouter"],
+    ["custom", "Custom (OpenAI-compat)"]
+  ],
+  "titres": {
+    "tab1": ["1. Commander Account, EDSM & Paths", "CMDR name, optional EDSM key and Elite Dangerous folder paths (AI keys are set in tabs 2 and 10)."],
+    "tab2": ["2. Co-Pilot Setup", "AI provider & API key, standard LLM model, name, personality and speech synthesis voice."],
+    "tab3": ["3. Push-To-Talk & Keyboard", "Voice trigger (HOTAS / GamePad / Keyboard) and keystroke timings."],
+    "tab4": ["4. HUD Overlay", "Appearance, readability, 3D cockpit perspective and saved positions for the transparent HUD."],
+    "tab5": ["5. Vision & Photo Mode", "Multi-AI visual analysis (Cloud / Local Ollama) and automated HUD-free screenshot capture."],
+    "tab6": ["6. Proactive Navigation", "Autonomous jump & discovery announcements (100% local, based on your game journals)."],
+    "tab7": ["7. Synonyms & Natural Language", "Customize vocabulary understood by your co-pilot (verb synonyms, objects and text modes)."],
+    "tab8": ["8. Ship Catalogue", "Mapping between internal Elite Dangerous ship codes and spoken commercial names."],
+    "tab9": ["9. Ship Commands", "Dashboard for voice commands, keyboard bindings, HOTAS controls and cheat sheets."],
+    "tab10": ["10. Science Officer Setup", "Second AI brain (Multi-AI + API key), Live Web Search, dedicated name/voice, prompt and external context."]
+  },
+  "aide": {
+    "tab1": ["Help: How to get an AI / EDSM API key and locate your Elite Dangerous folders.", "Sec. 1.2"],
+    "tab2": ["Help: Personality examples, LLM models and English Edge-TTS / Piper voices.", "Sec. 4.1"],
+    "tab3": ["Help: How to bind your HOTAS / GamePad / Keyboard PTT and adjust timings.", "Sec. 4.2"],
+    "tab4": ["Help: HUD customization, in-game repositioning ('Unlock Overlay') and Overlay vs Camera HUD.", "Sec. 4.3"],
+    "tab5": ["Help: Cloud Vision vs Local Ollama comparison and Photo Mode settings.", "Sec. 4.4"],
+    "tab6": ["Help: System arrival, Discovery Scanner (Honk) and home system announcements.", "Sec. 4.5"],
+    "tab7": ["Help: How to add synonyms without colliding with ship commands.", "Sec. 4.6"],
+    "tab8": ["Help: How to add a new ship released by Frontier.", "Sec. 4.7"],
+    "tab9": ["Help: Commands Dashboard, Bindings Workshop and Printable Cheat Sheets.", "Sec. 4.8"],
+    "tab10": ["Help: Switching to your Science Officer and comparing AI models.", "Sec. 4.9"]
+  },
+  "voix_fr": [
+    ["en-GB-RyanNeural", "en-GB-RyanNeural  (Male — British, default)"],
+    ["en-GB-SoniaNeural", "en-GB-SoniaNeural  (Female — British)"],
+    ["en-GB-GeorgeNeural", "en-GB-GeorgeNeural  (Male — British, calm)"],
+    ["en-GB-LibbyNeural", "en-GB-LibbyNeural  (Female — British, bright)"],
+    ["en-US-GuyNeural", "en-US-GuyNeural  (Male — US)"],
+    ["en-US-JennyNeural", "en-US-JennyNeural  (Female — US)"],
+    ["en-US-ChristopherNeural", "en-US-ChristopherNeural  (Male — US, deep)"],
+    ["en-US-AriaNeural", "en-US-AriaNeural  (Female — US, expressive)"],
+    ["en-AU-WilliamNeural", "en-AU-WilliamNeural  (Male — Australian)"],
+    ["en-AU-NatashaNeural", "en-AU-NatashaNeural  (Female — Australian)"]
+  ],
+  "modeles_openai_cerveau": [
+    ["gpt-4o-mini", "gpt-4o-mini  (recommended — fast & ultra-cheap — ~100-200h / $1)"],
+    ["gpt-4.1-mini", "gpt-4.1-mini  (sharper, slightly slower — ~30-40h / $1)"],
+    ["gpt-4.1", "gpt-4.1  (advanced — ideal for Science Officer mode)"],
+    ["gpt-4o", "gpt-4o  (classic high-end model)"]
+  ],
+  "modeles_par_fournisseur": {
+    "openai": [
+      ["gpt-4o-mini", "gpt-4o-mini  (recommended — fast & ultra-cheap — ~100-200h / $1)"],
+      ["gpt-4.1-mini", "gpt-4.1-mini  (sharper, slightly slower — ~30-40h / $1)"],
+      ["gpt-4.1", "gpt-4.1  (advanced — ideal for Science Officer mode)"],
+      ["gpt-4o", "gpt-4o  (classic high-end model)"]
+    ],
+    "gemini": [
+      ["gemini-2.5-flash-lite", "gemini-2.5-flash-lite  (ultra-fast & very cheap — native Google Search)"],
+      ["gemini-2.5-flash", "gemini-2.5-flash  (balanced — native Google Search)"],
+      ["gemini-2.5-pro", "gemini-2.5-pro  (advanced reasoning — native Google Search)"]
+    ],
+    "ollama": [
+      ["qwen2.5:7b", "qwen2.5:7b  (recommended local — strong tool calling)"],
+      ["llama3.1:8b", "llama3.1:8b  (balanced local — tool calling)"],
+      ["mistral-nemo:12b", "mistral-nemo:12b  (rich local — requires 12GB VRAM)"]
+    ],
+    "mistral": [
+      ["mistral-small-latest", "mistral-small-latest  (fast & affordable)"],
+      ["mistral-large-latest", "mistral-large-latest  (advanced reasoning)"]
+    ],
+    "groq": [
+      ["llama-3.3-70b-versatile", "llama-3.3-70b-versatile  (ultra-fast — recommended)"],
+      ["llama-3.1-8b-instant", "llama-3.1-8b-instant  (instantaneous)"]
+    ],
+    "openrouter": [
+      ["openai/gpt-4o-mini", "openai/gpt-4o-mini  (fast & affordable)"],
+      ["google/gemini-2.5-flash", "google/gemini-2.5-flash  (fast & capable)"],
+      ["anthropic/claude-3.5-haiku", "anthropic/claude-3.5-haiku  (crisp & witty)"]
+    ],
+    "custom": [
+      ["local-model", "local-model  (or type your custom model ID)"]
+    ]
+  },
+  "modeles_openai_vision": [
+    ["gpt-4o-mini", "gpt-4o-mini  (recommended — fast, ~$0.001/image)"],
+    ["gpt-4o", "gpt-4o  (maximum accuracy — ~$0.005/image)"]
+  ],
+  "modeles_ollama_vision": [
+    ["qwen2.5vl:7b", "qwen2.5vl:7b  (recommended — requires 10-12GB VRAM)"],
+    ["qwen2.5vl:3b", "qwen2.5vl:3b  (lightweight — 6-8GB VRAM)"]
+  ],
+  "familles_verbes": {
+    "ouvrir_activer": "Open / Enable / Deploy",
+    "fermer_desactiver": "Close / Disable / Retract",
+    "sortir_prendre": "Draw / Equip",
+    "ranger_rentrer": "Holster / Stow",
+    "changer_suivant": "Next / Cycle",
+    "charger_utiliser": "Use / Fire / Charge"
+  },
+  "boutons": {
+    "enregistrer": "Save",
+    "annuler": "Cancel",
+    "reinitialiser_onglet": "Reset this tab",
+    "tester": "Test",
+    "parcourir": "Browse...",
+    "auto": "Auto",
+    "ouvrir_doc": "Open manual"
+  }
+}

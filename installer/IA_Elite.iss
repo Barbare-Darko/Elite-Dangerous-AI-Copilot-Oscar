@@ -1,10 +1,10 @@
 ; ==============================================================================
-; Installateur Windows grand public — IA_Elite v19.2 (Inno Setup 6, 100 % FR)
-; 100 % autonome (DirectInput 8 + XInput Xbox + Multi-IA + Piper/Edge + INARA Local)
+; Installateur Windows grand public — IA_Elite v20.0 (Inno Setup 6, Bilingue FR / EN)
+; 100 % autonome (DirectInput 8 + XInput Xbox + Multi-IA + Piper/Edge + Macros + INARA Local)
 ; ==============================================================================
 
 #define MyAppName "IA_Elite"
-#define MyAppVersion "19.2"
+#define MyAppVersion "20.0"
 #define MyAppPublisher "Barbare Darko — Projet IA_Elite (Oscar)"
 #define MyAppURL "https://github.com/Barbare-Darko/Elite-Dangerous-AI-Copilot-Oscar"
 
@@ -29,14 +29,26 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 DisableWelcomePage=no
+ShowLanguageDialog=yes
 CloseApplications=yes
 RestartApplications=no
 
 [Languages]
 Name: "french"; MessagesFile: "compiler:Languages\French.isl"
+Name: "english"; MessagesFile: "compiler:Default.isl"
+
+[CustomMessages]
+french.DesktopIconTask=Créer un raccourci IA_Elite sur le Bureau
+english.DesktopIconTask=Create an IA_Elite Desktop shortcut
+french.ShortcutGroup=Raccourcis :
+english.ShortcutGroup=Shortcuts:
+french.SetupEnvStatus=Préparation de l'environnement Python IA_Elite (2 à 4 min)...
+english.SetupEnvStatus=Preparing IA_Elite Python environment (2 to 4 min)...
+french.LaunchWizardDesc=Lancer l'assistant de première configuration IA_Elite
+english.LaunchWizardDesc=Launch IA_Elite First-Time Setup Wizard
 
 [Tasks]
-Name: "desktopicon"; Description: "Créer un raccourci IA_Elite sur le Bureau"; GroupDescription: "Raccourcis :"
+Name: "desktopicon"; Description: "{cm:DesktopIconTask}"; GroupDescription: "{cm:ShortcutGroup}"
 
 [Files]
 ; Scripts principaux (config_oscar.json va dans defaults\ pour séparer code et données utilisateur)
@@ -49,7 +61,9 @@ Source: "..\binds_editor_gui.py"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\requirements.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\DOCUMENTATION_FR.pdf"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "..\DOCUMENTATION_FR.md"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
-Source: "..\config_oscar.json"; DestDir: "{app}\defaults"; Flags: ignoreversion
+Source: "..\DOCUMENTATION_EN.pdf"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "..\DOCUMENTATION_EN.md"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "config_oscar_defaut.json"; DestDir: "{app}\defaults"; DestName: "config_oscar.json"; Flags: ignoreversion
 
 ; Modules Python (exécuteur DirectInput natif, HOTAS DirectInput 8, PTT, fiches mémo, HUD, Vision...)
 Source: "..\modules\*.py"; DestDir: "{app}\modules"; Flags: ignoreversion
@@ -57,7 +71,10 @@ Source: "..\modules\*.py"; DestDir: "{app}\modules"; Flags: ignoreversion
 ; Données de référence usine (aucune donnée personnelle ni clé API)
 Source: "..\data\catalogue_ed.json"; DestDir: "{app}\data"; Flags: ignoreversion
 Source: "..\data\actions_ed.json"; DestDir: "{app}\data"; Flags: ignoreversion
+Source: "..\data\actions_ed_en.json"; DestDir: "{app}\data"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "..\data\personnalites.json"; DestDir: "{app}\data"; Flags: ignoreversion
+Source: "..\data\personnalites_en.json"; DestDir: "{app}\data"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "..\data\macros_ed_en.json"; DestDir: "{app}\data"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "..\data\codex_ed.json"; DestDir: "{app}\data"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "..\data\ingenieurs_ed.json"; DestDir: "{app}\data"; Flags: ignoreversion
 Source: "..\data\i18n\*.json"; DestDir: "{app}\data\i18n"; Flags: ignoreversion
@@ -69,16 +86,18 @@ Source: "Lancer_IA_Elite.vbs"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 ; Raccourci unique IA_Elite (Lanceur global 3 boutons) avec icône personnalisée
-Name: "{group}\IA_Elite"; Filename: "wscript.exe"; Parameters: """{app}\Lancer_IA_Elite.vbs"""; WorkingDir: "{app}"; IconFilename: "{app}\installer\ia_elite.ico"; Comment: "Lancer, paramétrer ou éditer vos commandes IA_Elite"
-Name: "{group}\Documentation IA_Elite (FR)"; Filename: "{app}\DOCUMENTATION_FR.pdf"
-Name: "{group}\Désinstaller IA_Elite"; Filename: "{uninstallexe}"
-Name: "{userdesktop}\IA_Elite"; Filename: "wscript.exe"; Parameters: """{app}\Lancer_IA_Elite.vbs"""; WorkingDir: "{app}"; IconFilename: "{app}\installer\ia_elite.ico"; Tasks: desktopicon; Comment: "Lancer, paramétrer ou éditer vos commandes IA_Elite"
+Name: "{group}\IA_Elite"; Filename: "wscript.exe"; Parameters: """{app}\Lancer_IA_Elite.vbs"""; WorkingDir: "{app}"; IconFilename: "{app}\installer\ia_elite.ico"; Comment: "IA_Elite — AI Copilot for Elite Dangerous"
+Name: "{group}\Documentation IA_Elite (FR)"; Filename: "{app}\DOCUMENTATION_FR.pdf"; Languages: french
+Name: "{group}\IA_Elite Documentation (EN)"; Filename: "{app}\DOCUMENTATION_EN.pdf"; Languages: english
+Name: "{group}\Désinstaller IA_Elite"; Filename: "{uninstallexe}"; Languages: french
+Name: "{group}\Uninstall IA_Elite"; Filename: "{uninstallexe}"; Languages: english
+Name: "{userdesktop}\IA_Elite"; Filename: "wscript.exe"; Parameters: """{app}\Lancer_IA_Elite.vbs"""; WorkingDir: "{app}"; IconFilename: "{app}\installer\ia_elite.ico"; Tasks: desktopicon; Comment: "IA_Elite — AI Copilot for Elite Dangerous"
 
 [Run]
-; 1. Obligatoire (avant l'écran final) : prépare Python, .venv, dépendances et données initiales
-Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\installer\setup_env.ps1"" -AppDir ""{app}"""; WorkingDir: "{app}"; StatusMsg: "Préparation de l'environnement Python IA_Elite (2 à 4 min)..."
+; 1. Obligatoire (avant l'écran final) : prépare Python, .venv, dépendances et langue initiale
+Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\installer\setup_env.ps1"" -AppDir ""{app}"" -Lang ""{language}"""; WorkingDir: "{app}"; StatusMsg: "{cm:SetupEnvStatus}"
 ; 2. Optionnel en fin d'installation (case cochée par défaut) : assistant de première configuration
-Filename: "{app}\.venv\Scripts\pythonw.exe"; Parameters: """{app}\setup_wizard.py"""; WorkingDir: "{app}"; Description: "Lancer l'assistant de première configuration IA_Elite"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\.venv\Scripts\pythonw.exe"; Parameters: """{app}\setup_wizard.py"""; WorkingDir: "{app}"; Description: "{cm:LaunchWizardDesc}"; Flags: postinstall nowait skipifsilent
 
 [UninstallDelete]
 ; Nettoyage complet de l'environnement virtuel Python et des caches générés après l'installation
@@ -139,11 +158,14 @@ end;
 function InitializeUninstall(): Boolean;
 begin
   Result := True;
-  if (FindWindowByWindowName('IA_Elite — Console de bord (v19.2)') <> 0) or
+  if (FindWindowByWindowName('IA_Elite — Console de bord (v20.0)') <> 0) or
+     (FindWindowByWindowName('IA_Elite — Flight Console (v20.0)') <> 0) or
+     (FindWindowByWindowName('IA_Elite — Lanceur (v20.0)') <> 0) or
+     (FindWindowByWindowName('IA_Elite — Launcher (v20.0)') <> 0) or
+     (FindWindowByWindowName('IA_Elite V20 — Paramétreur de votre copilote (Autonome)') <> 0) or
+     (FindWindowByWindowName('IA_Elite V20 — Copilot Settings (Standalone)') <> 0) or
+     (FindWindowByWindowName('IA_Elite — Console de bord (v19.2)') <> 0) or
      (FindWindowByWindowName('IA_Elite — Lanceur (v19.2)') <> 0) or
-     (FindWindowByWindowName('IA_Elite — Console de bord (v19.0)') <> 0) or
-     (FindWindowByWindowName('IA_Elite — Lanceur (v19.0)') <> 0) or
-     (FindWindowByWindowName('IA_Elite V19 — Paramétreur de votre copilote (Autonome)') <> 0) or
      (FindWindowByWindowName('IA_Elite — Atelier Commandes & Binds Elite Dangerous') <> 0) then
   begin
     MsgBox(

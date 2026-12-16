@@ -1068,6 +1068,58 @@ def _hex_vers_rgb(couleur_hex: str, defaut=(18, 9, 4)) -> tuple[int, int, int]:
     return defaut
 
 
+def calculer_quad_perspective_auto(
+    cx: float,
+    cy: float,
+    screen_w: float,
+    screen_h: float,
+    wp: float,
+    hp: float,
+    ms: float,
+    intensite: float = 1.0,
+) -> list[tuple[float, float]]:
+    """Calcule les 4 coins destination (TL, TR, BR, BL) d'une perspective cockpit 3D automatique selon (cx, cy).
+
+    Le panneau s'oriente naturellement vers le centre du pare-brise (effet cockpit incurvé Elite Dangerous) :
+    - À gauche (nx < 0) : le bord droit (vers le centre) est plus loin (plus petit) et légèrement incliné.
+    - À droite (nx > 0) : symétrique, le bord gauche (vers le centre) est plus loin (plus petit).
+    - En bas (ny > 0) : le bord haut fuit vers l'intérieur (effet console inclinée).
+    - En haut (ny < 0) : le bord bas fuit vers l'intérieur (effet panneau supérieur Comms/Info).
+    """
+    sw = max(1.0, float(screen_w))
+    sh = max(1.0, float(screen_h))
+    nx = max(-1.0, min(1.0, (float(cx) - sw * 0.5) / (sw * 0.5)))
+    ny = max(-1.0, min(1.0, (float(cy) - sh * 0.5) / (sh * 0.5)))
+    k = max(0.2, min(1.5, float(intensite)))
+
+    # Rétrécissement vertical du côté tourné vers le centre de l'écran (max ~13 % de la hauteur)
+    shrink_y = min(ms * 0.85, hp * 0.13 * abs(nx) * k)
+    # Légère bascule (shear vertical) qui accompagne la courbure du tableau de bord
+    tilt_y = min(ms * 0.55, hp * 0.06 * abs(nx) * abs(ny) * k) * (1.0 if ny >= 0 else -1.0)
+
+    # Rétrécissement horizontal du bord haut (si en bas) ou bas (si en haut) (max ~9 % de la largeur)
+    persp_top = min(ms * 0.80, wp * 0.09 * max(0.0, ny) * k)
+    persp_bot = min(ms * 0.80, wp * 0.09 * max(0.0, -ny) * k)
+
+    # Si quasi centré horizontalement et verticalement, garder une très légère fuite neutre
+    if abs(nx) < 0.08 and abs(ny) < 0.08:
+        persp_top = min(ms * 0.35, wp * 0.02 * k)
+
+    # Bord gauche vs bord droit selon nx
+    dy_left = shrink_y if nx > 0 else 0.0
+    dy_right = shrink_y if nx < 0 else 0.0
+
+    # Inclinaison subtile vers le centre du pare-brise
+    shift_left = -tilt_y if nx < 0 else tilt_y
+    shift_right = tilt_y if nx < 0 else -tilt_y
+
+    tl = (ms + persp_top, ms + dy_left + max(0.0, shift_left))
+    tr = (ms + wp - persp_top, ms + dy_right + max(0.0, shift_right))
+    br = (ms + wp - persp_bot, ms + hp - dy_right - max(0.0, -shift_right))
+    bl = (ms + persp_bot, ms + hp - dy_left - max(0.0, -shift_left))
+    return [tl, tr, br, bl]
+
+
 def _calculer_coeffs_perspective(pts_dst: list[tuple[float, float]], pts_src: list[tuple[float, float]]) -> list[float]:
     """Résout le système linéaire 8x8 pour Image.Transform.PERSPECTIVE (pur Python).
 
@@ -1174,8 +1226,10 @@ class HudOverlay:
         self.taille_police = max(8, int(self.cfg.get("taille_police", 12)))
         self.couleur_texte = str(self.cfg.get("couleur_texte", "#FF7100"))
         self.inclinaison_cockpit = bool(self.cfg.get("inclinaison_cockpit", True))
+        self.perspective_auto = bool(self.cfg.get("perspective_auto", True))
         self.angle_cockpit = float(self.cfg.get("angle_cockpit_degres", 3.5))
         self.perspective_cockpit = min(0.18, max(0.0, float(self.cfg.get("perspective_cockpit", 0.07))))
+        self._dernier_render_drag = 0.0
 
         # États internes
         self._visible = bool(self.cfg.get("actif_au_demarrage", False))
@@ -1487,7 +1541,7 @@ class HudOverlay:
         self._hauteur_panneau = self.HAUTEUR_BARRE_DRAG + (hauteur_ligne * self.nb_lignes_max) + self._pad_y * 2
 
         # Marge externe supplémentaire pour accueillir l'inclinaison 3D sans rognage
-        self._marge_3d = 18 if self.inclinaison_cockpit else 0
+        self._marge_3d = 28 if (self.inclinaison_cockpit and self.perspective_auto) else (18 if self.inclinaison_cockpit else 0)
         self._largeur_fenetre = self._largeur_panneau + self._marge_3d * 2
         self._hauteur_fenetre = self._hauteur_panneau + self._marge_3d * 2
 
@@ -1707,12 +1761,17 @@ class HudOverlay:
             self._canvas.configure(cursor="fleur")
 
     def _on_drag_motion(self, event):
-        """Déplace la fenêtre en temps réel pendant le glisser-déposer."""
+        """Déplace la fenêtre en temps réel pendant le glisser-déposer (et met à jour la perspective auto)."""
         if not self._en_glisser:
             return
         nx = event.x_root - self._drag_offset_x
         ny = event.y_root - self._drag_offset_y
         self._root.geometry(f"+{nx}+{ny}")
+        if self.perspective_auto and self._utiliser_rendu_3d():
+            maintenant = time.perf_counter()
+            if maintenant - self._dernier_render_drag >= 0.04:
+                self._dernier_render_drag = maintenant
+                self._redessiner()
 
     def _on_drag_end(self, _event):
         """Termine le déplacement et sauvegarde la position pour la vue active."""
@@ -1720,6 +1779,8 @@ class HudOverlay:
             self._en_glisser = False
             self._canvas.configure(cursor="")
             self._enregistrer_position_courante()
+            if self.perspective_auto and self._utiliser_rendu_3d():
+                self._redessiner()
 
     def _enregistrer_position_courante(self):
         """Mémorise la position actuelle de la fenêtre pour la vue courante."""
@@ -1960,18 +2021,26 @@ class HudOverlay:
                     font=font_pil
                 )
 
-            # 2. Projection perspective 3D légèrement couchée (style console de cockpit)
-            persp_x = wp * self.perspective_cockpit
-            tilt_y = math.tan(math.radians(self.angle_cockpit)) * wp * 0.25
-
-            # Quadrilatère source (panneau droit) -> destination (légèrement couché et incliné)
+            # 2. Projection perspective 3D cockpit (automatique selon position (x, y) OU manuelle)
             pts_src = [(0.0, 0.0), (float(wp), 0.0), (float(wp), float(hp)), (0.0, float(hp))]
-            pts_dst = [
-                (ms + persp_x, ms + max(0.0, tilt_y)),
-                (ms + wp - persp_x * 0.45, ms + max(0.0, -tilt_y)),
-                (ms + wp, ms + hp - max(0.0, tilt_y * 0.6)),
-                (ms, ms + hp)
-            ]
+            if self.perspective_auto and self._root is not None:
+                try:
+                    sw = float(self._root.winfo_screenwidth() or 1920)
+                    sh = float(self._root.winfo_screenheight() or 1080)
+                    cx_hud = float(self._root.winfo_x()) + self._largeur_fenetre * 0.5
+                    cy_hud = float(self._root.winfo_y()) + self._hauteur_fenetre * 0.5
+                except Exception:
+                    sw, sh, cx_hud, cy_hud = 1920.0, 1080.0, 960.0, 540.0
+                pts_dst = calculer_quad_perspective_auto(cx_hud, cy_hud, sw, sh, float(wp), float(hp), float(ms))
+            else:
+                persp_x = wp * self.perspective_cockpit
+                tilt_y = math.tan(math.radians(self.angle_cockpit)) * wp * 0.25
+                pts_dst = [
+                    (ms + persp_x, ms + max(0.0, tilt_y)),
+                    (ms + wp - persp_x * 0.45, ms + max(0.0, -tilt_y)),
+                    (ms + wp, ms + hp - max(0.0, tilt_y * 0.6)),
+                    (ms, ms + hp)
+                ]
 
             coeffs = _calculer_coeffs_perspective(pts_dst, pts_src)
             projetee = panneau.transform(

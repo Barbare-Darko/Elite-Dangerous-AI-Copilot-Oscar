@@ -8,6 +8,7 @@ from pathlib import Path
 from tkinter import messagebox
 
 from modules.config_loader import (
+    APP_VERSION,
     BASE_DIR,
     CMDR_NAME,
     DATA_ROOT,
@@ -20,6 +21,7 @@ from modules.gui_helpers import (
     ouvrir_dossier_explorateur,
 )
 from modules.gui_popups import PALETTE
+from modules.i18n import tr
 
 
 def _python_exec(gui: bool = True) -> str:
@@ -40,7 +42,7 @@ class LanceurIAElite(tk.Tk):
 
     def __init__(self):
         super().__init__()
-        self.title("IA_Elite — Lanceur (v19.2)")
+        self.title(f"IA_Elite — {tr('Lanceur', 'Launcher')} ({APP_VERSION})")
         self.geometry("560x440")
         self.resizable(False, False)
         self.configure(bg=PALETTE["bg"])
@@ -55,13 +57,13 @@ class LanceurIAElite(tk.Tk):
         top_t = tk.Frame(hdr, bg=PALETTE["sidebar"])
         top_t.pack(fill="x", padx=22, pady=(14, 4))
         tk.Label(top_t, text="IA_Elite", bg=PALETTE["sidebar"], fg=PALETTE["accent"], font=("Segoe UI", 18, "bold")).pack(side="left")
-        tk.Label(top_t, text="  Copilote IA pour Elite Dangerous", bg=PALETTE["sidebar"], fg=PALETTE["text"], font=("Segoe UI", 12, "bold")).pack(side="left", pady=(4, 0))
+        tk.Label(top_t, text=tr("  Copilote IA pour Elite Dangerous", "  AI Copilot for Elite Dangerous"), bg=PALETTE["sidebar"], fg=PALETTE["text"], font=("Segoe UI", 12, "bold")).pack(side="left", pady=(4, 0))
 
         _has_gpu, gpu_txt = detecter_gpu_nvidia()
         gpu_court = "NVIDIA CUDA" if _has_gpu else "CPU (auto)"
         tk.Label(
             hdr,
-            text=f"Copilote actif : {NOM_IA}   |   CMDR {CMDR_NAME}   |   STT : {gpu_court}",
+            text=f"{tr('Copilote actif', 'Active copilot')} : {NOM_IA}   |   CMDR {CMDR_NAME}   |   STT : {gpu_court}",
             bg=PALETTE["sidebar"], fg=PALETTE["muted"], font=("Segoe UI", 9)
         ).pack(anchor="w", padx=22, pady=(0, 12))
         tk.Frame(self, bg=PALETTE["accent"], height=2).pack(fill="x")
@@ -72,21 +74,21 @@ class LanceurIAElite(tk.Tk):
 
         self._gros_bouton(
             body,
-            titre=">  Lancer IA_Elite",
-            sous_titre="Démarre votre copilote vocal 100 % autonome (DirectInput natif)",
+            titre=tr(">  Lancer IA_Elite", ">  Launch IA_Elite"),
+            sous_titre=tr("Démarre votre copilote vocal 100 % autonome", "Starts your 100% standalone voice copilot"),
             command=self._lancer_copilote,
             primaire=True,
         )
         self._gros_bouton(
             body,
-            titre="⚙  Paramétrer IA_Elite",
-            sous_titre="Clés API, identité, voix, HUD Overlay, Vision, synonymes et commandes",
+            titre=tr("⚙  Paramétrer IA_Elite", "⚙  Configure IA_Elite"),
+            sous_titre=tr("Clés API, identité, voix, HUD Overlay, Vision, synonymes et commandes", "API keys, identity, voice, HUD Overlay, Vision, synonyms & commands"),
             command=self._lancer_parametreur,
         )
         self._gros_bouton(
             body,
-            titre="⌨  Atelier Commandes & Binds (HOTAS / Voix)",
-            sous_titre="Configure vos touches Primary/Secondary par domaine, noms de boutons HOTAS et profils _IA_Elite",
+            titre=tr("⌨  Atelier Commandes & Binds (HOTAS / Voix)", "⌨  Bindings & Commands Workshop (HOTAS / Voice)"),
+            sous_titre=tr("Configure vos touches par mode, noms de boutons HOTAS, macros et fiches mémo", "Configure your keys by mode, HOTAS button names, macros & cheat sheets"),
             command=self._lancer_atelier_binds,
         )
 
@@ -96,15 +98,15 @@ class LanceurIAElite(tk.Tk):
         footer.pack(fill="x", side="bottom")
         footer.pack_propagate(False)
 
-        lnk_doc = tk.Label(footer, text="Ouvrir la documentation (PDF)", bg=PALETTE["sidebar"], fg="#6FA8FF", font=("Segoe UI", 9), cursor="hand2")
+        lnk_doc = tk.Label(footer, text=tr("Ouvrir la documentation (PDF)", "Open Documentation (PDF)"), bg=PALETTE["sidebar"], fg="#6FA8FF", font=("Segoe UI", 9), cursor="hand2")
         lnk_doc.pack(side="left", padx=(20, 18), pady=12)
         lnk_doc.bind("<Button-1>", lambda _e: self._ouvrir_doc())
 
-        lnk_data = tk.Label(footer, text="Dossier de données", bg=PALETTE["sidebar"], fg=PALETTE["muted"], font=("Segoe UI", 9), cursor="hand2")
+        lnk_data = tk.Label(footer, text=tr("Dossier de données", "Data folder"), bg=PALETTE["sidebar"], fg=PALETTE["muted"], font=("Segoe UI", 9), cursor="hand2")
         lnk_data.pack(side="left", padx=6, pady=12)
         lnk_data.bind("<Button-1>", lambda _e: ouvrir_dossier_explorateur(str(DATA_ROOT)))
 
-        tk.Label(footer, text="v19.2 — FR (Autonome)", bg=PALETTE["sidebar"], fg=PALETTE["muted"], font=("Segoe UI", 9)).pack(side="right", padx=20, pady=12)
+        tk.Label(footer, text=f"{APP_VERSION} — {tr('FR (Autonome)', 'EN (Standalone)')}", bg=PALETTE["sidebar"], fg=PALETTE["muted"], font=("Segoe UI", 9)).pack(side="right", padx=20, pady=12)
 
     def _gros_bouton(self, parent, titre: str, sous_titre: str, command, primaire: bool = False):
         bg = PALETTE["accent"] if primaire else PALETTE["card"]

@@ -232,6 +232,9 @@ class EdExecutor:
             etat_actuel = not etat_actuel
 
         if etat_actuel == bool(etat_cible):
+            from modules.i18n import est_en
+            if est_en():
+                return (gf.get("libelle_on_en") or gf.get("libelle_on")) if etat_cible else (gf.get("libelle_off_en") or gf.get("libelle_off"))
             return gf.get("libelle_on") if etat_cible else gf.get("libelle_off")
         return None
 
@@ -287,6 +290,7 @@ class EdExecutor:
 
         # Garde-fou H1 : ne jamais envoyer de touches DirectInput hors d'Elite Dangerous (Alt-Tab Discord/navigateur)
         if not self.dry_run and not elite_est_au_premier_plan():
+            from modules.i18n import tr
             return ExecutionResult(
                 succes=True,
                 executee=False,
@@ -294,7 +298,10 @@ class EdExecutor:
                 ordre=ordre_affiche,
                 tag_xml=tag_xml,
                 contexte=contexte,
-                message_vocal="Elite Dangerous n'est pas au premier plan, commande annulée.",
+                message_vocal=tr(
+                    "Elite Dangerous n'est pas au premier plan, commande annulée.",
+                    "Elite Dangerous is not in the foreground, command cancelled.",
+                ),
             )
 
         combo = self.binds.obtenir_touche_clavier(tag_xml)
@@ -355,6 +362,7 @@ class EdExecutor:
 
                 # Si déjà maintenu par Oscar, rien à renvoyer
                 if tag_xml in self._holds_actifs:
+                    from modules.i18n import tr
                     return ExecutionResult(
                         succes=True,
                         executee=False,
@@ -362,8 +370,8 @@ class EdExecutor:
                         ordre=ordre_affiche,
                         tag_xml=tag_xml,
                         contexte=contexte,
-                        touche_lisible=f"{touche_lisible} (déjà maintenu)",
-                        message_vocal="Cette commande est déjà maintenue active.",
+                        touche_lisible=f"{touche_lisible} ({tr('déjà maintenu', 'already held')})",
+                        message_vocal=tr("Cette commande est déjà maintenue active.", "This control is already held active."),
                     )
 
                 if not self.dry_run:
@@ -418,6 +426,9 @@ class EdExecutor:
 
     @staticmethod
     def _libelle_contexte_fr(contexte: str) -> str:
+        from modules.i18n import est_en
+        if est_en():
+            return {"Vaisseau": "Ship", "VRS": "SRV", "A_pied": "On Foot"}.get(contexte, contexte)
         return {"Vaisseau": "au Vaisseau", "VRS": "au VRS", "A_pied": "au mode À pied"}.get(contexte, contexte)
 
     @staticmethod
@@ -446,9 +457,56 @@ class EdExecutor:
         contexte = determiner_contexte_pilotage(status)
         if contexte in tags_dict:
             return None
+        from modules.i18n import est_en
         domaines_ok = [self._libelle_contexte_fr(d) for d in tags_dict.keys()]
+        if est_en():
+            ou_actuel = {"Vaisseau": "in your ship", "VRS": "in your SRV", "A_pied": "on foot"}.get(contexte, contexte)
+            return f"Command restricted to {' or '.join(domaines_ok)}, you are currently {ou_actuel}."
         ou_actuel = {"Vaisseau": "dans le vaisseau", "VRS": "en VRS", "A_pied": "à pied"}.get(contexte, contexte)
         return f"Commande réservée {' ou '.join(domaines_ok)}, vous êtes actuellement {ou_actuel}."
+
+    def verifier_contexte_domaine(self, domaine_requis: str, status_override: dict | None = None) -> str | None:
+        """Vérifie si une macro réservée à `domaine_requis` est compatible avec le mode de pilotage courant."""
+        if not domaine_requis or domaine_requis == "General":
+            return None
+        status = status_override if status_override is not None else lire_status_ed(self.dossier_journaux)
+        if not self._est_en_jeu_actif(status):
+            return None
+        contexte = determiner_contexte_pilotage(status)
+        if contexte == domaine_requis:
+            return None
+        from modules.i18n import est_en
+        if est_en():
+            ou_actuel = {"Vaisseau": "in your ship", "VRS": "in your SRV", "A_pied": "on foot"}.get(contexte, contexte)
+            return f"Macro restricted to {self._libelle_contexte_fr(domaine_requis)}, you are currently {ou_actuel}."
+        ou_actuel = {"Vaisseau": "dans le vaisseau", "VRS": "en VRS", "A_pied": "à pied"}.get(contexte, contexte)
+        return f"Macro réservée {self._libelle_contexte_fr(domaine_requis)}, vous êtes actuellement {ou_actuel}."
+
+    def executer_tag_direct(
+        self,
+        tag_xml: str,
+        ordre_label: str = "",
+        etat_cible: bool | None = None,
+        status_override: dict | None = None,
+    ) -> ExecutionResult:
+        """Exécute directement un tag XML Elite Dangerous (utilisé par les étapes des macros vocales).
+
+        Si `etat_cible` est fourni (`True`/`False`) et que le tag possède un `garde_fou_status`,
+        vérifie `Status.json` avant d'appuyer pour éviter d'inverser un état déjà satisfait.
+        """
+        if etat_cible is not None:
+            status = status_override if status_override is not None else lire_status_ed(self.dossier_journaux)
+            msg_deja = self._verifier_anti_toggle(tag_xml, etat_cible, status)
+            if msg_deja:
+                return ExecutionResult(
+                    succes=True,
+                    executee=False,
+                    evitee_etat=True,
+                    ordre=ordre_label or tag_xml,
+                    tag_xml=tag_xml,
+                    message_vocal=msg_deja,
+                )
+        return self.executer_tag(tag_xml, ordre_affiche=ordre_label or tag_xml, etat_hold_cible=etat_cible)
 
     # ------------------------------------------------------------------
     # Exécution d'un ordre vocal complet (résolution contexte + garde-fous)
@@ -506,9 +564,15 @@ class EdExecutor:
         etat_hold_cible = action.get("etat_cible")
         if etat_hold_cible is None:
             ordre_norm = normaliser_texte_simple(action["ordre"])
-            if any(ordre_norm.startswith(p) for p in ("enleve", "ferme", "masque", "cache", "desactive", "etein", "rentre", "arrete", "coupe")):
+            if any(ordre_norm.startswith(p) for p in (
+                "enleve", "ferme", "masque", "cache", "desactive", "etein", "rentre", "arrete", "coupe",
+                "turn off", "disable", "close", "hide", "retract", "stow", "deactivate", "stop", "exit",
+            )):
                 etat_hold_cible = False
-            elif any(ordre_norm.startswith(p) for p in ("affiche", "ouvre", "active", "allume", "sortir", "deploie", "passer")):
+            elif any(ordre_norm.startswith(p) for p in (
+                "affiche", "ouvre", "active", "allume", "sortir", "deploie", "passer",
+                "turn on", "enable", "open", "show", "deploy", "activate", "enter", "raise",
+            )):
                 etat_hold_cible = True
 
         # 3. Exécution DirectInput native

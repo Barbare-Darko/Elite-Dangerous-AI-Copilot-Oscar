@@ -294,7 +294,7 @@ class VisionAdvancedPopup(tk.Toplevel):
     def __init__(self, parent, vision_cfg: dict, vision_defaut: dict, on_validate):
         super().__init__(parent)
         self.title("Vision & Mode Photo — Paramètres avancés")
-        self.geometry("600x500")
+        self.geometry("640x570")
         self.resizable(False, False)
         self.configure(bg=PALETTE["bg"])
         self.transient(parent)
@@ -393,7 +393,7 @@ class DicteeEpellationPopup(tk.Toplevel):
 
     def __init__(self, parent, modes_cfg: dict, modes_defaut: dict, commandes_vaisseau: list[str], on_validate):
         super().__init__(parent)
-        self.title("Personnaliser les modes Dictée & Épellation (0 jeton)")
+        self.title("Personnaliser les modes Dictée & Épellation")
         self.geometry("860x570")
         self.minsize(760, 500)
         self.configure(bg=PALETTE["bg"])

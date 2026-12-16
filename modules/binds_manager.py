@@ -233,11 +233,72 @@ def normaliser_key_ed(key: str) -> str:
     return TABLE_NORMALISATION_KEY_ED.get(k, k)
 
 
+LIBELLES_TOUCHES_EN = {
+    "Key_LeftControl": "LCtrl",
+    "Key_RightControl": "RCtrl",
+    "Key_LeftShift": "LShift",
+    "Key_RightShift": "RShift",
+    "Key_LeftAlt": "LAlt",
+    "Key_RightAlt": "RAlt",
+    "Key_Space": "Space",
+    "Key_Enter": "Enter",
+    "Key_Return": "Enter",
+    "Key_Escape": "Esc",
+    "Key_Tab": "Tab",
+    "Key_Backspace": "Backspace",
+    "Key_Delete": "Del",
+    "Key_Insert": "Ins",
+    "Key_Home": "Home",
+    "Key_End": "End",
+    "Key_PageUp": "PgUp",
+    "Key_PageDown": "PgDn",
+    "Key_UpArrow": "Up",
+    "Key_DownArrow": "Down",
+    "Key_LeftArrow": "Left",
+    "Key_RightArrow": "Right",
+    "Key_Numpad_0": "Num 0",
+    "Key_Numpad_1": "Num 1",
+    "Key_Numpad_2": "Num 2",
+    "Key_Numpad_3": "Num 3",
+    "Key_Numpad_4": "Num 4",
+    "Key_Numpad_5": "Num 5",
+    "Key_Numpad_6": "Num 6",
+    "Key_Numpad_7": "Num 7",
+    "Key_Numpad_8": "Num 8",
+    "Key_Numpad_9": "Num 9",
+    "Key_Numpad_Multiply": "Num *",
+    "Key_Numpad_Add": "Num +",
+    "Key_Numpad_Subtract": "Num -",
+    "Key_Numpad_Divide": "Num /",
+    "Key_Numpad_Decimal": "Num .",
+    "Key_SemiColon": ";",
+    "Key_Comma": ",",
+    "Key_Period": ".",
+    "Key_Slash": "/",
+    "Key_BackSlash": "\\",
+    "Key_Minus": "-",
+    "Key_Equals": "=",
+    "Key_LeftBracket": "[",
+    "Key_RightBracket": "]",
+    "Key_Apostrophe": "'",
+}
+
+
 def formater_touche_fr(key: str) -> str:
-    """Retourne un libellé français lisible pour une touche Elite (Key_* ou Joy_*)."""
+    """Retourne un libellé lisible (FR AZERTY ou EN QWERTY selon la langue active) pour une touche Elite."""
     if not key:
         return ""
     k = normaliser_key_ed(key)
+    try:
+        from modules.i18n import est_en
+        if est_en():
+            if k in LIBELLES_TOUCHES_EN:
+                return LIBELLES_TOUCHES_EN[k]
+            if k.startswith("Key_"):
+                return k[4:]
+            return k
+    except Exception:
+        pass
     if k in LIBELLES_TOUCHES_FR:
         return LIBELLES_TOUCHES_FR[k]
     if k.startswith("Key_"):
@@ -919,7 +980,9 @@ class BindsManager:
 
         return index
 
-    SOUS_MODES_EXCLUSIFS = frozenset({"ui", "roue", "camera", "acs", "dss", "cartes_ui"})
+    SOUS_MODES_EXCLUSIFS = frozenset({
+        "ui", "roue", "camera", "camera_suite", "freecam", "construction", "acs", "dss", "cartes_ui",
+    })
 
     @classmethod
     def _contextes_en_conflit(cls, ctx1: str, dom1: str, ctx2: str, dom2: str) -> bool:
@@ -978,17 +1041,35 @@ class BindsManager:
 
     @staticmethod
     def _sous_mode_tag(tag: str, meta: dict, domaine_defaut: str = "Vaisseau") -> str:
-        """Regroupe les sous-modes exclusifs d'Elite (UI, Roues, ACS, DSS, Caméra, GalNet) pour éviter les faux conflits."""
+        """Regroupe les sous-modes exclusifs d'Elite (UI, Roues, ACS, DSS, Caméra suite/libre, Construction, GalNet)."""
         t = str(tag or "")
         cat = str(meta.get("categorie", ""))
         if t.startswith("UI_") or t in ("CycleNextPanel", "CyclePreviousPanel", "CycleNextPage", "CyclePreviousPage"):
             return "ui"
         if "_XLeft" in t or "_XRight" in t or "_YUp" in t or "_YDown" in t or "WheelButton_" in t:
             return "roue"
-        if not t.startswith("PhotoCameraToggle") and (
-            cat == "Caméra" or any(k in t for k in ("Camera", "FreeCam", "VanityCamera", "PhotoCamera", "PlacementCam"))
+        if "PlacementCam" in t or "Construction" in t:
+            return "construction"
+        if (
+            "FreeCam" in t
+            or t in (
+                "ToggleRotationLock",
+                "ToggleAdvanceMode",
+                "FixCameraRelativeToggle",
+                "FixCameraWorldToggle",
+                "FStopDec",
+                "FStopInc",
+                "FocusDistanceInc",
+                "FocusDistanceDec",
+            )
         ):
-            return "camera"
+            return "freecam"
+        if not t.startswith("PhotoCameraToggle") and (
+            cat == "Caméra" or any(k in t for k in ("Camera", "VanityCamera", "PhotoCamera"))
+        ):
+            return "camera_suite"
+        if t == "ExplorationFSSEnter":
+            return meta.get("domaine", "Vaisseau")
         if "ACS" in cat or "DSS" in cat or t.startswith("ExplorationFSS") or t.startswith("ExplorationSAA") or t.startswith("SAAThirdPerson"):
             if "SAA" in t or "DSS" in meta.get("nom_fr", ""):
                 return "dss"

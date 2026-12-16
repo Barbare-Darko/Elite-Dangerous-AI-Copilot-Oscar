@@ -1,6 +1,7 @@
-﻿# Script post-installation IA_Elite (v19.0) — Mode non-administrateur (100 % autonome)
+﻿# Script post-installation IA_Elite (v20.0) — Mode non-administrateur (100 % autonome, Bilingue FR/EN)
 param(
-    [Parameter(Mandatory=$true)][string]$AppDir
+    [Parameter(Mandatory=$true)][string]$AppDir,
+    [string]$Lang = "fr"
 )
 
 $ErrorActionPreference = "Stop"
@@ -13,7 +14,7 @@ function Wait-IfInteractive {
 }
 
 Write-Host "=================================================================" -ForegroundColor DarkYellow
-Write-Host "   IA_Elite v19.0 — Préparation de l'environnement Python" -ForegroundColor Yellow
+Write-Host "   IA_Elite v20.0 — Préparation de l'environnement Python" -ForegroundColor Yellow
 Write-Host "=================================================================" -ForegroundColor DarkYellow
 Write-Host ""
 
@@ -149,5 +150,13 @@ foreach ($pair in $copiesInitiales) {
     }
 }
 
-Write-Host "[5/5] Environnement IA_Elite v19.0 prêt !" -ForegroundColor Green
+$langCode = if ($Lang -match "^en") { "en" } else { "fr" }
+Push-Location $AppDir
+try {
+    & $venvPy -m modules.i18n --init-lang $langCode --data-dir "$dataDir"
+} finally {
+    Pop-Location
+}
+
+Write-Host "[5/5] Environnement IA_Elite v20.0 prêt ($langCode) !" -ForegroundColor Green
 exit 0

@@ -53,6 +53,10 @@ from modules.binds_guide import (
 from modules.binds_manager import BindsManager
 from modules.codex_ed import lancer_maj_codex_async
 from modules.config_loader import (
+    ACCUSE_SCI_ACTIVER,
+    ACCUSE_SCI_DESACTIVER,
+    ACCUSE_SCI_PAR_IA,
+    APP_VERSION,
     COMMANDES_CRITIQUES,
     COMMANDES_SCI_ACTIVER,
     COMMANDES_SCI_DESACTIVER,
@@ -67,6 +71,7 @@ from modules.config_loader import (
     MODELE_IA_SCIENTIFIQUE,
     MODELE_IA_STANDARD,
     NOM_IA,
+    NOM_IA_SCIENTIFIQUE,
     PTT_CONFIG,
     RECHERCHE_WEB_SCIENTIFIQUE,
     TOUCHE_MICRO,
@@ -85,11 +90,20 @@ from modules.hud_overlay import (
     HudOverlay,
     detecter_commande_hud,
 )
+from modules.macros_ed import (
+    charger_macros,
+    executer_macro,
+    lister_noms_macros_actives,
+    macro_est_critique,
+    resoudre_macro_vocale,
+    verifier_touches_macro,
+)
 from modules.oscar_brain import (
     charger_journal_de_bord,
     executer_echange_openai,
     executer_echange_vision_directe_openai,
     executer_echange_vision_openai,
+    generer_accuse_bascule_equipage,
     generer_accueil_initial,
     resoudre_commande_voiceattack,
     sauvegarder_journal_async,
@@ -118,11 +132,14 @@ from modules.text_modes import (
 )
 from modules.tts_engine import (
     arreter_parole,
+    demarrer_flux_parole,
     dire_vocal,
     est_en_train_de_parler,
     etat_tts_local,
     fermer_moteur_local,
     prechauffer_tts_async,
+    resoudre_profil_tts,
+    resoudre_vitesse_tts,
 )
 from modules.vision_engine import (
     analyser_ecran_pour_oscar,
@@ -138,7 +155,7 @@ from modules.vision_engine import (
 # ==============================================================================
 # INITIALISATION DES COMPOSANTS V19
 # ==============================================================================
-print(f"=== COPILOTE IA ELITE DANGEROUS ({NOM_IA.upper()} - V19.2 AUTONOME SANS VOICEATTACK) ===")
+print(f"=== COPILOTE IA ELITE DANGEROUS ({NOM_IA.upper()} - {APP_VERSION.upper()} AUTONOME SANS VOICEATTACK) ===")
 prechauffer_tts_async()
 if TTS_MOTEUR == "local":
     _st_tts = etat_tts_local(VOIX_LOCALE)
@@ -328,6 +345,27 @@ _DUREE_CONFIRMATION_CRITIQUE_S = 15.0
 mode_scientifique_actif: bool = False
 
 
+def _nom_copilote_actif(mode_sci: bool) -> str:
+    """Nom affiché dans la Console pour l'IA active (ex. 'Jarvis' ou 'Oscar (Scientifique)')."""
+    if mode_sci:
+        return NOM_IA_SCIENTIFIQUE if NOM_IA_SCIENTIFIQUE else f"{NOM_IA} (Scientifique)"
+    return NOM_IA
+
+
+def _tts_kwargs_actifs(mode_sci: bool) -> dict:
+    """Retourne les overrides moteur/voix/vitesse TTS pour l'IA active (vide si profil identique)."""
+    mot, voix = resoudre_profil_tts(mode_sci)
+    vit = resoudre_vitesse_tts(mode_sci)
+    res = {}
+    if mot:
+        res["moteur_override"] = mot
+    if voix:
+        res["voix_override"] = voix
+    if vit:
+        res["vitesse_override"] = vit
+    return res
+
+
 def _detecter_bascule_mode_scientifique(texte: str) -> tuple[str | None, bool]:
     """Détecte une demande vocale de bascule vers/depuis le Mode Copilote Scientifique / Conseiller (0 jeton).
 
@@ -369,6 +407,14 @@ def _detecter_bascule_mode_scientifique(texte: str) -> tuple[str | None, bool]:
         if _correspond_phrase_sci(ph_off, t_sans_nom):
             return ("DESACTIVER", len(mots) <= 8)
 
+    # Retour naturel par le nom du copilote principal (ex. "passe-moi Oscar", "passons à Oscar")
+    _nom_std_norm = _norm_phrase_sci(NOM_IA)
+    if _nom_std_norm and re.search(
+        rf"\b(?:passe\s+moi|passons\s+a|reviens|retour\s+a|parler\s+a|donne\s+moi)\s+{re.escape(_nom_std_norm)}\b",
+        t,
+    ):
+        return ("DESACTIVER", len(mots) <= 8)
+
     if re.search(
         r"\b(?:"
         r"(?:retour|passe[rz]?|reviens|revenir|active[rz]?|remet[st]?|remettre)?\s*(?:en\s+|au\s+|le\s+)?mode\s+(?:copilote|standard|normal|classique)"
@@ -387,6 +433,15 @@ def _detecter_bascule_mode_scientifique(texte: str) -> tuple[str | None, bool]:
             pn = _norm_phrase_sci(ph_on)
             est_seule = (len(mots) <= len(pn.split()) + 3) and ("?" not in texte)
             return ("ACTIVER", est_seule)
+
+    # Activation naturelle par le nom dédié de l'officier scientifique (ex. "passe-moi Jarvis", "passons à Jarvis")
+    _nom_sci_norm = _norm_phrase_sci(NOM_IA_SCIENTIFIQUE)
+    if _nom_sci_norm and re.search(
+        rf"\b(?:passe\s+moi|passons\s+a|parler\s+a|donne\s+moi|appelle)\s+{re.escape(_nom_sci_norm)}\b",
+        t,
+    ):
+        est_seule = (len(mots) <= 6) and ("?" not in texte)
+        return ("ACTIVER", est_seule)
 
     if re.search(
         r"\b(?:"
@@ -407,10 +462,13 @@ _MOTS_CONFIRMATION_OUI = {
     "oui", "ouais", "confirme", "confirmee", "confirmer", "je confirme",
     "affirmatif", "vas y", "vas-y", "execute", "executer", "fais le", "fais-le",
     "ok", "okay", "d accord", "d'accord", "go", "valide", "valider", "absolument",
+    "yes", "yeah", "yep", "confirm", "confirmed", "i confirm", "affirmative",
+    "do it", "proceed", "go ahead", "sure", "roger",
 }
 _MOTS_CONFIRMATION_NON = {
     "non", "annul", "annule", "annuler", "stop", "negatif", "laisse tomber",
     "abandonne", "abandonner", "pas maintenant", "non merci", "oublie", "arrete",
+    "no", "nope", "cancel", "abort", "negative", "never mind", "nevermind", "stand down", "forget it",
 }
 
 
@@ -419,9 +477,14 @@ def _interpreter_confirmation_critique(texte: str) -> str | None:
     t = normaliser_texte(texte).strip(" .,!?;:-")
     if not t:
         return None
-    if t in _MOTS_CONFIRMATION_NON or any(t.startswith(m + " ") for m in ("non", "annule", "stop", "negatif", "abandonne")):
+    if t in _MOTS_CONFIRMATION_NON or any(t.startswith(m + " ") for m in (
+        "non", "annule", "stop", "negatif", "abandonne", "no", "cancel", "abort", "negative",
+    )):
         return "NON"
-    if t in _MOTS_CONFIRMATION_OUI or any(t.startswith(m + " ") for m in ("oui", "confirme", "je confirme", "affirmatif", "vas y", "execute", "ok")):
+    if t in _MOTS_CONFIRMATION_OUI or any(t.startswith(m + " ") for m in (
+        "oui", "confirme", "je confirme", "affirmatif", "vas y", "execute", "ok",
+        "yes", "confirm", "i confirm", "affirmative", "proceed", "go ahead",
+    )):
         return "OUI"
     return None
 
@@ -445,8 +508,10 @@ def _traiter_commande_vocale(texte_actuel: str):
     global historique_conversation, hotas_labels, _action_critique_en_attente, mode_scientifique_actif
 
     if texte_actuel == STT_INCOMPRIS:
-        print(f"[{NOM_IA}] : Je n'ai pas compris, tu peux répéter ?")
-        dire_vocal("Je n'ai pas compris, tu peux répéter ?", bloquant=False, interrompre_precedent=True)
+        from modules.i18n import tr
+        msg_inc = tr("Je n'ai pas compris, tu peux répéter ?", "I didn't catch that, could you repeat?")
+        print(f"[{NOM_IA}] : {msg_inc}")
+        dire_vocal(msg_inc, bloquant=False, interrompre_precedent=True)
         return
 
     if not texte_actuel or len(texte_actuel) <= 1:
@@ -462,14 +527,33 @@ def _traiter_commande_vocale(texte_actuel: str):
             verdict = _interpreter_confirmation_critique(texte_actuel)
             act_crit = attente["action"]
             if verdict == "OUI":
+                from modules.i18n import tr
                 print(f"[SÉCURITÉ] Confirmation reçue -> Exécution autorisée : {act_crit}")
-                msg_rep = _executer_ordre_ed_unique(act_crit, reponse_defaut=f"Confirmation reçue. {act_crit} exécuté.")
+                if attente.get("macro"):
+                    res_m = executer_macro(attente["macro"], executeur_ed)
+                    if res_m.executee:
+                        msg_rep = attente["macro"].get("reponse_vocale") or tr(
+                            f"Confirmation reçue. Macro {act_crit} exécutée.",
+                            f"Confirmed. Macro {act_crit} executed.",
+                        )
+                        print(f"[Macro ED] Exécution de : {act_crit} ({res_m.etapes_ok}/{res_m.etapes_total} étapes)")
+                    else:
+                        msg_rep = res_m.erreur or tr(
+                            f"Impossible d'exécuter la macro {act_crit}.",
+                            f"Unable to execute macro {act_crit}.",
+                        )
+                else:
+                    msg_rep = _executer_ordre_ed_unique(
+                        act_crit,
+                        reponse_defaut=tr(f"Confirmation reçue. {act_crit} exécuté.", f"Confirmed. {act_crit} executed."),
+                    )
                 print(f"[{NOM_IA}] : {msg_rep}")
                 dire_vocal(msg_rep, bloquant=False, interrompre_precedent=True)
                 return
             if verdict == "NON":
+                from modules.i18n import tr
                 print(f"[SÉCURITÉ] Commande critique '{act_crit}' ANNULÉE par le Commandant.")
-                msg_ann = f"Commande {act_crit} annulée, Commandant."
+                msg_ann = tr(f"Commande {act_crit} annulée, Commandant.", f"Command {act_crit} cancelled, Commander.")
                 print(f"[{NOM_IA}] : {msg_ann}")
                 dire_vocal(msg_ann, bloquant=False, interrompre_precedent=True)
                 return
@@ -484,27 +568,37 @@ def _traiter_commande_vocale(texte_actuel: str):
             gestionnaire_modes.traiter_segment_epellation(texte_actuel)
         return
 
-    # 1b. Commandes vocales locales d'affichage / masquage / déplacement du HUD (0 jeton)
+    # 1b. Commandes vocales locales d'affichage / masquage / déplacement du HUD
     cmd_hud = detecter_commande_hud(texte_actuel)
     if cmd_hud == "AFFICHER":
+        from modules.i18n import tr
         print("[HUD] Affichage demandé par commande vocale.")
         hud.afficher()
-        dire_vocal("HUD affiché.", bloquant=False, interrompre_precedent=True)
+        dire_vocal(tr("HUD affiché.", "Overlay shown."), bloquant=False, interrompre_precedent=True)
         return
     if cmd_hud == "MASQUER":
+        from modules.i18n import tr
         print("[HUD] Masquage demandé par commande vocale.")
         hud.masquer()
-        dire_vocal("HUD masqué.", bloquant=False, interrompre_precedent=True)
+        dire_vocal(tr("HUD masqué.", "Overlay hidden."), bloquant=False, interrompre_precedent=True)
         return
     if cmd_hud == "DEVERROUILLER":
+        from modules.i18n import tr
         print("[HUD] Mode déplacement déverrouillé (mono-écran).")
         hud.deverrouiller_deplacement()
-        dire_vocal("HUD déverrouillé. Déplacez-le à la souris, puis clic droit ou dites verrouille le HUD.", bloquant=False, interrompre_precedent=True)
+        dire_vocal(
+            tr(
+                "HUD déverrouillé. Déplacez-le à la souris, puis clic droit ou dites verrouille le HUD.",
+                "Overlay unlocked. Drag it with your mouse, then right-click or say lock overlay.",
+            ),
+            bloquant=False, interrompre_precedent=True,
+        )
         return
     if cmd_hud == "VERROUILLER":
+        from modules.i18n import tr
         print("[HUD] HUD verrouillé et position sauvegardée.")
         hud.verrouiller_deplacement()
-        dire_vocal("HUD verrouillé.", bloquant=False, interrompre_precedent=True)
+        dire_vocal(tr("HUD verrouillé.", "Overlay locked."), bloquant=False, interrompre_precedent=True)
         return
 
     # 1c. Antisèche vocale & HUD Mode B (0 jeton OpenAI !)
@@ -665,25 +759,36 @@ def _traiter_commande_vocale(texte_actuel: str):
     if bascule_sci == "ACTIVER":
         mode_scientifique_actif = True
         _web_lbl = " + Recherche Web" if RECHERCHE_WEB_SCIENTIFIQUE else ""
+        _nom_sci_log = _nom_copilote_actif(True)
         print(
-            f"[Mode Scientifique] ACTIF ({FOURNISSEUR_IA_SCIENTIFIQUE}/{MODELE_IA_SCIENTIFIQUE}{_web_lbl}) "
+            f"[Mode Scientifique] ACTIF — {_nom_sci_log} ({FOURNISSEUR_IA_SCIENTIFIQUE}/{MODELE_IA_SCIENTIFIQUE}{_web_lbl}) "
             "— réponses développées & conseils tactiques (Barge-in PTT actif)."
         )
         if sci_seule:
-            msg_sci = "Mode scientifique activé. Je t'écoute Commandant, tu peux me couper au PTT à tout moment."
-            print(f"[{NOM_IA} (Scientifique)] : {msg_sci}")
-            dire_vocal(msg_sci, bloquant=False, interrompre_precedent=True)
+            if ACCUSE_SCI_PAR_IA or not ACCUSE_SCI_ACTIVER:
+                msg_sci = generer_accuse_bascule_equipage(vers_scientifique=True)
+            else:
+                msg_sci = ACCUSE_SCI_ACTIVER
+            print(f"[{_nom_sci_log}] : {msg_sci}")
+            dire_vocal(msg_sci, bloquant=False, interrompre_precedent=True, **_tts_kwargs_actifs(True))
             return
     elif bascule_sci == "DESACTIVER":
         mode_scientifique_actif = False
-        print(f"[Mode Scientifique] DÉSACTIVÉ — retour au Copilote standard ({FOURNISSEUR_IA_STANDARD}/{MODELE_IA_STANDARD}).")
+        print(f"[Mode Scientifique] DÉSACTIVÉ — retour à {NOM_IA} ({FOURNISSEUR_IA_STANDARD}/{MODELE_IA_STANDARD}).")
         if sci_seule:
-            msg_std = "Retour en mode copilote classique, Commandant."
+            if ACCUSE_SCI_PAR_IA or not ACCUSE_SCI_DESACTIVER:
+                msg_std = generer_accuse_bascule_equipage(vers_scientifique=False)
+            else:
+                msg_std = ACCUSE_SCI_DESACTIVER
             print(f"[{NOM_IA}] : {msg_std}")
-            dire_vocal(msg_std, bloquant=False, interrompre_precedent=True)
+            dire_vocal(msg_std, bloquant=False, interrompre_precedent=True, **_tts_kwargs_actifs(False))
             return
 
-    # 2. Liste blanche des ordres vocaux actifs (issue de actions_ed.json)
+    # 2. Liste blanche des ordres vocaux actifs (actions_ed.json + macros actives et complètes de macros_ed.json)
+    macros_actives = [
+        m for m in charger_macros()
+        if m.get("actif", True) and not verifier_touches_macro(m, executeur_ed.binds)
+    ]
     lignes_cmd_vaisseau = executeur_ed.lister_ordres_actifs()
     lignes_cmd_pour_ia = [
         c for c in lignes_cmd_vaisseau
@@ -691,32 +796,55 @@ def _traiter_commande_vocale(texte_actuel: str):
     ]
     if lignes_cmd_pour_ia and not any(normaliser_texte(c) == "outil suivant" for c in lignes_cmd_pour_ia):
         lignes_cmd_pour_ia.append("Outil suivant")
+    for nom_m in lister_noms_macros_actives(macros_actives):
+        if nom_m not in lignes_cmd_pour_ia:
+            lignes_cmd_pour_ia.append(nom_m)
     liste_cmd_vaisseau = ";".join(lignes_cmd_pour_ia)
 
-    # 2a. Voie directe 0-jeton (< 1 ms) pour les ordres cockpit directs et sans ambiguïté :
-    #     évite toute latence OpenAI et empêche GPT de confondre un ordre cockpit (ex. "Active l'analyse système")
-    #     avec un appel d'outil (ex. analyser_systeme_fss). Tous les verrous de sécurité (étape 4) s'appliquent !
+    # 2a. Voie directe 0-jeton (< 1 ms) pour les ordres cockpit directs et macros courtes sans ambiguïté :
+    #     les formulations naturelles plus longues passent normalement par le LLM (souplesse complète).
     cmd_directe = None
+    macro_directe = None
     _t_brut = texte_actuel.strip()
     if _t_brut and not _t_brut.endswith("?"):
         _t_clean = re.sub(rf"^{re.escape(NOM_IA)}[\s,;:!-]+", "", _t_brut, flags=re.IGNORECASE)
         _t_clean = re.sub(r"[.!?;:,]+$", "", _t_clean).strip()
         if _t_clean and len(_t_clean.split()) <= 6:
-            cmd_directe = resoudre_commande_voiceattack(_t_clean, lignes_cmd_pour_ia)
+            cmd_directe = resoudre_commande_voiceattack(_t_clean, [c for c in lignes_cmd_vaisseau if normaliser_texte(c) not in ("prend outil", "range outil")])
+            if not cmd_directe:
+                macro_directe = resoudre_macro_vocale(_t_clean, macros_actives)
 
+    session_tts = None
+    reponse_remplacee = False
+    tts_kw = _tts_kwargs_actifs(mode_scientifique_actif)
+    from modules.i18n import tr
     if cmd_directe:
-        reponse_ia = f"C'est fait ! [EXECUTE:{cmd_directe}]"
+        reponse_ia = f"{tr('C\'est fait !', 'Done!')} [EXECUTE:{cmd_directe}]"
         print(f"[{NOM_IA} (0-jeton)] : {reponse_ia}")
-    else:
-        reponse_ia = executer_echange_openai(
-            texte_actuel=texte_actuel,
-            memoire_long_terme=memoire_long_terme,
-            historique_conversation=historique_conversation,
-            liste_commandes_va=liste_cmd_vaisseau,
-            on_outil_execute_func=hud.afficher_resultat_outil,
-            mode_scientifique=mode_scientifique_actif,
+    elif macro_directe:
+        rep_m = macro_directe.get("reponse_vocale") or tr(
+            f"Macro {macro_directe['nom']} exécutée.",
+            f"Macro {macro_directe['nom']} executed.",
         )
-        prefixe_log = f"{NOM_IA} (Scientifique)" if mode_scientifique_actif else NOM_IA
+        reponse_ia = f"{rep_m} [EXECUTE:{macro_directe['nom']}]"
+        print(f"[{NOM_IA} (Macro)] : {reponse_ia}")
+    else:
+        session_tts = demarrer_flux_parole(interrompre_precedent=True, **tts_kw)
+        try:
+            reponse_ia = executer_echange_openai(
+                texte_actuel=texte_actuel,
+                memoire_long_terme=memoire_long_terme,
+                historique_conversation=historique_conversation,
+                liste_commandes_va=liste_cmd_vaisseau,
+                on_outil_execute_func=hud.afficher_resultat_outil,
+                mode_scientifique=mode_scientifique_actif,
+                on_phrase_stream=session_tts.ajouter_phrase,
+                est_interrompu_func=session_tts.est_interrompu,
+            )
+        except Exception:
+            session_tts.annuler()
+            raise
+        prefixe_log = _nom_copilote_actif(mode_scientifique_actif)
         print(f"[{prefixe_log}] : {reponse_ia}")
         historique_conversation = (
             historique_conversation +
@@ -747,24 +875,59 @@ def _traiter_commande_vocale(texte_actuel: str):
             print(f"[SÉCURITÉ] Mode {mode_special} BLOQUÉ (non demandé explicitement dans : '{texte_actuel}').")
             mode_special = None
             reponse_ia = "Je n'ai pas compris, tu peux répéter ?"
+            reponse_remplacee = True
 
     if mode_special == "DICTEE":
+        if session_tts is not None:
+            session_tts.annuler()
         phrase_vocale = f"{reponse_ia} Mode dictée activé.".strip() if reponse_ia else "Mode dictée activé."
         gestionnaire_modes.activer_dictee(phrase_vocale)
         return
     if mode_special == "EPELLATION":
+        if session_tts is not None:
+            session_tts.annuler()
         phrase_vocale = f"{reponse_ia} Mode épellation activé.".strip() if reponse_ia else "Mode épellation activé."
         gestionnaire_modes.activer_epellation(phrase_vocale)
         return
 
-    # 4. Exécution DirectInput native (0 VoiceAttack)
-    if nom_action_ed:
+    # 4. Exécution DirectInput native (0 VoiceAttack) : Macros multi-étapes OU commande simple
+    macro_resolue = resoudre_macro_vocale(nom_action_ed, macros_actives) if nom_action_ed else None
+    if macro_resolue is not None:
+        if macro_est_critique(macro_resolue):
+            if session_tts is not None:
+                session_tts.annuler()
+            _action_critique_en_attente = {
+                "action": macro_resolue["nom"],
+                "macro": macro_resolue,
+                "expire_a": time.time() + _DUREE_CONFIRMATION_CRITIQUE_S,
+            }
+            print(f"[SÉCURITÉ] Confirmation vocale requise pour la macro critique : {macro_resolue['nom']} ({int(_DUREE_CONFIRMATION_CRITIQUE_S)} s)")
+            hud.afficher_commande_vaisseau(f"{tr('CONFIRMER ?', 'CONFIRM?')} {macro_resolue['nom']}")
+            msg_conf = tr(
+                f"Attention Commandant : confirmez-vous la macro {macro_resolue['nom']} ? Dites confirme ou annule.",
+                f"Warning Commander: do you confirm macro {macro_resolue['nom']}? Say confirm or cancel.",
+            )
+            print(f"[{NOM_IA}] : {msg_conf}")
+            dire_vocal(msg_conf, bloquant=False, interrompre_precedent=True, **tts_kw)
+            return
+
+        hud.afficher_commande_vaisseau(f"MACRO : {macro_resolue['nom']}")
+        res_m = executer_macro(macro_resolue, executeur_ed)
+        if res_m.executee:
+            print(f"[Macro ED] Exécution de : {macro_resolue['nom']} ({res_m.etapes_ok}/{res_m.etapes_total} étapes : {', '.join(res_m.details)})")
+        else:
+            print(f"[Macro ED] Échec '{macro_resolue['nom']}' : {res_m.erreur}")
+            reponse_ia = res_m.erreur or f"Je n'ai pas pu exécuter la macro {macro_resolue['nom']}."
+            reponse_remplacee = True
+    elif nom_action_ed:
         nom_action_resolu = resoudre_commande_voiceattack(nom_action_ed, lignes_cmd_vaisseau)
 
         # Verrou de sécurité absolu sur les commandes critiques (confirmation vocale obligatoire en 2 temps)
         COMMANDES_CRITIQUES_MOTS_CLES = {
             "passer mode furtif": ("furtif", "furtive", "silencieux", "silent"),
-            "larguer cargaison": ("largu", "cargaison", "cargo")
+            "larguer cargaison": ("largu", "cargaison", "cargo"),
+            "silent running": ("silent", "stealth"),
+            "jettison all cargo": ("jettison", "dump", "cargo"),
         }
         critiques_config = (
             {normaliser_texte(c) for c in COMMANDES_CRITIQUES if c}
@@ -774,8 +937,8 @@ def _traiter_commande_vocale(texte_actuel: str):
             cle_crit = normaliser_texte(nom_action_resolu)
             if cle_crit in COMMANDES_CRITIQUES_MOTS_CLES or cle_crit in critiques_config:
                 texte_pilote_norm = normaliser_texte(texte_actuel)
-                if cle_crit == "larguer cargaison":
-                    mentionne = any(v in texte_pilote_norm for v in ("largu", "jette", "jeter", "vide", "vider")) and any(
+                if cle_crit in ("larguer cargaison", "jettison all cargo"):
+                    mentionne = any(v in texte_pilote_norm for v in ("largu", "jette", "jeter", "vide", "vider", "jettison", "dump", "eject")) and any(
                         o in texte_pilote_norm for o in ("cargaison", "cargo", "soute")
                     )
                 elif cle_crit in COMMANDES_CRITIQUES_MOTS_CLES:
@@ -793,18 +956,25 @@ def _traiter_commande_vocale(texte_actuel: str):
                     # Vérifier d'abord la compatibilité contexte (ex: pas de Mode Furtif en VRS)
                     msg_ctx = executeur_ed.verifier_contexte_ordre(nom_action_resolu)
                     if msg_ctx:
+                        if session_tts is not None:
+                            session_tts.annuler()
                         print(f"[Anti-Toggle] {nom_action_resolu} évitée : {msg_ctx}")
                         print(f"[{NOM_IA}] : {msg_ctx}")
                         dire_vocal(msg_ctx, bloquant=False, interrompre_precedent=True)
                         return
                     # Demande de confirmation vocale explicite en 2 temps (0 touche exécutée ici)
+                    if session_tts is not None:
+                        session_tts.annuler()
                     _action_critique_en_attente = {
                         "action": nom_action_resolu,
                         "expire_a": time.time() + _DUREE_CONFIRMATION_CRITIQUE_S,
                     }
                     print(f"[SÉCURITÉ] Confirmation vocale requise pour : {nom_action_resolu} ({int(_DUREE_CONFIRMATION_CRITIQUE_S)} s)")
-                    hud.afficher_commande_vaisseau(f"CONFIRMER ? {nom_action_resolu}")
-                    msg_conf = f"Attention Commandant : confirmez-vous {nom_action_resolu} ? Dites confirme ou annule."
+                    hud.afficher_commande_vaisseau(f"{tr('CONFIRMER ?', 'CONFIRM?')} {nom_action_resolu}")
+                    msg_conf = tr(
+                        f"Attention Commandant : confirmez-vous {nom_action_resolu} ? Dites confirme ou annule.",
+                        f"Warning Commander: do you confirm {nom_action_resolu}? Say confirm or cancel.",
+                    )
                     print(f"[{NOM_IA}] : {msg_conf}")
                     dire_vocal(msg_conf, bloquant=False, interrompre_precedent=True)
                     return
@@ -817,6 +987,7 @@ def _traiter_commande_vocale(texte_actuel: str):
             )
             nom_action_resolu = None
             reponse_ia = "Je n'ai pas compris, tu peux répéter ?"
+            reponse_remplacee = True
 
         # Garde-fou outils/armes à pied via Status.json
         action_evitee_etat = False
@@ -826,6 +997,7 @@ def _traiter_commande_vocale(texte_actuel: str):
                 print(f"[Équipement à pied] Action évitée (déjà dans l'état demandé) : {msg_remplacement}")
                 reponse_ia = msg_remplacement
                 action_evitee_etat = True
+                reponse_remplacee = True
 
         # Bascule propre entre roues radiales Odyssey
         actions_a_executer = []
@@ -835,6 +1007,7 @@ def _traiter_commande_vocale(texte_actuel: str):
                 print(f"[Roues Odyssey] Action évitée : {msg_roue}")
                 reponse_ia = msg_roue
                 action_evitee_etat = True
+                reponse_remplacee = True
 
         if actions_a_executer:
             hud.afficher_commande_vaisseau(actions_a_executer[-1])
@@ -845,12 +1018,14 @@ def _traiter_commande_vocale(texte_actuel: str):
                 if res_ex.evitee_etat:
                     print(f"[Anti-Toggle] {act_ed} évitée : {res_ex.message_vocal}")
                     reponse_ia = res_ex.message_vocal
+                    reponse_remplacee = True
                 elif res_ex.executee:
                     print(f"[Action ED] Exécution de : {act_ed} ({res_ex.tag_xml} -> {res_ex.touche_lisible})")
                 else:
                     print(f"[Action ED] Échec '{act_ed}' : {res_ex.erreur}")
                     if not reponse_ia:
                         reponse_ia = "Je n'ai pas trouvé de touche clavier configurée pour cette commande."
+                        reponse_remplacee = True
             if normaliser_texte(actions_a_executer[-1]) == "cibler prochain systeme de l'itineraire":
                 verifier_et_recharger_itineraire_async()
         elif action_evitee_etat:
@@ -860,7 +1035,14 @@ def _traiter_commande_vocale(texte_actuel: str):
         else:
             print(f"[Action ED] Commande ignorée (inconnue ou bloquée par sécurité) : {nom_action_ed}")
 
-    dire_vocal(reponse_ia, bloquant=False, interrompre_precedent=True)
+    if session_tts is not None and session_tts.est_interrompu():
+        session_tts.annuler()
+    elif session_tts is not None and session_tts.a_parle and not reponse_remplacee:
+        session_tts.terminer(attendre=False)
+    else:
+        if session_tts is not None:
+            session_tts.annuler()
+        dire_vocal(reponse_ia, bloquant=False, interrompre_precedent=True, **tts_kw)
 
     sauvegarder_journal_async(
         texte_actuel,
@@ -936,8 +1118,9 @@ while True:
                 hud.definir_etat_micro(False)
 
             if texte_ml == STT_MOT_EVEIL_SEUL:
+                from modules.i18n import tr
                 print(f"[{NOM_IA}] Mot d'éveil seul détecté -> à l'écoute de votre ordre (10 s)...")
-                dire_vocal("Oui Commandant ?", bloquant=True, interrompre_precedent=True)
+                dire_vocal(tr("Oui Commandant ?", "Yes Commander?"), bloquant=True, interrompre_precedent=True)
                 fenetre_ecoute_ml_jusqua = time.time() + 10.0
             elif texte_ml and texte_ml != STT_INCOMPRIS:
                 fenetre_ecoute_ml_jusqua = 0.0

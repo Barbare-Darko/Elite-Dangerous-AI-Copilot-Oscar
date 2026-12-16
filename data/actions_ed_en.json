@@ -1,0 +1,2007 @@
+{
+  "version": "19.0",
+  "actions": [
+    {
+      "id": "train_sortir",
+      "ordre": "Deploy Landing Gear",
+      "tags": {
+        "Vaisseau": "LandingGearToggle"
+      },
+      "etat_cible": true,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "train_rentrer",
+      "ordre": "Retract Landing Gear",
+      "tags": {
+        "Vaisseau": "LandingGearToggle"
+      },
+      "etat_cible": false,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "phares_allumer",
+      "ordre": "Lights On",
+      "tags": {
+        "Vaisseau": "ShipSpotLightToggle",
+        "VRS": "HeadlightsBuggyButton"
+      },
+      "etat_cible": true,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "torche_allumer",
+      "ordre": "Flashlight On",
+      "tags": {
+        "A_pied": "HumanoidToggleFlashlightButton"
+      },
+      "etat_cible": true,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "phares_eteindre",
+      "ordre": "Lights Off",
+      "tags": {
+        "Vaisseau": "ShipSpotLightToggle",
+        "VRS": "HeadlightsBuggyButton"
+      },
+      "etat_cible": false,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "torche_eteindre",
+      "ordre": "Flashlight Off",
+      "tags": {
+        "A_pied": "HumanoidToggleFlashlightButton"
+      },
+      "etat_cible": false,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "vision_nocturne_on",
+      "ordre": "Night Vision On",
+      "tags": {
+        "Vaisseau": "NightVisionToggle",
+        "A_pied": "HumanoidToggleNightVisionButton"
+      },
+      "etat_cible": true,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "vision_nocturne_off",
+      "ordre": "Night Vision Off",
+      "tags": {
+        "Vaisseau": "NightVisionToggle",
+        "A_pied": "HumanoidToggleNightVisionButton"
+      },
+      "etat_cible": false,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "carte_galactique",
+      "ordre": "Open Galaxy Map",
+      "tags": {
+        "Vaisseau": "GalaxyMapOpen",
+        "VRS": "GalaxyMapOpen_Buggy",
+        "A_pied": "GalaxyMapOpen_Humanoid"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "carte_systeme",
+      "ordre": "Open System Map",
+      "tags": {
+        "Vaisseau": "SystemMapOpen",
+        "VRS": "SystemMapOpen_Buggy",
+        "A_pied": "SystemMapOpen_Humanoid"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "centre_systeme",
+      "ordre": "Center Current System",
+      "tags": {
+        "General": "GalaxyMapHome"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "mode_combat",
+      "ordre": "Combat Mode HUD",
+      "tags": {
+        "Vaisseau": "PlayerHUDModeToggle",
+        "VRS": "PlayerHUDModeToggle_Buggy"
+      },
+      "etat_cible": false,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "mode_analyse",
+      "ordre": "Analysis Mode",
+      "tags": {
+        "Vaisseau": "PlayerHUDModeToggle",
+        "VRS": "PlayerHUDModeToggle_Buggy"
+      },
+      "etat_cible": true,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "ath_off",
+      "ordre": "Hide Camera HUD",
+      "tags": {
+        "General": "FreeCamToggleHUD"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "ath_on",
+      "ordre": "Show Camera HUD",
+      "tags": {
+        "General": "FreeCamToggleHUD"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "galnet_next",
+      "ordre": "Next GalNet Article",
+      "tags": {
+        "General": "GalnetAudio_SkipForward"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "galnet_prev",
+      "ordre": "Previous GalNet Article",
+      "tags": {
+        "General": "GalnetAudio_SkipBackward"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "galnet_clear",
+      "ordre": "Clear GalNet Queue",
+      "tags": {
+        "General": "GalnetAudio_ClearQueue"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "fa_on",
+      "ordre": "Flight Assist On",
+      "tags": {
+        "Vaisseau": "ToggleFlightAssist"
+      },
+      "etat_cible": true,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "fa_off",
+      "ordre": "Flight Assist Off",
+      "tags": {
+        "Vaisseau": "ToggleFlightAssist"
+      },
+      "etat_cible": false,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "rot_corr_on",
+      "ordre": "Rotational Correction On",
+      "tags": {
+        "Vaisseau": "DisableRotationCorrectToggle"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "rot_corr_off",
+      "ordre": "Rotational Correction Off",
+      "tags": {
+        "Vaisseau": "DisableRotationCorrectToggle"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "orbite_on",
+      "ordre": "Show Orbit Lines",
+      "tags": {
+        "Vaisseau": "OrbitLinesToggle"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "orbite_off",
+      "ordre": "Hide Orbit Lines",
+      "tags": {
+        "Vaisseau": "OrbitLinesToggle"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "hmd_reset",
+      "ordre": "Reset VR Headset",
+      "tags": {
+        "General": "HMDReset"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "cible_devant",
+      "ordre": "Target Ahead",
+      "tags": {
+        "Vaisseau": "SelectTarget",
+        "VRS": "SelectTarget_Buggy"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "cible_suivante",
+      "ordre": "Next Target",
+      "tags": {
+        "Vaisseau": "CycleNextTarget"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "hostile_suivante",
+      "ordre": "Next Hostile",
+      "tags": {
+        "Vaisseau": "CycleNextHostileTarget"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "hostile_precedente",
+      "ordre": "Previous Hostile",
+      "tags": {
+        "Vaisseau": "CyclePreviousHostileTarget"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "cible_ailier",
+      "ordre": "Wingman Target",
+      "tags": {
+        "Vaisseau": "SelectTargetsTarget"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "suivre_ailier",
+      "ordre": "Wingman Nav Lock",
+      "tags": {
+        "Vaisseau": "WingNavLock"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "sous_sys_suivant",
+      "ordre": "Next Subsystem",
+      "tags": {
+        "Vaisseau": "CycleNextSubsystem"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "sous_sys_precedent",
+      "ordre": "Previous Subsystem",
+      "tags": {
+        "Vaisseau": "CyclePreviousSubsystem"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "prochain_systeme",
+      "ordre": "Target Next Route System",
+      "tags": {
+        "Vaisseau": "TargetNextRouteSystem"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "armes_suivantes",
+      "ordre": "Next Fire Group",
+      "tags": {
+        "Vaisseau": "CycleFireGroupNext",
+        "VRS": "BuggyCycleFireGroupNext"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "armes_precedentes",
+      "ordre": "Previous Fire Group",
+      "tags": {
+        "Vaisseau": "CycleFireGroupPrevious",
+        "VRS": "BuggyCycleFireGroupPrevious"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "points_emport_on",
+      "ordre": "Deploy Hardpoints",
+      "tags": {
+        "Vaisseau": "DeployHardpointToggle"
+      },
+      "etat_cible": true,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "points_emport_off",
+      "ordre": "Retract Hardpoints",
+      "tags": {
+        "Vaisseau": "DeployHardpointToggle"
+      },
+      "etat_cible": false,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "mode_furtif",
+      "ordre": "Silent Running",
+      "tags": {
+        "Vaisseau": "ToggleButtonUpInput"
+      },
+      "etat_cible": true,
+      "type_appui": "tap",
+      "critique": true,
+      "actif": true
+    },
+    {
+      "id": "mode_furtif_off",
+      "ordre": "Disable Silent Running",
+      "tags": {
+        "Vaisseau": "ToggleButtonUpInput"
+      },
+      "etat_cible": false,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "equilibrer_puissance",
+      "ordre": "Balance Power",
+      "tags": {
+        "Vaisseau": "ResetPowerDistribution",
+        "VRS": "ResetPowerDistribution_Buggy"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "cargaison_ouvrir",
+      "ordre": "Open Cargo Scoop",
+      "tags": {
+        "Vaisseau": "ToggleCargoScoop",
+        "VRS": "ToggleCargoScoop_Buggy"
+      },
+      "etat_cible": true,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "cargaison_fermer",
+      "ordre": "Close Cargo Scoop",
+      "tags": {
+        "Vaisseau": "ToggleCargoScoop",
+        "VRS": "ToggleCargoScoop_Buggy"
+      },
+      "etat_cible": false,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "cargaison_larguer",
+      "ordre": "Jettison All Cargo",
+      "tags": {
+        "Vaisseau": "EjectAllCargo",
+        "VRS": "EjectAllCargo_Buggy"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": true,
+      "actif": true
+    },
+    {
+      "id": "cellule_energie_vaisseau",
+      "ordre": "Use Shield Cell",
+      "tags": {
+        "Vaisseau": "UseShieldCell",
+        "A_pied": "HumanoidBattery"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "paillettes_lancer",
+      "ordre": "Fire Chaff",
+      "tags": {
+        "Vaisseau": "FireChaffLauncher"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "paillettes_ejecter",
+      "ordre": "Deploy Chaff",
+      "tags": {
+        "Vaisseau": "FireChaffLauncher"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "champ_incapacitant",
+      "ordre": "Field Neutraliser",
+      "tags": {
+        "Vaisseau": "TriggerFieldNeutraliser"
+      },
+      "etat_cible": null,
+      "type_appui": "hold",
+      "critique": false,
+      "actif": true,
+      "duree_maintien_ms": 2500
+    },
+    {
+      "id": "charger_cme",
+      "ordre": "Charge ECM",
+      "tags": {
+        "Vaisseau": "ChargeECM"
+      },
+      "etat_cible": null,
+      "type_appui": "hold",
+      "critique": false,
+      "actif": true,
+      "duree_maintien_ms": 2000
+    },
+    {
+      "id": "colonisation",
+      "ordre": "Colonisation Suite",
+      "tags": {
+        "Vaisseau": "TriggerColonisationModule"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "dss_vue_planete",
+      "ordre": "Switch Planet View",
+      "tags": {
+        "General": "ExplorationSAAChangeScannedAreaViewToggle"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "chasseur_rappeler",
+      "ordre": "Recall Fighter",
+      "tags": {
+        "Vaisseau": "OrderRequestDock"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "chasseur_defendre",
+      "ordre": "Fighter Defend",
+      "tags": {
+        "Vaisseau": "OrderDefensiveBehaviour"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "chasseur_feu",
+      "ordre": "Fighter Engage at Will",
+      "tags": {
+        "Vaisseau": "OrderAggressiveBehaviour"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "chasseur_attaquer",
+      "ordre": "Fighter Attack Target",
+      "tags": {
+        "Vaisseau": "OrderFocusTarget"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "chasseur_formation",
+      "ordre": "Fighter Hold Fire",
+      "tags": {
+        "Vaisseau": "OrderHoldFire"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "chasseur_position",
+      "ordre": "Fighter Hold Position",
+      "tags": {
+        "Vaisseau": "OrderHoldPosition"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "chasseur_suivre",
+      "ordre": "Fighter Follow Me",
+      "tags": {
+        "Vaisseau": "OrderFollow"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "chasseur_ordres",
+      "ordre": "Fighter Orders",
+      "tags": {
+        "Vaisseau": "OpenOrders"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "vrs_frein_on",
+      "ordre": "Engage Handbrake",
+      "tags": {
+        "VRS": "AutoBreakBuggyButton"
+      },
+      "etat_cible": true,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "vrs_frein_off",
+      "ordre": "Release Handbrake",
+      "tags": {
+        "VRS": "AutoBreakBuggyButton"
+      },
+      "etat_cible": false,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "vrs_tourelle_passer",
+      "ordre": "Enter Turret",
+      "tags": {
+        "VRS": "ToggleBuggyTurretButton"
+      },
+      "etat_cible": true,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "vrs_tourelle_on",
+      "ordre": "Turret Mode",
+      "tags": {
+        "VRS": "ToggleBuggyTurretButton"
+      },
+      "etat_cible": true,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "vrs_tourelle_retour",
+      "ordre": "Return to Cockpit",
+      "tags": {
+        "VRS": "ToggleBuggyTurretButton"
+      },
+      "etat_cible": false,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "vrs_tourelle_off",
+      "ordre": "Exit Turret",
+      "tags": {
+        "VRS": "ToggleBuggyTurretButton"
+      },
+      "etat_cible": false,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "vrs_renvoyer_vaisseau",
+      "ordre": "Dismiss Ship",
+      "tags": {
+        "VRS": "RecallDismissShip"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "vrs_rappeler_vaisseau",
+      "ordre": "Recall Ship",
+      "tags": {
+        "VRS": "RecallDismissShip"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "pied_roue_inv_on",
+      "ordre": "Open Item Wheel",
+      "tags": {
+        "A_pied": "HumanoidItemWheelButton"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "pied_roue_inv_off",
+      "ordre": "Close Item Wheel",
+      "tags": {
+        "A_pied": "HumanoidItemWheelButton"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "pied_roue_emote_on",
+      "ordre": "Open Emote Wheel",
+      "tags": {
+        "A_pied": "HumanoidEmoteWheelButton"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "pied_roue_emote_off",
+      "ordre": "Close Emote Wheel",
+      "tags": {
+        "A_pied": "HumanoidEmoteWheelButton"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "pied_insight_on",
+      "ordre": "Open Insight Hub",
+      "tags": {
+        "A_pied": "HumanoidOpenAccessPanelButton"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "duree_maintien_ms": 550,
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "pied_insight_off",
+      "ordre": "Close Insight Hub",
+      "tags": {
+        "A_pied": "HumanoidOpenAccessPanelButton"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "pied_aide_on",
+      "ordre": "Show Mission Help",
+      "tags": {
+        "A_pied": "HumanoidToggleMissionHelpPanelButton"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "pied_aide_off",
+      "ordre": "Hide Mission Help",
+      "tags": {
+        "A_pied": "HumanoidToggleMissionHelpPanelButton"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "pied_comm_on",
+      "ordre": "Open Comms Panel",
+      "tags": {
+        "A_pied": "FocusCommsPanel_Humanoid"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "pied_comm_off",
+      "ordre": "Close Comms Panel",
+      "tags": {
+        "A_pied": "FocusCommsPanel_Humanoid"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "pied_com_rapide_on",
+      "ordre": "Open Quick Comms",
+      "tags": {
+        "A_pied": "QuickCommsPanel_Humanoid"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "pied_com_rapide_off",
+      "ordre": "Close Quick Comms",
+      "tags": {
+        "A_pied": "QuickCommsPanel_Humanoid"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "pied_stats_on",
+      "ordre": "Show Conflict Stats",
+      "tags": {
+        "A_pied": "HumanoidConflictContextualUIButton"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "pied_stats_off",
+      "ordre": "Hide Conflict Stats",
+      "tags": {
+        "A_pied": "HumanoidConflictContextualUIButton"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "pied_grenade_lancer",
+      "ordre": "Throw Grenade",
+      "tags": {
+        "A_pied": "HumanoidThrowGrenadeButton"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "pied_recharger",
+      "ordre": "Reload Weapon",
+      "tags": {
+        "A_pied": "HumanoidReloadButton"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "pied_changer_arme",
+      "ordre": "Switch Weapon",
+      "tags": {
+        "A_pied": "HumanoidSwitchWeapon"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "pied_arme_secondaire",
+      "ordre": "Secondary Weapon",
+      "tags": {
+        "A_pied": "HumanoidSelectSecondaryWeaponButton"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "pied_prend_outil",
+      "ordre": "Equip Tool",
+      "tags": {
+        "A_pied": "HumanoidSelectUtilityWeaponButton"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "pied_arme_suivante",
+      "ordre": "Next Weapon",
+      "tags": {
+        "A_pied": "HumanoidSelectNextWeaponButton"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "pied_arme_precedente",
+      "ordre": "Previous Weapon",
+      "tags": {
+        "A_pied": "HumanoidSelectPreviousWeaponButton"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "pied_grenade_suivante",
+      "ordre": "Next Grenade",
+      "tags": {
+        "A_pied": "HumanoidSelectNextGrenadeTypeButton"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "pied_grenade_precedente",
+      "ordre": "Previous Grenade",
+      "tags": {
+        "A_pied": "HumanoidSelectPreviousGrenadeTypeButton"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "pied_suppr_accred",
+      "ordre": "Clear Profile",
+      "tags": {
+        "A_pied": "HumanoidClearAuthorityLevel"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "pied_soigne_moi",
+      "ordre": "Use Medkit",
+      "tags": {
+        "A_pied": "HumanoidHealthPack"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "pied_kit_sante",
+      "ordre": "Heal Me",
+      "tags": {
+        "A_pied": "HumanoidHealthPack"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "pied_cellule_energie",
+      "ordre": "Use Energy Cell",
+      "tags": {
+        "A_pied": "HumanoidBattery",
+        "Vaisseau": "UseShieldCell"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "pied_grenade_frag",
+      "ordre": "Frag Grenade",
+      "tags": {
+        "A_pied": "HumanoidSelectFragGrenade"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "pied_grenade_iem",
+      "ordre": "EMP Grenade",
+      "tags": {
+        "A_pied": "HumanoidSelectEMPGrenade"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "pied_grenade_bouclier",
+      "ordre": "Shield Grenade",
+      "tags": {
+        "A_pied": "HumanoidSelectShieldGrenade"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "pied_energiseur",
+      "ordre": "Equip Energy Link",
+      "tags": {
+        "A_pied": "HumanoidSwitchToRechargeTool"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "pied_analyseur_profil",
+      "ordre": "Equip Profile Analyser",
+      "tags": {
+        "A_pied": "HumanoidSwitchToCompAnalyser"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "pied_outil_combi",
+      "ordre": "Equip Suit Tool",
+      "tags": {
+        "A_pied": "HumanoidSwitchToSuitTool"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "pied_change_mode_outil",
+      "ordre": "Toggle Tool Mode",
+      "tags": {
+        "A_pied": "HumanoidToggleToolModeButton"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "pied_bouclier_on",
+      "ordre": "Shields On",
+      "tags": {
+        "A_pied": "HumanoidToggleShieldsButton"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "pied_bouclier_off",
+      "ordre": "Shields Off",
+      "tags": {
+        "A_pied": "HumanoidToggleShieldsButton"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "emote_1",
+      "ordre": "Emote Point",
+      "tags": {
+        "A_pied": "HumanoidEmoteSlot1"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "emote_2",
+      "ordre": "Emote Wave",
+      "tags": {
+        "A_pied": "HumanoidEmoteSlot2"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "emote_3",
+      "ordre": "Emote Agree",
+      "tags": {
+        "A_pied": "HumanoidEmoteSlot3"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "emote_4",
+      "ordre": "Emote Disagree",
+      "tags": {
+        "A_pied": "HumanoidEmoteSlot4"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "emote_5",
+      "ordre": "Emote Go",
+      "tags": {
+        "A_pied": "HumanoidEmoteSlot5"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "emote_6",
+      "ordre": "Emote Stop",
+      "tags": {
+        "A_pied": "HumanoidEmoteSlot6"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "emote_7",
+      "ordre": "Emote Applaud",
+      "tags": {
+        "A_pied": "HumanoidEmoteSlot7"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "emote_8",
+      "ordre": "Emote Salute",
+      "tags": {
+        "A_pied": "HumanoidEmoteSlot8"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_humanoidselectprimaryweaponbutton_on",
+      "ordre": "Primary Weapon",
+      "tags": {
+        "A_pied": "HumanoidSelectPrimaryWeaponButton"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_photocameratoggle_humanoid_on",
+      "ordre": "Open Camera",
+      "tags": {
+        "A_pied": "PhotoCameraToggle_Humanoid"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_photocameratoggle_humanoid_off",
+      "ordre": "Close Camera",
+      "tags": {
+        "A_pied": "PhotoCameraToggle_Humanoid"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_explorationsaaexitthirdperson_on",
+      "ordre": "Exit Surface Scanner",
+      "tags": {
+        "General": "ExplorationSAAExitThirdPerson"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_humanoidhideweaponbutton_on",
+      "ordre": "Holster Weapon",
+      "tags": {
+        "A_pied": "HumanoidHideWeaponButton"
+      },
+      "etat_cible": true,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_humanoidhideweaponbutton_off",
+      "ordre": "Stow Tool",
+      "tags": {
+        "A_pied": "HumanoidHideWeaponButton"
+      },
+      "etat_cible": false,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_opencodexgotodiscovery_on",
+      "ordre": "Open Codex",
+      "tags": {
+        "Vaisseau": "OpenCodexGoToDiscovery"
+      },
+      "etat_cible": true,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_opencodexgotodiscovery_off",
+      "ordre": "Close Codex",
+      "tags": {
+        "Vaisseau": "OpenCodexGoToDiscovery"
+      },
+      "etat_cible": false,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_focuscommspanel_on",
+      "ordre": "Open Comms Panel",
+      "tags": {
+        "Vaisseau": "FocusCommsPanel"
+      },
+      "etat_cible": true,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_focuscommspanel_off",
+      "ordre": "Close Comms Panel",
+      "tags": {
+        "Vaisseau": "FocusCommsPanel"
+      },
+      "etat_cible": false,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_explorationfssdiscoveryscan_on",
+      "ordre": "Discovery Scan",
+      "tags": {
+        "General": "ExplorationFSSDiscoveryScan"
+      },
+      "etat_cible": true,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_explorationfssdiscoveryscan_off",
+      "ordre": "Honk System",
+      "tags": {
+        "General": "ExplorationFSSDiscoveryScan"
+      },
+      "etat_cible": false,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_explorationfsstarget_on",
+      "ordre": "Target FSS Signal",
+      "tags": {
+        "General": "ExplorationFSSTarget"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_explorationfssquit_on",
+      "ordre": "Exit FSS",
+      "tags": {
+        "General": "ExplorationFSSQuit"
+      },
+      "etat_cible": true,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_explorationfssquit_off",
+      "ordre": "Close FSS",
+      "tags": {
+        "General": "ExplorationFSSQuit"
+      },
+      "etat_cible": false,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_galnetaudio_play_pause_on",
+      "ordre": "Play GalNet",
+      "tags": {
+        "General": "GalnetAudio_Play_Pause"
+      },
+      "etat_cible": true,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_galnetaudio_play_pause_off",
+      "ordre": "Pause GalNet",
+      "tags": {
+        "General": "GalnetAudio_Play_Pause"
+      },
+      "etat_cible": false,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_focusradarpanel_on",
+      "ordre": "Open Role Panel",
+      "tags": {
+        "Vaisseau": "FocusRadarPanel"
+      },
+      "etat_cible": true,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_focusradarpanel_off",
+      "ordre": "Close Role Panel",
+      "tags": {
+        "Vaisseau": "FocusRadarPanel"
+      },
+      "etat_cible": false,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_quickcommspanel_on",
+      "ordre": "Open Quick Comms",
+      "tags": {
+        "Vaisseau": "QuickCommsPanel"
+      },
+      "etat_cible": true,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_quickcommspanel_off",
+      "ordre": "Close Quick Comms",
+      "tags": {
+        "Vaisseau": "QuickCommsPanel"
+      },
+      "etat_cible": false,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_focusleftpanel_on",
+      "ordre": "Open Navigation Panel",
+      "tags": {
+        "Vaisseau": "FocusLeftPanel"
+      },
+      "etat_cible": true,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_focusleftpanel_off",
+      "ordre": "Close Navigation Panel",
+      "tags": {
+        "Vaisseau": "FocusLeftPanel"
+      },
+      "etat_cible": false,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_focusrightpanel_on",
+      "ordre": "Open Internal Panel",
+      "tags": {
+        "Vaisseau": "FocusRightPanel"
+      },
+      "etat_cible": true,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_focusrightpanel_off",
+      "ordre": "Close Internal Panel",
+      "tags": {
+        "Vaisseau": "FocusRightPanel"
+      },
+      "etat_cible": false,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_togglereversethrottleinput_on",
+      "ordre": "Reverse Throttle",
+      "tags": {
+        "Vaisseau": "ToggleReverseThrottleInput"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_setspeedzero_on",
+      "ordre": "Full Stop",
+      "tags": {
+        "Vaisseau": "SetSpeedZero"
+      },
+      "etat_cible": true,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_setspeedzero_off",
+      "ordre": "Throttle Zero",
+      "tags": {
+        "Vaisseau": "SetSpeedZero"
+      },
+      "etat_cible": false,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_setspeed100_on",
+      "ordre": "Full Throttle",
+      "tags": {
+        "Vaisseau": "SetSpeed100"
+      },
+      "etat_cible": true,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_setspeed100_off",
+      "ordre": "Max Speed",
+      "tags": {
+        "Vaisseau": "SetSpeed100"
+      },
+      "etat_cible": false,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_setspeed75_on",
+      "ordre": "Speed 75 Percent",
+      "tags": {
+        "Vaisseau": "SetSpeed75"
+      },
+      "etat_cible": true,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_setspeed75_off",
+      "ordre": "Approach Speed",
+      "tags": {
+        "Vaisseau": "SetSpeed75"
+      },
+      "etat_cible": false,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_deployheatsink_on",
+      "ordre": "Deploy Heat Sink",
+      "tags": {
+        "Vaisseau": "DeployHeatSink"
+      },
+      "etat_cible": true,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_deployheatsink_off",
+      "ordre": "Launch Heat Sink",
+      "tags": {
+        "Vaisseau": "DeployHeatSink"
+      },
+      "etat_cible": false,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_selecttarget_off",
+      "ordre": "Target Straight Ahead",
+      "tags": {
+        "Vaisseau": "SelectTarget"
+      },
+      "etat_cible": false,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_cycleprevioustarget_on",
+      "ordre": "Previous Target",
+      "tags": {
+        "Vaisseau": "CyclePreviousTarget"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_targetwingman0_on",
+      "ordre": "Target Wingman 1",
+      "tags": {
+        "Vaisseau": "TargetWingman0"
+      },
+      "etat_cible": true,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_targetwingman0_off",
+      "ordre": "Select Wingman 1",
+      "tags": {
+        "Vaisseau": "TargetWingman0"
+      },
+      "etat_cible": false,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_targetwingman1_on",
+      "ordre": "Target Wingman 2",
+      "tags": {
+        "Vaisseau": "TargetWingman1"
+      },
+      "etat_cible": true,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_targetwingman1_off",
+      "ordre": "Select Wingman 2",
+      "tags": {
+        "Vaisseau": "TargetWingman1"
+      },
+      "etat_cible": false,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_targetwingman2_on",
+      "ordre": "Target Wingman 3",
+      "tags": {
+        "Vaisseau": "TargetWingman2"
+      },
+      "etat_cible": true,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_targetwingman2_off",
+      "ordre": "Select Wingman 3",
+      "tags": {
+        "Vaisseau": "TargetWingman2"
+      },
+      "etat_cible": false,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_selecthighestthreat_on",
+      "ordre": "Target Highest Threat",
+      "tags": {
+        "Vaisseau": "SelectHighestThreat"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_toggledriveassist_on",
+      "ordre": "Drive Assist On",
+      "tags": {
+        "VRS": "ToggleDriveAssist"
+      },
+      "etat_cible": true,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_toggledriveassist_off",
+      "ordre": "Drive Assist Off",
+      "tags": {
+        "VRS": "ToggleDriveAssist"
+      },
+      "etat_cible": false,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_togglefreecam_on",
+      "ordre": "Free Camera",
+      "tags": {
+        "General": "ToggleFreeCam"
+      },
+      "etat_cible": true,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_togglefreecam_off",
+      "ordre": "Exit Free Camera",
+      "tags": {
+        "General": "ToggleFreeCam"
+      },
+      "etat_cible": false,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_vanitycamerascrollleft_on",
+      "ordre": "Previous Camera",
+      "tags": {
+        "General": "VanityCameraScrollLeft"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_vanitycamerascrollright_on",
+      "ordre": "Next Camera",
+      "tags": {
+        "General": "VanityCameraScrollRight"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_quitcamera_on",
+      "ordre": "Exit Camera",
+      "tags": {
+        "General": "QuitCamera"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_fixcameraworldtoggle_on",
+      "ordre": "Lock Camera World",
+      "tags": {
+        "General": "FixCameraWorldToggle"
+      },
+      "etat_cible": true,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_fixcameraworldtoggle_off",
+      "ordre": "Unlock Camera World",
+      "tags": {
+        "General": "FixCameraWorldToggle"
+      },
+      "etat_cible": false,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_fixcamerarelativetoggle_on",
+      "ordre": "Lock Camera Ship",
+      "tags": {
+        "General": "FixCameraRelativeToggle"
+      },
+      "etat_cible": true,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_fixcamerarelativetoggle_off",
+      "ordre": "Unlock Camera Ship",
+      "tags": {
+        "General": "FixCameraRelativeToggle"
+      },
+      "etat_cible": false,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_vanitycameraone_on",
+      "ordre": "Cockpit Camera",
+      "tags": {
+        "General": "VanityCameraOne"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_vanitycameratwo_on",
+      "ordre": "Pilot Camera",
+      "tags": {
+        "General": "VanityCameraTwo"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_vanitycamerathree_on",
+      "ordre": "Co-Pilot 1 Camera",
+      "tags": {
+        "General": "VanityCameraThree"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_vanitycamerafour_on",
+      "ordre": "Co-Pilot 2 Camera",
+      "tags": {
+        "General": "VanityCameraFour"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_vanitycamerafive_on",
+      "ordre": "Front Camera",
+      "tags": {
+        "General": "VanityCameraFive"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_vanitycamerasix_on",
+      "ordre": "Back Camera",
+      "tags": {
+        "General": "VanityCameraSix"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_vanitycameraeight_on",
+      "ordre": "Side Camera",
+      "tags": {
+        "General": "VanityCameraEight"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_vanitycameraseven_on",
+      "ordre": "Bottom Camera",
+      "tags": {
+        "General": "VanityCameraSeven"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_vanitycameranine_on",
+      "ordre": "Top Camera",
+      "tags": {
+        "General": "VanityCameraNine"
+      },
+      "etat_cible": null,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_explorationfssenter_on",
+      "ordre": "Open FSS",
+      "tags": {
+        "Vaisseau": "ExplorationFSSEnter"
+      },
+      "etat_cible": true,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_explorationfssenter_off",
+      "ordre": "Enter FSS",
+      "tags": {
+        "Vaisseau": "ExplorationFSSEnter"
+      },
+      "etat_cible": false,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_photocameratoggle_buggy_on",
+      "ordre": "Open Camera",
+      "tags": {
+        "VRS": "PhotoCameraToggle_Buggy"
+      },
+      "etat_cible": true,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_photocameratoggle_buggy_off",
+      "ordre": "Close Camera",
+      "tags": {
+        "VRS": "PhotoCameraToggle_Buggy"
+      },
+      "etat_cible": false,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_photocameratoggle_on",
+      "ordre": "Open Camera",
+      "tags": {
+        "Vaisseau": "PhotoCameraToggle"
+      },
+      "etat_cible": true,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_photocameratoggle_off",
+      "ordre": "Close Camera",
+      "tags": {
+        "Vaisseau": "PhotoCameraToggle"
+      },
+      "etat_cible": false,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    }
+  ]
+}

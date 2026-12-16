@@ -31,6 +31,7 @@ from modules.config_loader import (
     FICHIER_HOTAS_LABELS,
     PTT_CONFIG,
 )
+from modules.i18n import est_en, tr
 
 try:
     from PIL import Image, ImageDraw, ImageFont
@@ -352,9 +353,9 @@ def generer_png_fiche(fiche: dict, chemin_sortie: Path, info_profil: str = "") -
             # En-têtes des 3 colonnes
             y_th = y + CAT_HDR_H
             draw.rectangle([x0 + 1, y_th, x0 + COL_W - 1, y_th + TH_H], fill=(17, 22, 32))
-            draw.text((x0 + c1_x, y_th + 6), "COMMANDE ELITE", font=f_th, fill=MUTED)
-            draw.text((x0 + c2_x, y_th + 6), "CONTRÔLE HOTAS", font=f_th, fill=MUTED)
-            draw.text((x0 + c3_x, y_th + 6), "ORDRE VOCAL", font=f_th, fill=MUTED)
+            draw.text((x0 + c1_x, y_th + 6), tr("COMMANDE ELITE", "ELITE CONTROL"), font=f_th, fill=MUTED)
+            draw.text((x0 + c2_x, y_th + 6), tr("CONTRÔLE HOTAS", "HOTAS / KEY"), font=f_th, fill=MUTED)
+            draw.text((x0 + c3_x, y_th + 6), tr("ORDRE VOCAL", "VOICE COMMAND"), font=f_th, fill=MUTED)
             draw.line([x0 + 1, y_th + TH_H, x0 + COL_W - 1, y_th + TH_H], fill=BORDER, width=1)
 
             # Lignes d'entrées (hauteur dynamique 1 ou 2 lignes)
@@ -444,7 +445,7 @@ def generer_html_fiches(
             cartes.append(
                 f'<div class="card">'
                 f'<div class="card-title">{escape(str(cat.get("nom", "")))}</div>'
-                f'<table><thead><tr><th>Commande Elite</th><th>Contrôle HOTAS</th><th>Ordre vocal</th></tr></thead>'
+                f'<table><thead><tr><th>{tr("Commande Elite", "Elite Control")}</th><th>{tr("Contrôle HOTAS", "HOTAS / Key")}</th><th>{tr("Ordre vocal", "Voice Command")}</th></tr></thead>'
                 f'<tbody>{"".join(lignes_tr)}</tbody></table>'
                 f'</div>'
             )
@@ -473,7 +474,7 @@ def generer_html_fiches(
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>IA_Elite — Fiches Mémo Commandes &amp; HOTAS</title>
+<title>{tr("IA_Elite — Fiches Mémo Commandes &amp; HOTAS", "IA_Elite — Controls &amp; HOTAS Cheat Sheets")}</title>
 <style>
   :root {{
     --bg: #0D1017; --card: #161B26; --card-alt: #12161F; --border: #2B3240;
@@ -601,7 +602,7 @@ def generer_html_fiches(
 <body>
 <header>
   <div>
-    <h1>IA_ELITE — Fiches Mémo Commandes &amp; HOTAS</h1>
+    <h1>{tr("IA_ELITE — Fiches Mémo Commandes &amp; HOTAS", "IA_ELITE — Controls &amp; HOTAS Cheat Sheets")}</h1>
     <div class="meta">Profil actif : {escape(info_profil or 'Elite Dangerous')} &nbsp;•&nbsp; Générées le {escape(horo)}</div>
   </div>
   <div class="legend">

@@ -478,10 +478,17 @@ def obtenir_moteur_vision() -> str:
 
 
 def _get_client_openai_vision():
-    """Initialise paresseusement le client OpenAI pour la détection ATH / vision directe."""
+    """Initialise paresseusement le client Multi-IA Cloud pour la détection ATH / vision directe."""
     global _client_openai_vision
-    if _client_openai_vision is None and OpenAI is not None and CLE_API_OPENAI:
-        _client_openai_vision = OpenAI(api_key=CLE_API_OPENAI)
+    if _client_openai_vision is not None:
+        return _client_openai_vision
+    try:
+        from modules.oscar_brain import get_llm_client, resoudre_fournisseur_vision_cloud
+        fourn = resoudre_fournisseur_vision_cloud()
+        _client_openai_vision = get_llm_client(fourn)
+    except Exception:
+        if OpenAI is not None and CLE_API_OPENAI:
+            _client_openai_vision = OpenAI(api_key=CLE_API_OPENAI)
     return _client_openai_vision
 
 
@@ -1050,6 +1057,14 @@ def _detecter_ath_via_openai(image_b64: str, prompt_systeme: str, prompt_utilisa
         return False, "Client OpenAI indisponible (clé API manquante)."
     modele_oa = str(VISION_CONFIG.get("modele_openai", "gpt-4o-mini")).strip() or "gpt-4o-mini"
     try:
+        from modules.oscar_brain import resoudre_fournisseur_vision_cloud
+        fourn_v = resoudre_fournisseur_vision_cloud()
+    except Exception:
+        fourn_v = "openai"
+    img_payload: dict = {"url": f"data:image/jpeg;base64,{image_b64}"}
+    if fourn_v in ("openai", "openrouter"):
+        img_payload["detail"] = "low"
+    try:
         rep = client.chat.completions.create(
             model=modele_oa,
             max_tokens=40,
@@ -1062,10 +1077,7 @@ def _detecter_ath_via_openai(image_b64: str, prompt_systeme: str, prompt_utilisa
                         {"type": "text", "text": prompt_utilisateur},
                         {
                             "type": "image_url",
-                            "image_url": {
-                                "url": f"data:image/jpeg;base64,{image_b64}",
-                                "detail": "low"
-                            }
+                            "image_url": img_payload
                         }
                     ]
                 }

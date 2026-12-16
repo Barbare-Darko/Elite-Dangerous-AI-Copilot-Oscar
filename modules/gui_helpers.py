@@ -6,6 +6,7 @@ import glob
 import json
 import os
 import re
+import shutil
 import subprocess
 import tempfile
 import threading
@@ -27,13 +28,38 @@ from modules.config_loader import (
     ecrire_json_atomique,
 )
 
-# Numéros de pages exacts dans DOCUMENTATION_FR.pdf (v19.2 — 52 pages)
+# Numéros de pages exacts dans DOCUMENTATION_FR.pdf (v20.0 — 55 pages)
 PAGES_DOC_FR = {
     "Sec. 1.2": 8,
-    "Sec. 2.1": 15,
-    "Sec. 3": 24,
-    "Sec. 4.1": 33,
-    "Sec. 4.2": 35,
+    "Sec. 2.1": 16,
+    "Sec. 3": 25,
+    "Sec. 4.1": 36,
+    "Sec. 4.2": 38,
+    "Sec. 4.3": 40,
+    "Sec. 4.4": 42,
+    "Sec. 4.5": 44,
+    "Sec. 4.6": 45,
+    "Sec. 4.7": 46,
+    "Sec. 4.8": 47,
+    "Sec. 4.9": 48,
+    # Rétrocompatibilité si un ancien libellé Sec. 3.x est appelé
+    "Sec. 3.1": 36,
+    "Sec. 3.2": 38,
+    "Sec. 3.3": 40,
+    "Sec. 3.4": 42,
+    "Sec. 3.5": 44,
+    "Sec. 3.6": 45,
+    "Sec. 3.7": 46,
+    "Sec. 3.8": 47,
+}
+
+# Numéros de pages exacts dans DOCUMENTATION_EN.pdf (v20.0 — 51 pages)
+PAGES_DOC_EN = {
+    "Sec. 1.2": 8,
+    "Sec. 2.1": 14,
+    "Sec. 3": 23,
+    "Sec. 4.1": 34,
+    "Sec. 4.2": 36,
     "Sec. 4.3": 37,
     "Sec. 4.4": 39,
     "Sec. 4.5": 41,
@@ -41,15 +67,6 @@ PAGES_DOC_FR = {
     "Sec. 4.7": 43,
     "Sec. 4.8": 44,
     "Sec. 4.9": 45,
-    # Rétrocompatibilité si un ancien libellé Sec. 3.x est appelé
-    "Sec. 3.1": 33,
-    "Sec. 3.2": 35,
-    "Sec. 3.3": 37,
-    "Sec. 3.4": 39,
-    "Sec. 3.5": 41,
-    "Sec. 3.6": 42,
-    "Sec. 3.7": 43,
-    "Sec. 3.8": 44,
 }
 
 
@@ -183,19 +200,28 @@ def amener_au_premier_plan(tk_window, delai_release_ms: int = 700) -> None:
 
 
 def charger_i18n_gui() -> dict:
-    """Charge le fichier de libellés externalisés (gui_fr.json)."""
-    if FICHIER_I18N_GUI.exists():
-        try:
-            with open(FICHIER_I18N_GUI, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except Exception:
-            pass
+    """Charge le fichier de libellés externalisés (gui_fr.json ou gui_en.json selon la langue active)."""
+    from modules.i18n import est_en
+    candidats = [BASE_DIR / "data" / "i18n" / "gui_en.json", FICHIER_I18N_GUI] if est_en() else [FICHIER_I18N_GUI]
+    for chemin in candidats:
+        if chemin.exists():
+            try:
+                with open(chemin, "r", encoding="utf-8") as f:
+                    return json.load(f)
+            except Exception:
+                pass
     return {}
 
 
 def charger_personnalites() -> list[dict]:
-    """Charge le catalogue de personnalités depuis personnalites.json (fallback depuis BASE_DIR/data)."""
-    for chemin in (FICHIER_PERSONNALITES, BASE_DIR / "data" / "personnalites.json"):
+    """Charge le catalogue de personnalités depuis personnalites.json (ou personnalites_en.json en anglais)."""
+    from modules.i18n import est_en
+    candidats = (
+        (FICHIER_PERSONNALITES, BASE_DIR / "data" / "personnalites_en.json", BASE_DIR / "data" / "personnalites.json")
+        if est_en()
+        else (FICHIER_PERSONNALITES, BASE_DIR / "data" / "personnalites.json")
+    )
+    for chemin in candidats:
         if chemin.exists():
             try:
                 with open(chemin, "r", encoding="utf-8") as f:
@@ -208,9 +234,13 @@ def charger_personnalites() -> list[dict]:
     return [
         {
             "id": "oscar_sarcastique",
-            "nom": "Oscar — Sarcastique & cynique (défaut)",
+            "nom": "Oscar — Sarcastic & dry wit (default)" if est_en() else "Oscar — Sarcastique & cynique (défaut)",
             "builtin": True,
-            "prompt": "Tu es {NOM_IA}, copilote IA sarcastique et concis (1 à 2 phrases max).",
+            "prompt": (
+                "You are {NOM_IA}, a sarcastic, dry-witted AI copilot (1 to 2 sentences max)."
+                if est_en()
+                else "Tu es {NOM_IA}, copilote IA sarcastique et concis (1 à 2 phrases max)."
+            ),
         }
     ]
 
@@ -242,13 +272,14 @@ def _trouver_navigateur_pdf() -> str | None:
 
 
 def ouvrir_documentation(section_label: str = "") -> tuple[bool, str]:
-    """Ouvre la documentation utilisateur FR (PDF à la page exacte #page=N via navigateur, fallback os.startfile)."""
-    pdf = BASE_DIR / "DOCUMENTATION_FR.pdf"
+    """Ouvre la documentation utilisateur (EN ou FR selon la langue active, PDF à #page=N via navigateur)."""
+    from modules.i18n import est_en, tr
+    pdf_en = BASE_DIR / "DOCUMENTATION_EN.pdf"
+    pdf_fr = BASE_DIR / "DOCUMENTATION_FR.pdf"
+    pdf = pdf_en if (est_en() and pdf_en.exists()) else pdf_fr
     if pdf.exists():
-        page = PAGES_DOC_FR.get(section_label)
+        page = (PAGES_DOC_EN if pdf == pdf_en else PAGES_DOC_FR).get(section_label)
         if page:
-            # Passe directement par le navigateur pour éviter que Windows ShellExecute/webbrowser ne strippe #page=N
-            # (?p=N évite aussi à Edge de rouvrir la dernière page mémorisée en cache)
             url = f"{pdf.resolve().as_uri()}?p={page}#page={page}"
             nav = _trouver_navigateur_pdf()
             if nav:
@@ -267,14 +298,19 @@ def ouvrir_documentation(section_label: str = "") -> tuple[bool, str]:
             return True, pdf.name
         except Exception as e:
             return False, str(e)
-    md = BASE_DIR / "DOCUMENTATION_FR.md"
+    md_en = BASE_DIR / "DOCUMENTATION_EN.md"
+    md_fr = BASE_DIR / "DOCUMENTATION_FR.md"
+    md = md_en if (est_en() and md_en.exists()) else md_fr
     if md.exists():
         try:
             os.startfile(str(md))
             return True, md.name
         except Exception as e:
             return False, str(e)
-    return False, "Documentation introuvable dans le dossier du programme."
+    return False, tr(
+        "Documentation introuvable dans le dossier du programme.",
+        "Documentation not found in the application folder.",
+    )
 
 
 def detecter_gpu_nvidia() -> tuple[bool, str]:
@@ -502,6 +538,17 @@ def tester_cle_edsm(cle: str, cmdr: str) -> tuple[bool, str]:
         return False, data.get("msg") or f"Refus EDSM (code {data.get('msgnum', '?')})"
     except Exception as e:
         return False, f"EDSM injoignable ({type(e).__name__})"
+
+
+def ollama_est_installe() -> bool:
+    """Indique rapidement (sans réseau) si l'exécutable Ollama est présent sur la machine."""
+    if shutil.which("ollama"):
+        return True
+    candidats = [
+        os.path.expandvars(r"%LOCALAPPDATA%\Programs\Ollama\ollama.exe"),
+        r"C:\Program Files\Ollama\ollama.exe",
+    ]
+    return any(os.path.isfile(p) for p in candidats)
 
 
 def tester_ollama_local(url_base: str) -> tuple[bool, str, list[str]]:

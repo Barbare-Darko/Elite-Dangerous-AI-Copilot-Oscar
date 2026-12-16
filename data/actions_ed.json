@@ -1938,28 +1938,6 @@
       "actif": true
     },
     {
-      "id": "custom_photocameratoggle_buggy_on",
-      "ordre": "Activer Caméra",
-      "tags": {
-        "VRS": "PhotoCameraToggle_Buggy"
-      },
-      "etat_cible": null,
-      "type_appui": "tap",
-      "critique": false,
-      "actif": true
-    },
-    {
-      "id": "custom_photocameratoggle_on",
-      "ordre": "Activer Caméra",
-      "tags": {
-        "Vaisseau": "PhotoCameraToggle"
-      },
-      "etat_cible": null,
-      "type_appui": "tap",
-      "critique": false,
-      "actif": true
-    },
-    {
       "id": "custom_explorationfssenter_on",
       "ordre": "Activer Mode ACS",
       "tags": {
@@ -1975,6 +1953,50 @@
       "ordre": "Activer Analyse Système",
       "tags": {
         "Vaisseau": "ExplorationFSSEnter"
+      },
+      "etat_cible": false,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_photocameratoggle_buggy_on",
+      "ordre": "Activer Caméra",
+      "tags": {
+        "VRS": "PhotoCameraToggle_Buggy"
+      },
+      "etat_cible": true,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_photocameratoggle_buggy_off",
+      "ordre": "Quitter la Caméra",
+      "tags": {
+        "VRS": "PhotoCameraToggle_Buggy"
+      },
+      "etat_cible": false,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_photocameratoggle_on",
+      "ordre": "Activer Caméra",
+      "tags": {
+        "Vaisseau": "PhotoCameraToggle"
+      },
+      "etat_cible": true,
+      "type_appui": "tap",
+      "critique": false,
+      "actif": true
+    },
+    {
+      "id": "custom_photocameratoggle_off",
+      "ordre": "Quitter la caméra",
+      "tags": {
+        "Vaisseau": "PhotoCameraToggle"
       },
       "etat_cible": false,
       "type_appui": "tap",

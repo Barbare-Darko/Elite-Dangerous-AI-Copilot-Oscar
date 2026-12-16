@@ -14,6 +14,7 @@ import io
 import json
 import os
 from pathlib import Path
+import queue
 import re
 import shutil
 import subprocess
@@ -32,14 +33,20 @@ from modules.config_loader import (
     DOSSIER_TTS_LOCAL,
     HEADERS_HTTP,
     TTS_MOTEUR,
+    VITESSE_SCIENTIFIQUE,
     VOIX_LOCALE,
     VOIX_NEURALE,
+    VOIX_SCIENTIFIQUE_EDGE,
+    VOIX_SCIENTIFIQUE_LOCALE,
+    VOIX_SCIENTIFIQUE_MODE,
     VOIX_VITESSE,
 )
 
 # Source officielle du binaire Windows x64 Piper (zéro dépendance Python/ONNX pip)
 PIPER_WINDOWS_ZIP_URL = "https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_windows_amd64.zip"
 _HF_PIPER_FR = "https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR"
+_HF_PIPER_EN_GB = "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_GB"
+_HF_PIPER_EN_US = "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US"
 
 VOIX_PIPER_FR: dict[str, dict] = {
     "fr_FR-tom-medium": {
@@ -78,6 +85,47 @@ VOIX_PIPER_FR: dict[str, dict] = {
         "speaker_id": 0,
     },
 }
+
+VOIX_PIPER_EN: dict[str, dict] = {
+    "en_GB-alan-medium": {
+        "label": "en_GB-alan-medium  (Male — British, natural — recommended)",
+        "fichier": "en_GB-alan-medium.onnx",
+        "url_onnx": f"{_HF_PIPER_EN_GB}/alan/medium/en_GB-alan-medium.onnx",
+        "url_json": f"{_HF_PIPER_EN_GB}/alan/medium/en_GB-alan-medium.onnx.json",
+        "speaker_id": None,
+    },
+    "en_GB-northern_english_male-medium": {
+        "label": "en_GB-northern_english_male-medium  (Male — British North, crisp)",
+        "fichier": "en_GB-northern_english_male-medium.onnx",
+        "url_onnx": f"{_HF_PIPER_EN_GB}/northern_english_male/medium/en_GB-northern_english_male-medium.onnx",
+        "url_json": f"{_HF_PIPER_EN_GB}/northern_english_male/medium/en_GB-northern_english_male-medium.onnx.json",
+        "speaker_id": None,
+    },
+    "en_US-ryan-medium": {
+        "label": "en_US-ryan-medium  (Male — US, clear & dynamic)",
+        "fichier": "en_US-ryan-medium.onnx",
+        "url_onnx": f"{_HF_PIPER_EN_US}/ryan/medium/en_US-ryan-medium.onnx",
+        "url_json": f"{_HF_PIPER_EN_US}/ryan/medium/en_US-ryan-medium.onnx.json",
+        "speaker_id": None,
+    },
+    "en_US-lessac-medium": {
+        "label": "en_US-lessac-medium  (Female — US, clear & natural)",
+        "fichier": "en_US-lessac-medium.onnx",
+        "url_onnx": f"{_HF_PIPER_EN_US}/lessac/medium/en_US-lessac-medium.onnx",
+        "url_json": f"{_HF_PIPER_EN_US}/lessac/medium/en_US-lessac-medium.onnx.json",
+        "speaker_id": None,
+    },
+}
+
+VOIX_PIPER_TOUTES: dict[str, dict] = {**VOIX_PIPER_FR, **VOIX_PIPER_EN}
+
+
+def obtenir_voix_piper_langue(langue: str | None = None) -> dict[str, dict]:
+    """Retourne le dictionnaire des voix Piper pour la langue active ('en' ou 'fr')."""
+    from modules.i18n import est_en
+    if langue is not None:
+        return VOIX_PIPER_EN if str(langue).lower().startswith("en") else VOIX_PIPER_FR
+    return VOIX_PIPER_EN if est_en() else VOIX_PIPER_FR
 
 _verrou_parole = threading.Lock()
 _verrou_etat = threading.Lock()
@@ -119,7 +167,7 @@ def _chemin_piper_exe(dossier_base: Path | None = None) -> Path:
 
 def _chemins_voix_piper(voix_id: str, dossier_base: Path | None = None) -> tuple[Path, Path, int | None]:
     base = Path(dossier_base or DOSSIER_TTS_LOCAL) / "voices"
-    meta = VOIX_PIPER_FR.get(voix_id)
+    meta = VOIX_PIPER_TOUTES.get(voix_id)
     if meta:
         onnx = base / meta["fichier"]
         return onnx, Path(str(onnx) + ".json"), meta.get("speaker_id")
@@ -250,7 +298,7 @@ def _assainir_json_voix_piper(cfg_json: Path) -> None:
 
 def telecharger_voix_piper(voix_id: str, dossier_base: Path | None = None, on_status=None) -> tuple[bool, str]:
     """Télécharge les fichiers .onnx et .onnx.json d'une voix française Piper officielle."""
-    meta = VOIX_PIPER_FR.get(voix_id)
+    meta = VOIX_PIPER_TOUTES.get(voix_id)
     if not meta:
         return False, f"Voix Piper inconnue : {voix_id}"
     onnx, cfg_json, _ = _chemins_voix_piper(voix_id, dossier_base)
@@ -739,8 +787,43 @@ def _jouer_mp3_bytes(audio_bytes: bytes, mon_id: int) -> None:
                     time.sleep(0.05)
 
 
-def _lire_vocal_bloquant(texte: str, mon_id: int):
-    """Exécute la génération Edge-TTS (avec pipeline multi-phrases, cache & retry) et la lecture interruptible."""
+def nettoyer_texte_vocal(texte: str) -> str:
+    """Nettoie le Markdown, les puces et les annotations de crédits avant synthèse vocale."""
+    if not texte:
+        return ""
+    texte_vocal = texte.replace("**", "").replace("__", "").replace("*", "").replace("#", "").replace("`", "")
+    texte_vocal = re.sub(r'^\s*[-•]\s*', '', texte_vocal, flags=re.MULTILINE)
+    texte_vocal = re.sub(r'\s*\(\s*\d[\d\s,.]*\s*[kMG]?\s*Cr\s*\)', '', texte_vocal, flags=re.IGNORECASE)
+    texte_vocal = re.sub(r'\s+', ' ', texte_vocal).strip()
+    return texte_vocal
+
+
+def resoudre_profil_tts(mode_scientifique: bool = False) -> tuple[str | None, str | None]:
+    """Retourne `(moteur_override, voix_override)` pour le mode demandé (None = profil principal)."""
+    if not mode_scientifique or VOIX_SCIENTIFIQUE_MODE == "identique":
+        return None, None
+    if VOIX_SCIENTIFIQUE_MODE == "local":
+        return "local", (VOIX_SCIENTIFIQUE_LOCALE or VOIX_LOCALE)
+    if VOIX_SCIENTIFIQUE_MODE == "edge":
+        return "edge", (VOIX_SCIENTIFIQUE_EDGE or VOIX_NEURALE)
+    return None, None
+
+
+def resoudre_vitesse_tts(mode_scientifique: bool = False) -> str | None:
+    """Retourne la vitesse dédiée de l'officier scientifique (ou None pour utiliser VOIX_VITESSE)."""
+    if not mode_scientifique or VOIX_SCIENTIFIQUE_MODE == "identique":
+        return None
+    return VITESSE_SCIENTIFIQUE or None
+
+
+def _lire_vocal_bloquant(
+    texte: str,
+    mon_id: int,
+    moteur_override: str | None = None,
+    voix_override: str | None = None,
+    vitesse_override: str | None = None,
+):
+    """Exécute la génération TTS (Edge-TTS ou Piper local, pipeline multi-phrases, cache & retry) et la lecture interruptible."""
     global _en_train_de_parler
     with _verrou_parole:
         with _verrou_etat:
@@ -749,42 +832,43 @@ def _lire_vocal_bloquant(texte: str, mon_id: int):
             _en_train_de_parler = True
 
         try:
-            # Nettoyage Markdown et symboles résiduels avant synthèse vocale
-            texte_vocal = texte.replace("**", "").replace("__", "").replace("*", "").replace("#", "").replace("`", "")
-            texte_vocal = re.sub(r'^\s*[-•]\s*', '', texte_vocal, flags=re.MULTILINE)
-            texte_vocal = re.sub(r'\s*\(\s*\d[\d\s,.]*\s*[kMG]?\s*Cr\s*\)', '', texte_vocal, flags=re.IGNORECASE)
-            texte_vocal = re.sub(r'\s+', ' ', texte_vocal).strip()
+            texte_vocal = nettoyer_texte_vocal(texte)
 
             if not texte_vocal:
                 return
 
             phrases = _decouper_en_phrases(texte_vocal)
 
+            moteur_actif = (moteur_override or TTS_MOTEUR or "edge").strip().lower()
+            voix_loc_active = voix_override if (moteur_actif == "local" and voix_override) else VOIX_LOCALE
+            voix_edge_active = voix_override if (moteur_actif == "edge" and voix_override) else VOIX_NEURALE
+            vitesse_active = (vitesse_override or VOIX_VITESSE or "+8%").strip()
+
             # Voie 1 : TTS 100 % local Piper (si sélectionné ET installé ; sinon repli transparent Edge-TTS)
-            utiliser_local = TTS_MOTEUR == "local"
+            utiliser_local = moteur_actif == "local"
             if utiliser_local:
                 try:
-                    if not etat_tts_local(VOIX_LOCALE)["pret"]:
-                        print(f"[TTS] Mode local demandé mais voix '{VOIX_LOCALE}' absente -> repli Edge-TTS.")
+                    if not etat_tts_local(voix_loc_active)["pret"]:
+                        print(f"[TTS] Mode local demandé mais voix '{voix_loc_active}' absente -> repli Edge-TTS.")
                         utiliser_local = False
                     else:
                         phrases_loc = _decouper_en_phrases(texte_vocal, seuil_min_pipeline=55, max_segments=8)
                         if len(phrases_loc) == 1:
-                            wav_bytes = _generer_wav_piper_avec_cache(phrases_loc[0], VOIX_LOCALE, VOIX_VITESSE)
+                            wav_bytes = _generer_wav_piper_avec_cache(phrases_loc[0], voix_loc_active, vitesse_active)
                             if mon_id == _id_parole:
                                 _jouer_wav_bytes(wav_bytes, mon_id)
                         else:
                             # Chevauchement : synthétise la phrase i+1 pendant que la phrase i est lue (0 ms de blanc entre phrases)
                             executor_loc = ThreadPoolExecutor(max_workers=1, thread_name_prefix="OscarPiperGen")
                             try:
-                                fut_courante = executor_loc.submit(_generer_wav_piper_avec_cache, phrases_loc[0], VOIX_LOCALE, VOIX_VITESSE)
+                                fut_courante = executor_loc.submit(_generer_wav_piper_avec_cache, phrases_loc[0], voix_loc_active, vitesse_active)
                                 for idx_p in range(len(phrases_loc)):
                                     if mon_id != _id_parole:
                                         break
                                     wav_bytes = fut_courante.result()
                                     if idx_p + 1 < len(phrases_loc) and mon_id == _id_parole:
                                         fut_courante = executor_loc.submit(
-                                            _generer_wav_piper_avec_cache, phrases_loc[idx_p + 1], VOIX_LOCALE, VOIX_VITESSE
+                                            _generer_wav_piper_avec_cache, phrases_loc[idx_p + 1], voix_loc_active, vitesse_active
                                         )
                                     if mon_id != _id_parole:
                                         break
@@ -798,14 +882,14 @@ def _lire_vocal_bloquant(texte: str, mon_id: int):
             # Voie 2 : Microsoft Edge-TTS (défaut ou repli)
             if not utiliser_local:
                 if len(phrases) == 1:
-                    audio_bytes = _generer_mp3_bytes_avec_retry(phrases[0], VOIX_NEURALE, VOIX_VITESSE, essais=2)
+                    audio_bytes = _generer_mp3_bytes_avec_retry(phrases[0], voix_edge_active, vitesse_active, essais=2)
                     _jouer_mp3_bytes(audio_bytes, mon_id)
                 else:
                     # Pipelining : télécharge toutes les phrases en parallèle et joue la 1re dès réception
                     executor = ThreadPoolExecutor(max_workers=min(3, len(phrases)), thread_name_prefix="OscarTTSDl")
                     try:
                         futures = [
-                            executor.submit(_generer_mp3_bytes_avec_retry, ph, VOIX_NEURALE, VOIX_VITESSE, 2)
+                            executor.submit(_generer_mp3_bytes_avec_retry, ph, voix_edge_active, vitesse_active, 2)
                             for ph in phrases
                         ]
                         for fut in futures:
@@ -824,11 +908,19 @@ def _lire_vocal_bloquant(texte: str, mon_id: int):
                 _en_train_de_parler = False
 
 
-def dire_vocal(texte: str, bloquant: bool = True, interrompre_precedent: bool = False):
-    """Génère la parole via Edge-TTS et la lit nativement via WinMM MCI (interruptible via arreter_parole).
+def dire_vocal(
+    texte: str,
+    bloquant: bool = True,
+    interrompre_precedent: bool = False,
+    moteur_override: str | None = None,
+    voix_override: str | None = None,
+    vitesse_override: str | None = None,
+):
+    """Génère la parole via Edge-TTS ou Piper local et la lit nativement via WinMM MCI (interruptible via arreter_parole).
 
     - bloquant=True : attend la fin de la lecture (ou l'interruption par arreter_parole).
     - bloquant=False : lance la lecture en arrière-plan pour laisser la boucle PTT immédiatement réactive.
+    - moteur_override / voix_override / vitesse_override : profil vocal dédié (ex. 2e copilote Scientifique).
     """
     global _id_parole
     if not texte or not texte.strip():
@@ -841,11 +933,194 @@ def dire_vocal(texte: str, bloquant: bool = True, interrompre_precedent: bool = 
         mon_id = _id_parole
 
     if bloquant:
-        _lire_vocal_bloquant(texte, mon_id)
+        _lire_vocal_bloquant(
+            texte, mon_id,
+            moteur_override=moteur_override, voix_override=voix_override, vitesse_override=vitesse_override,
+        )
     else:
         threading.Thread(
             target=_lire_vocal_bloquant,
-            args=(texte, mon_id),
+            args=(texte, mon_id, moteur_override, voix_override, vitesse_override),
             name="OscarTTS",
             daemon=True
         ).start()
+
+
+# ==============================================================================
+# STREAMING LLM -> TTS (v20.0 Lot 2 : synthèse & lecture au fil de l'eau)
+# ==============================================================================
+class SessionParoleStream:
+    """Session de synthèse vocale en streaming alimentée phrase par phrase par le LLM.
+
+    - Démarrage paresseux (0 thread / 0 pool créé tant qu'aucune phrase n'est ajoutée).
+    - Pré-synthèse parallèle (Edge-TTS : 3 workers, Piper local : 1 worker séquentiel)
+      pendant la lecture de la phrase courante via WinMM MCI.
+    - Barge-in instantané : tout appel à arreter_parole() incrémente _id_parole,
+      coupe l'audio courant et stoppe la consommation de la file.
+    """
+
+    def __init__(
+        self,
+        mon_id: int,
+        moteur_override: str | None = None,
+        voix_override: str | None = None,
+        vitesse_override: str | None = None,
+    ):
+        self._mon_id = mon_id
+        self._moteur_override = (moteur_override or "").strip().lower() or None
+        self._voix_override = (voix_override or "").strip() or None
+        self._vitesse_active = (vitesse_override or VOIX_VITESSE or "+8%").strip()
+        self._lock = threading.Lock()
+        self._queue: queue.Queue = queue.Queue()
+        self._executor: ThreadPoolExecutor | None = None
+        self._thread: threading.Thread | None = None
+        self._demarree = False
+        self._fermee = False
+        self._nb_phrases = 0
+        self._utiliser_local = False
+        self._voix_loc_active = VOIX_LOCALE
+        self._voix_edge_active = VOIX_NEURALE
+
+    @property
+    def a_parle(self) -> bool:
+        """True si au moins une phrase a été envoyée à la synthèse."""
+        return self._nb_phrases > 0
+
+    @property
+    def nb_phrases(self) -> int:
+        return self._nb_phrases
+
+    def est_interrompu(self) -> bool:
+        """True si la parole a été coupée par un Barge-in (PTT / arreter_parole)."""
+        with _verrou_etat:
+            return self._mon_id != _id_parole
+
+    def _demarrer_si_besoin(self) -> None:
+        """Initialise paresseusement le pool de synthèse et le thread lecteur."""
+        if self._demarree:
+            return
+        moteur_actif = self._moteur_override or TTS_MOTEUR or "edge"
+        self._voix_loc_active = self._voix_override if (moteur_actif == "local" and self._voix_override) else VOIX_LOCALE
+        self._voix_edge_active = self._voix_override if (moteur_actif == "edge" and self._voix_override) else VOIX_NEURALE
+        self._utiliser_local = (moteur_actif == "local") and bool(etat_tts_local(self._voix_loc_active).get("pret"))
+        if moteur_actif == "local" and not self._utiliser_local:
+            print(f"[TTS Stream] Mode local demandé mais voix '{self._voix_loc_active}' absente -> repli Edge-TTS.")
+        max_w = 1 if self._utiliser_local else 3
+        self._executor = ThreadPoolExecutor(max_workers=max_w, thread_name_prefix="OscarTTSStreamGen")
+        self._thread = threading.Thread(
+            target=self._boucle_lecture,
+            name="OscarTTSStreamPlay",
+            daemon=True,
+        )
+        self._demarree = True
+        self._thread.start()
+
+    def _synthetiser_phrase(self, texte_vocal: str) -> tuple[str, bytes]:
+        """Synthétise une phrase en WAV (Piper) ou MP3 (Edge-TTS) avec repli automatique."""
+        if self._utiliser_local:
+            try:
+                wav_bytes = _generer_wav_piper_avec_cache(texte_vocal, self._voix_loc_active, self._vitesse_active)
+                if wav_bytes:
+                    return ("wav", wav_bytes)
+            except Exception as err_loc:
+                print(f"[TTS Stream] Erreur Piper local ({err_loc}) -> repli automatique Edge-TTS.")
+                self._utiliser_local = False
+        mp3_bytes = _generer_mp3_bytes_avec_retry(texte_vocal, self._voix_edge_active, self._vitesse_active, essais=2)
+        return ("mp3", mp3_bytes)
+
+    def ajouter_phrase(self, phrase: str) -> bool:
+        """Ajoute une phrase complète au flux streaming (déclenche immédiatement sa synthèse)."""
+        texte_vocal = nettoyer_texte_vocal(phrase)
+        if not texte_vocal:
+            return False
+        with self._lock:
+            if self._fermee or self.est_interrompu():
+                return False
+            self._demarrer_si_besoin()
+            if self._executor is None:
+                return False
+            fut = self._executor.submit(self._synthetiser_phrase, texte_vocal)
+            self._nb_phrases += 1
+            self._queue.put(fut)
+            return True
+
+    def _boucle_lecture(self) -> None:
+        """Consomme et joue les phrases dans l'ordre d'arrivée (thread dédié)."""
+        global _en_train_de_parler
+        with _verrou_parole:
+            with _verrou_etat:
+                if self._mon_id != _id_parole:
+                    return
+                _en_train_de_parler = True
+            try:
+                while True:
+                    if self.est_interrompu():
+                        break
+                    try:
+                        fut = self._queue.get(timeout=0.12)
+                    except queue.Empty:
+                        if self._fermee:
+                            break
+                        continue
+                    if fut is None:
+                        break
+                    try:
+                        kind, audio_bytes = fut.result()
+                    except Exception as err_gen:
+                        print(f"[TTS Stream] Erreur synthèse phrase : {err_gen}")
+                        continue
+                    if self.est_interrompu() or not audio_bytes:
+                        break
+                    if kind == "wav":
+                        _jouer_wav_bytes(audio_bytes, self._mon_id)
+                    else:
+                        _jouer_mp3_bytes(audio_bytes, self._mon_id)
+            except Exception as err_play:
+                print(f"[TTS Stream] Erreur lecture audio : {err_play}")
+            finally:
+                with _verrou_etat:
+                    _en_train_de_parler = False
+                if self._executor is not None:
+                    self._executor.shutdown(wait=False, cancel_futures=True)
+
+    def terminer(self, attendre: bool = False) -> None:
+        """Signale qu'aucune nouvelle phrase n'arrivera (laisse finir la lecture en cours)."""
+        with self._lock:
+            if self._fermee:
+                th = self._thread
+            else:
+                self._fermee = True
+                th = self._thread
+                if self._demarree:
+                    self._queue.put(None)
+        if attendre and th is not None:
+            th.join(timeout=60.0)
+
+    def annuler(self) -> None:
+        """Annule la session (coupe la lecture si démarrée et libère le pool)."""
+        with self._lock:
+            self._fermee = True
+            demarree = self._demarree
+            if demarree:
+                self._queue.put(None)
+        if demarree and not self.est_interrompu():
+            arreter_parole()
+
+
+def demarrer_flux_parole(
+    interrompre_precedent: bool = True,
+    moteur_override: str | None = None,
+    voix_override: str | None = None,
+    vitesse_override: str | None = None,
+) -> SessionParoleStream:
+    """Crée une session de parole streaming prête à recevoir les phrases du LLM."""
+    if interrompre_precedent:
+        arreter_parole()
+    with _verrou_etat:
+        mon_id = _id_parole
+    return SessionParoleStream(
+        mon_id,
+        moteur_override=moteur_override,
+        voix_override=voix_override,
+        vitesse_override=vitesse_override,
+    )
