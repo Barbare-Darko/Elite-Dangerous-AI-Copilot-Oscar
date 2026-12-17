@@ -203,7 +203,7 @@ def test_7_doc_en_et_installateur_bilingue():
     assert doc_pdf.is_file() and doc_pdf.stat().st_size > 50000
 
     iss = (ROOT / "installer" / "IA_Elite.iss").read_text(encoding="utf-8")
-    assert '#define MyAppVersion "20.0"' in iss
+    assert '#define MyAppVersion "20.0' in iss
     assert "ShowLanguageDialog=yes" in iss
     assert 'Name: "english"' in iss
     assert "DOCUMENTATION_EN.pdf" in iss
@@ -211,7 +211,90 @@ def test_7_doc_en_et_installateur_bilingue():
 
     ps1 = (ROOT / "installer" / "setup_env.ps1").read_text(encoding="utf-8")
     assert "modules.i18n --init-lang" in ps1
-    print("[OK] Test 7 — Documentation EN (MD + PDF) & Installateur bilingue v20.0")
+    print("[OK] Test 7 — Documentation EN (MD + PDF) & Installateur bilingue v20.0+")
+
+
+def test_8_compat_fstrings_python311():
+    """Garantit zéro syntaxe PEP 701 (antislash ou guillemet identique dans f-string) incompatible Python 3.10/3.11."""
+    import ast
+
+    py_files = [
+        p for p in ROOT.rglob("*.py")
+        if ".venv" not in p.parts and "build" not in p.parts and "dist" not in p.parts
+    ]
+    erreurs = []
+    for p in sorted(py_files):
+        src = p.read_text(encoding="utf-8", errors="replace")
+        tree = ast.parse(src, filename=str(p))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.JoinedStr):
+                seg = ast.get_source_segment(src, node) or ""
+                i = 0
+                while i < len(seg) and seg[i] in "fFrRbBuU":
+                    i += 1
+                q = seg[i:i + 3] if seg[i:i + 3] in ('"""', "'''") else seg[i:i + 1]
+                for val in node.values:
+                    if isinstance(val, ast.FormattedValue):
+                        vseg = ast.get_source_segment(src, val) or ""
+                        if "\\" in vseg:
+                            erreurs.append(f"{p.relative_to(ROOT)}:{val.lineno} backslash dans f-string: {vseg[:80]}")
+                        if len(q) == 1 and q in vseg:
+                            erreurs.append(f"{p.relative_to(ROOT)}:{val.lineno} guillemet {q} imbriqué dans f-string: {vseg[:80]}")
+    assert not erreurs, "Incompatibilité Python 3.10/3.11 détectée:\n" + "\n".join(erreurs)
+    print(f"[OK] Test 8 — Compatibilité f-strings Python 3.10/3.11 vérifiée sur {len(py_files)} fichiers .py")
+
+
+def test_9_conflits_binds_par_mode():
+    """Vérifie l'isolation des sous-modes exclusifs (HeadLook, Holo-Me, _Landing, Tourelle VRS, MultiCrew) et des modes."""
+    from modules.binds_manager import BindingEntry, InputSlot
+
+    bm = BindsManager(chemin_catalogue=ROOT / "data" / "catalogue_ed.json")
+    bm.bindings = {
+        "LandingGearToggle": BindingEntry(
+            tag="LandingGearToggle", section_preset="ship", domaine="Vaisseau",
+            fichier_source=Path("fake.binds"),
+            primary=InputSlot("T16000M", "Joy_5"), secondary=InputSlot("Keyboard", "Key_L"),
+        ),
+        "HeadLookReset": BindingEntry(
+            tag="HeadLookReset", section_preset="general", domaine="General",
+            fichier_source=Path("fake.binds"),
+            primary=InputSlot("T16000M", "Joy_5"), secondary=InputSlot("Keyboard", "Key_L"),
+        ),
+        "CommanderCreator_Redo": BindingEntry(
+            tag="CommanderCreator_Redo", section_preset="general", domaine="General",
+            fichier_source=Path("fake.binds"),
+            primary=InputSlot("Keyboard", "Key_L"), secondary=InputSlot(),
+        ),
+        "PitchUpButton_Landing": BindingEntry(
+            tag="PitchUpButton_Landing", section_preset="ship", domaine="Vaisseau",
+            fichier_source=Path("fake.binds"),
+            primary=InputSlot("T16000M", "Joy_5"), secondary=InputSlot("Keyboard", "Key_L"),
+        ),
+        "ToggleDriveAssist": BindingEntry(
+            tag="ToggleDriveAssist", section_preset="srv", domaine="VRS",
+            fichier_source=Path("fake.binds"),
+            primary=InputSlot("T16000M", "Joy_5"), secondary=InputSlot("Keyboard", "Key_L"),
+        ),
+        "HumanoidToggleFlashlightButton": BindingEntry(
+            tag="HumanoidToggleFlashlightButton", section_preset="onfoot", domaine="A_pied",
+            fichier_source=Path("fake.binds"),
+            primary=InputSlot("T16000M", "Joy_5"), secondary=InputSlot("Keyboard", "Key_L"),
+        ),
+    }
+    # Aucun faux conflit entre Vaisseau et HeadLook / Holo-Me / _Landing / VRS / À pied
+    assert bm.verifier_conflit_clavier("LandingGearToggle", "Key_L", []) == []
+    assert bm.verifier_conflit_primary("LandingGearToggle", InputSlot("T16000M", "Joy_5")) == []
+    # Mais un vrai conflit dans le même mode Vaisseau DOIT être détecté
+    bm.bindings["ToggleCargoScoop"] = BindingEntry(
+        tag="ToggleCargoScoop", section_preset="ship", domaine="Vaisseau",
+        fichier_source=Path("fake.binds"),
+        primary=InputSlot("T16000M", "Joy_5"), secondary=InputSlot("Keyboard", "Key_L"),
+    )
+    c_clav = bm.verifier_conflit_clavier("LandingGearToggle", "Key_L", [])
+    c_pri = bm.verifier_conflit_primary("LandingGearToggle", InputSlot("T16000M", "Joy_5"))
+    assert any(c["tag"] == "ToggleCargoScoop" for c in c_clav), f"Vrai conflit clavier manqué: {c_clav}"
+    assert any(c["tag"] == "ToggleCargoScoop" for c in c_pri), f"Vrai conflit Primary manqué: {c_pri}"
+    print("[OK] Test 9 — Isolation des conflits par mode & sous-modes exclusifs (HeadLook/Holo-Me/Landing/VRS/À pied)")
 
 
 if __name__ == "__main__":
@@ -222,4 +305,6 @@ if __name__ == "__main__":
     test_5_executeur_et_macros_en()
     test_6_antiseche_et_cerveau_en()
     test_7_doc_en_et_installateur_bilingue()
-    print("\n=== TOUS LES TESTS LOT 6 (7/7) PASSÉS AVEC SUCCÈS ===")
+    test_8_compat_fstrings_python311()
+    test_9_conflits_binds_par_mode()
+    print("\n=== TOUS LES TESTS LOT 6 (9/9) PASSÉS AVEC SUCCÈS ===")

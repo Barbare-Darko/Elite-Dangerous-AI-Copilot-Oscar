@@ -981,7 +981,9 @@ class BindsManager:
         return index
 
     SOUS_MODES_EXCLUSIFS = frozenset({
-        "ui", "roue", "camera", "camera_suite", "freecam", "construction", "acs", "dss", "cartes_ui",
+        "ui", "roue", "camera", "camera_suite", "freecam", "construction",
+        "acs", "dss", "cartes_ui", "headlook", "landing", "multicrew",
+        "srv_turret", "holome", "cqc",
     })
 
     @classmethod
@@ -1041,15 +1043,33 @@ class BindsManager:
 
     @staticmethod
     def _sous_mode_tag(tag: str, meta: dict, domaine_defaut: str = "Vaisseau") -> str:
-        """Regroupe les sous-modes exclusifs d'Elite (UI, Roues, ACS, DSS, Caméra suite/libre, Construction, GalNet)."""
+        """Regroupe les sous-modes exclusifs d'Elite (UI, Roues, ACS, DSS, Caméra, HeadLook, Landing, MultiCrew, Holo-Me, Tourelle VRS)."""
         t = str(tag or "")
         cat = str(meta.get("categorie", ""))
         if t.startswith("UI_") or t in ("CycleNextPanel", "CyclePreviousPanel", "CycleNextPage", "CyclePreviousPage"):
             return "ui"
         if "_XLeft" in t or "_XRight" in t or "_YUp" in t or "_YDown" in t or "WheelButton_" in t:
             return "roue"
-        if "PlacementCam" in t or "Construction" in t:
+        if t.endswith("_Landing"):
+            return "landing"
+        if t.startswith("HeadLook"):
+            return "headlook"
+        if t.startswith("CommanderCreator"):
+            return "holome"
+        if t.startswith("MultiCrew"):
+            return "multicrew"
+        if t.startswith("BuggyTurret"):
+            return "srv_turret"
+        if t == "ShowPGScoreSummaryInput":
+            return "cqc"
+        if "PlacementCam" in t or "Construction" in t or t.startswith("RotateSettlement"):
             return "construction"
+        if t == "ExplorationFSSEnter":
+            return meta.get("domaine", "Vaisseau")
+        if "ACS" in cat or "DSS" in cat or t.startswith("ExplorationFSS") or t.startswith("ExplorationSAA") or t.startswith("SAAThirdPerson"):
+            if "SAA" in t or "DSS" in meta.get("nom_fr", ""):
+                return "dss"
+            return "acs"
         if (
             "FreeCam" in t
             or t in (
@@ -1068,12 +1088,6 @@ class BindsManager:
             cat == "Caméra" or any(k in t for k in ("Camera", "VanityCamera", "PhotoCamera"))
         ):
             return "camera_suite"
-        if t == "ExplorationFSSEnter":
-            return meta.get("domaine", "Vaisseau")
-        if "ACS" in cat or "DSS" in cat or t.startswith("ExplorationFSS") or t.startswith("ExplorationSAA") or t.startswith("SAAThirdPerson"):
-            if "SAA" in t or "DSS" in meta.get("nom_fr", ""):
-                return "dss"
-            return "acs"
         if "GalNet" in cat or t.startswith("GalnetAudio"):
             return "galnet"
         if t.startswith("Store") or t.startswith("GalaxyMap") or t.startswith("SystemMap") or t.startswith("Cam"):
@@ -1102,7 +1116,7 @@ class BindsManager:
         sec_cible = deduire_section_preset_tag(tag_cible, self.catalogue)
         dom_cible = SECTION_VERS_DOMAINE[sec_cible]
         meta_cible = self.catalogue.get(tag_cible, {})
-        ctx_cible = self._sous_mode_tag(tag_cible, meta_cible)
+        ctx_cible = self._sous_mode_tag(tag_cible, meta_cible, dom_cible)
 
         conflits: list[dict] = []
         # 1. Comparer contre tous les <Primary> connus
@@ -1118,8 +1132,8 @@ class BindsManager:
             slot_autre = m_pri[autre_tag] if autre_tag in m_pri else (entry.primary if entry else None)
             if self._cle_slot_complet(slot_autre) == cle_cible:
                 meta_a = self.catalogue.get(autre_tag, {})
-                ctx_a = self._sous_mode_tag(autre_tag, meta_a)
-                meme_ctx = (ctx_a == ctx_cible)
+                ctx_a = self._sous_mode_tag(autre_tag, meta_a, autre_dom)
+                meme_ctx = self._contextes_en_conflit(ctx_cible, dom_cible, ctx_a, autre_dom)
                 if seulement_meme_contexte and not meme_ctx:
                     continue
                 conflits.append({
@@ -1137,8 +1151,8 @@ class BindsManager:
             for c in self.verifier_conflit_clavier(tag_cible, slot.key, mods_k, m_sec):
                 if c["slot"] == "Secondary":
                     meta_a = self.catalogue.get(c["tag"], {})
-                    ctx_a = self._sous_mode_tag(c["tag"], meta_a)
-                    meme_ctx = (ctx_a == ctx_cible) or (c["domaine"] == dom_cible)
+                    ctx_a = self._sous_mode_tag(c["tag"], meta_a, c["domaine"])
+                    meme_ctx = self._contextes_en_conflit(ctx_cible, dom_cible, ctx_a, c["domaine"])
                     if seulement_meme_contexte and not meme_ctx:
                         continue
                     c["categorie"] = meta_a.get("categorie", "")

@@ -76,10 +76,12 @@ Tout est regroupé dans un manuel clair orienté joueur (Installation, Prise en 
 
 ## 📦 Installation en 4 étapes
 
-1. **Téléchargez et lancez `Install_IA_Elite_v20.0.exe`** depuis les **[Releases GitHub](https://github.com/Barbare-Darko/Elite-Dangerous-AI-Copilot-Oscar/releases)** et choisissez votre langue (**Français** ou **English**).
+1. **Téléchargez et lancez `Install_IA_Elite_v20.0.1.exe`** depuis les **[Releases GitHub](https://github.com/Barbare-Darko/Elite-Dangerous-AI-Copilot-Oscar/releases)** et choisissez votre langue (**Français** ou **English**).
 2. **Suivez l'Assistant de première configuration (3 étapes) :** choix de l'IA et de la voix, ouverture optionnelle de l'Atelier Commandes, et capture de votre bouton Push-To-Talk (HOTAS, Manette Xbox ou Clavier).
 3. **Dans Elite Dangerous :** passez en **Sans bordure** (*Borderless*) et sélectionnez votre copie `..._IA_Elite` dans *Options → Commandes* (Général, Vaisseau, VRS, À pied).
 4. **Lancez `IA_Elite`** depuis votre Bureau ou le Menu Démarrer !
+
+> ⚠️ **Avertissement Windows SmartScreen / Windows Defender :** l'installeur étant un projet open-source bénévole sans certificat commercial payant, Windows peut afficher un écran bleu *SmartScreen* (« Informations complémentaires » → « Exécuter quand même ») ou un **faux positif heuristique Defender** (ex. `Trojan:Win32/Bearfoos.B!ml`, classique sur les installeurs Inno Setup et confirmé sain sur VirusTotal). Le code source complet est 100 % public et vérifiable sur ce dépôt.
 
 ---
 
@@ -180,10 +182,12 @@ Everything (Installation, In-Flight Guide, Bindings & Macros Workshop, Cheat She
 
 ## 📦 4-Step Quick Start
 
-1. **Download and run `Install_IA_Elite_v20.0.exe`** from **[GitHub Releases](https://github.com/Barbare-Darko/Elite-Dangerous-AI-Copilot-Oscar/releases)** and select your language (**English** or **Français**).
+1. **Download and run `Install_IA_Elite_v20.0.1.exe`** from **[GitHub Releases](https://github.com/Barbare-Darko/Elite-Dangerous-AI-Copilot-Oscar/releases)** and select your language (**English** or **Français**).
 2. **Follow the 3-step Setup Wizard:** pick your AI & voice, optionally open the Bindings Workshop, and capture your Push-To-Talk button (HOTAS, Xbox Gamepad, or Keyboard).
 3. **In Elite Dangerous:** set Display mode to **Borderless** and select your `..._IA_Elite` profile in *Options → Controls* (General, Ship, SRV, On Foot).
 4. **Launch `IA_Elite`** from your Desktop or Start Menu!
+
+> ⚠️ **Windows SmartScreen / Windows Defender Notice:** because this is a free community open-source project without a paid commercial signing certificate, Windows may show a *SmartScreen* prompt (*"More info"* → *"Run anyway"*) or a **heuristic Defender false positive** (such as `Trojan:Win32/Bearfoos.B!ml`, common on unsigned Inno Setup installers and confirmed clean on VirusTotal). The full source code is 100% open and auditable in this repository.
 
 ---
 

@@ -4,7 +4,7 @@
 ; ==============================================================================
 
 #define MyAppName "IA_Elite"
-#define MyAppVersion "20.0"
+#define MyAppVersion "20.0.1"
 #define MyAppPublisher "Barbare Darko — Projet IA_Elite (Oscar)"
 #define MyAppURL "https://github.com/Barbare-Darko/Elite-Dangerous-AI-Copilot-Oscar"
 

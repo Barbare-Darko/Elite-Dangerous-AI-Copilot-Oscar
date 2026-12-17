@@ -819,7 +819,8 @@ def _traiter_commande_vocale(texte_actuel: str):
     tts_kw = _tts_kwargs_actifs(mode_scientifique_actif)
     from modules.i18n import tr
     if cmd_directe:
-        reponse_ia = f"{tr('C\'est fait !', 'Done!')} [EXECUTE:{cmd_directe}]"
+        _ok_direct = tr("C'est fait !", "Done!")
+        reponse_ia = f"{_ok_direct} [EXECUTE:{cmd_directe}]"
         print(f"[{NOM_IA} (0-jeton)] : {reponse_ia}")
     elif macro_directe:
         rep_m = macro_directe.get("reponse_vocale") or tr(

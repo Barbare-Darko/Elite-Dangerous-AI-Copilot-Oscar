@@ -179,8 +179,10 @@ Ce chapitre vous guide pas à pas pour installer **IA_Elite v20.0** en quelques 
 
 Double-cliquez simplement sur **`Install_IA_Elite_v20.0.exe`**.
 
-> ⚠️ **Si Windows SmartScreen affiche un écran bleu « Windows a protégé votre ordinateur » :**  
-> C'est tout à fait normal pour un logiciel open-source indépendant non signé par un certificat commercial. Cliquez sur **« Informations complémentaires »**, puis sur **« Exécuter quand même »**.
+> ⚠️ **Si Windows SmartScreen ou Windows Defender affiche une alerte :**  
+> C'est tout à fait normal pour un logiciel open-source indépendant compilé sans certificat commercial payant.  
+> • **Écran bleu SmartScreen** (« Windows a protégé votre ordinateur ») : cliquez sur **« Informations complémentaires »**, puis sur **« Exécuter quand même »**.  
+> • **Alerte heuristique Windows Defender** (par exemple `Trojan:Win32/Bearfoos.B!ml`) : il s'agit d'un **faux positif connu** des installeurs Inno Setup non signés (confirmé sain sur VirusTotal). Vous pouvez autoriser le fichier dans *Sécurité Windows → Protection contre les virus et menaces → Historique de protection* — tout le code source est 100 % public et vérifiable sur GitHub.
 
 > ℹ️ **Aucun droit Administrateur :** l'installeur ne demandera jamais d'élévation Administrateur. Tout s'installe proprement dans votre session Windows afin de garantir le bon envoi des touches dans Elite Dangerous.
 

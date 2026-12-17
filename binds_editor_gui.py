@@ -2114,33 +2114,49 @@ class BindsEditorWindow(tk.Toplevel):
                 lignes.append(f"  ... (+{len(alertes) - 12} autres)")
             lignes.append("")
         if self._conflits_primary_par_tag:
-            lignes.append("Doublons <Primary> HOTAS / Manette (même contexte actif) :")
-            items_p = sorted(self._conflits_primary_par_tag.items())
-            for t, c_list in items_p[:12]:
+            lignes.append(tr("Doublons <Primary> HOTAS / Manette (regroupés par mode) :", "Duplicate <Primary> HOTAS / Gamepad bindings (grouped by mode):"))
+            par_mode_p: dict[str, list[tuple[str, list[dict]]]] = {}
+            for t, c_list in sorted(self._conflits_primary_par_tag.items()):
                 meta = self.bm.catalogue.get(t, {})
-                dom = LIBELLES_DOMAINES.get(meta.get("domaine", ""), meta.get("domaine", ""))
-                slot_p = self._slot_primary_effectif(t)
-                btn_txt = formater_slot_humain(slot_p, self.labels) if not slot_p.est_vide else "?"
-                autres = ", ".join(f"{c['nom_fr']} ({LIBELLES_DOMAINES.get(c['domaine'], c['domaine'])})" for c in c_list[:2])
-                lignes.append(f"  • {meta.get('nom_fr', t)} ({dom}) [{btn_txt}] ↔ {autres}")
-            if len(items_p) > 12:
-                lignes.append(f"  … et {len(items_p) - 12} autre(s) doublon(s) <Primary>.")
+                mode_lbl = _onglet_ui_pour_meta(meta) if meta else "Vaisseau"
+                par_mode_p.setdefault(mode_lbl, []).append((t, c_list))
+            for mode_code, mode_titre in ONGLETS_UI:
+                items_m = par_mode_p.get(mode_code, [])
+                if not items_m:
+                    continue
+                lignes.append(f"  [{mode_titre} — {len(items_m)}]")
+                for t, c_list in items_m[:6]:
+                    meta = self.bm.catalogue.get(t, {})
+                    slot_p = self._slot_primary_effectif(t)
+                    btn_txt = formater_slot_humain(slot_p, self.labels) if not slot_p.est_vide else "?"
+                    autres = ", ".join(f"{c['nom_fr']} ({LIBELLES_DOMAINES.get(c['domaine'], c['domaine'])})" for c in c_list[:2])
+                    lignes.append(f"    • {meta.get('nom_fr', t)} [{btn_txt}] ↔ {autres}")
+                if len(items_m) > 6:
+                    lignes.append(tr(f"    … et {len(items_m) - 6} autre(s) dans {mode_titre}.", f"    … and {len(items_m) - 6} more in {mode_titre}."))
             lignes.append("")
         if self._conflits_clavier_par_tag:
-            lignes.append("Conflits de touches clavier <Secondary> :")
-            items_clav = sorted(self._conflits_clavier_par_tag.items())
-            for t, c_list in items_clav[:12]:
+            lignes.append(tr("Conflits de touches clavier <Secondary> (regroupés par mode) :", "Keyboard <Secondary> key conflicts (grouped by mode):"))
+            par_mode_s: dict[str, list[tuple[str, list[dict]]]] = {}
+            for t, c_list in sorted(self._conflits_clavier_par_tag.items()):
                 meta = self.bm.catalogue.get(t, {})
-                dom = LIBELLES_DOMAINES.get(meta.get("domaine", ""), meta.get("domaine", ""))
-                combo_s = self._combo_secondary_effectif(t)
-                touche = (
-                    formater_slot_clavier_fr(InputSlot(device="Keyboard", key=combo_s[0], modifiers=[("Keyboard", m) for m in combo_s[1]]))
-                    if combo_s else "?"
-                )
-                autres = ", ".join(f"{c['nom_fr']} ({c['slot']}, {LIBELLES_DOMAINES.get(c['domaine'], c['domaine'])})" for c in c_list[:2])
-                lignes.append(f"  • {meta.get('nom_fr', t)} ({dom}) [{touche}] ↔ {autres}")
-            if len(items_clav) > 12:
-                lignes.append(f"  ... (+{len(items_clav) - 12} autres)")
+                mode_lbl = _onglet_ui_pour_meta(meta) if meta else "Vaisseau"
+                par_mode_s.setdefault(mode_lbl, []).append((t, c_list))
+            for mode_code, mode_titre in ONGLETS_UI:
+                items_m = par_mode_s.get(mode_code, [])
+                if not items_m:
+                    continue
+                lignes.append(f"  [{mode_titre} — {len(items_m)}]")
+                for t, c_list in items_m[:6]:
+                    meta = self.bm.catalogue.get(t, {})
+                    combo_s = self._combo_secondary_effectif(t)
+                    touche = (
+                        formater_slot_clavier_fr(InputSlot(device="Keyboard", key=combo_s[0], modifiers=[("Keyboard", m) for m in combo_s[1]]))
+                        if combo_s else "?"
+                    )
+                    autres = ", ".join(f"{c['nom_fr']} ({c['slot']}, {LIBELLES_DOMAINES.get(c['domaine'], c['domaine'])})" for c in c_list[:2])
+                    lignes.append(f"    • {meta.get('nom_fr', t)} [{touche}] ↔ {autres}")
+                if len(items_m) > 6:
+                    lignes.append(tr(f"    … et {len(items_m) - 6} autre(s) dans {mode_titre}.", f"    … and {len(items_m) - 6} more in {mode_titre}."))
 
         if not lignes:
             dialogue_choix_sombre(

@@ -179,8 +179,10 @@ This chapter walks you step by step through installing **IA_Elite v20.0** in jus
 ### Step B — Run the Installer (No Admin Rights)
 Simply double-click **`Install_IA_Elite_v20.0.exe`**.
 
-> ⚠️ **If Windows SmartScreen shows a blue "Windows protected your PC" screen:**  
-> This is normal for an independent open-source project without a paid commercial certificate. Click **"More info"**, then **"Run anyway"**.
+> ⚠️ **If Windows SmartScreen or Windows Defender shows a warning:**  
+> This is completely normal for an independent open-source project without a paid commercial signing certificate.  
+> • **Blue SmartScreen prompt** ("Windows protected your PC"): click **"More info"**, then **"Run anyway"**.  
+> • **Windows Defender heuristic alert** (e.g., `Trojan:Win32/Bearfoos.B!ml`): this is a **known false positive** affecting unsigned Inno Setup installers (confirmed clean on VirusTotal). You can allow the file in *Windows Security → Virus & threat protection → Protection history* — the full source code is 100% open and auditable on GitHub.
 
 > ℹ️ **Zero Admin Rights:** the installer will never ask for Administrator elevation. Everything installs cleanly inside your Windows user account so keystrokes are delivered reliably to Elite Dangerous.
 
